@@ -1,7 +1,10 @@
 // Everything the visitor reads or presses on top of the canvas is plain HTML,
 // so it works with a keyboard and a screen reader.
 
+import { EXAMPLE_TRACE } from '../game/trace.js';
+
 const COPY = {
+  atPier: 'Workshop pier. Enter to see Repo Q&A MCP at work.',
   loading: 'Loading the harbor…',
   failed: 'The 3D harbor couldn’t load on this device. Profile, projects, and contact are all on this page.',
   helpTouch: 'Touch the water, then slide and hold to steer. Lift to stop.',
@@ -24,9 +27,23 @@ export function createHud(root, handlers) {
   retry.addEventListener('click', () => handlers.onRetry());
   notice.append(status, retry);
 
+  const button = (id, text, onClick) => {
+    const node = element('button', { id, type: 'button', className: 'hud-button' }, text);
+    node.addEventListener('click', () => onClick());
+    return node;
+  };
+
   const bar = element('div', { className: 'hud-bar' });
   const help = element('p', { id: 'help' }, coarse ? COPY.helpTouch : COPY.helpDesktop);
-  bar.append(help);
+  const caption = element('p', { id: 'caption' });
+  caption.setAttribute('aria-live', 'polite');
+  const actions = element('div', { className: 'hud-actions' });
+  const enter = button('enter-workshop', 'Enter workshop', handlers.onEnterWorkshop);
+  const radio = button('radio', EXAMPLE_TRACE.question, handlers.onPlayRadio);
+  const back = button('back-to-boat', 'Back to boat', handlers.onBackToBoat);
+  back.classList.add('quiet');
+  actions.append(enter, radio, back);
+  bar.append(help, caption, actions);
 
   root.replaceChildren(notice, bar);
 
@@ -36,7 +53,13 @@ export function createHud(root, handlers) {
       status.textContent = COPY[mode] ?? '';
       notice.hidden = mode !== 'loading' && mode !== 'failed';
       retry.hidden = mode !== 'failed';
-      help.hidden = mode !== 'sailing';
+      const atPier = mode === 'sailing' && state.nearDock;
+      help.hidden = mode !== 'sailing' || atPier;
+      caption.textContent = atPier ? COPY.atPier : '';
+      caption.hidden = !atPier;
+      enter.hidden = !atPier;
+      radio.hidden = mode !== 'workshop';
+      back.hidden = mode !== 'workshop';
     },
   };
 }

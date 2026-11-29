@@ -12,3 +12,18 @@ export async function setSail(page) {
   await page.getByRole('button', { name: 'Set sail' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 }
+
+/** 900 ms east: from (-4, 18) to about (6, 18), three units from the dock. */
+export async function sailToDock(page) {
+  await setSail(page);
+  await page.keyboard.down('KeyD');
+  await advance(page, 900);
+  await page.keyboard.up('KeyD');
+  await expect(page.getByRole('button', { name: 'Enter workshop' })).toBeVisible();
+}
+
+export async function enterWorkshop(page) {
+  await sailToDock(page);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'workshop');
+}

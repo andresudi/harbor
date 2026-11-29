@@ -8,7 +8,12 @@ const sea = () => harbor.querySelector('#sea');
 let state = initial;
 let world = null;
 
-const hud = createHud(document.querySelector('#hud'), { onRetry: setSail });
+const hud = createHud(document.querySelector('#hud'), {
+  onRetry: setSail,
+  onEnterWorkshop: enterWorkshop,
+  onBackToBoat: backToBoat,
+  onPlayRadio: () => {},
+});
 
 /** Applies a journey event. Returns false when the event did not apply in the current state. */
 function dispatch(event) {
@@ -68,7 +73,24 @@ async function setSail() {
   focusSea();
 }
 
+function enterWorkshop() {
+  if (!dispatch({ type: 'enterWorkshop' })) return;
+  world.enterWorkshop();
+  document.querySelector('#radio').focus();
+}
+
+function backToBoat() {
+  if (!dispatch({ type: 'backToBoat' })) return;
+  world.backToBoat();
+  focusSea();
+}
+
 setSailButton.addEventListener('click', setSail);
+
+// Enter on the water ties up at the pier. Listening on the container survives a canvas swap.
+harbor.addEventListener('keydown', (event) => {
+  if (event.code === 'Enter' && event.target === sea()) enterWorkshop();
+});
 
 // Header links always lead back to the page. No preventDefault: the browser's
 // own jump to the section runs after this handler has put the page back.

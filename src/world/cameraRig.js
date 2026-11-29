@@ -27,6 +27,12 @@ export function createCameraRig(aspect) {
       camera.position.copy(focus).add(FOLLOW_OFFSET);
       camera.lookAt(target.copy(focus).add(LOOK_AHEAD));
     },
+    /** The fixed view of the workshop desk. A portrait screen stands further back to fit the desk's width. */
+    desk() {
+      const portrait = camera.aspect < 1;
+      camera.position.set(0, portrait ? 7 : 5.5, portrait ? 13 : 9);
+      camera.lookAt(0, 1.6, 0);
+    },
     setAspect(next) {
       camera.aspect = next;
       camera.fov = fovFor(next);

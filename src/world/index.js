@@ -1,11 +1,13 @@
 import {
-  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, WebGLRenderer,
+  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { BOAT_START, DOCK, inDockRange, isWater } from '../game/harbor.js';
 import { stepBoat } from '../game/boat.js';
 import { createSteering } from '../game/input.js';
+import { EXAMPLE_TRACE } from '../game/trace.js';
 import { buildBoat } from './boatMesh.js';
 import { buildHarbor } from './harborScene.js';
+import { buildWorkshop } from './workshopScene.js';
 import { createCameraRig } from './cameraRig.js';
 import { PALETTE } from './palette.js';
 
@@ -45,6 +47,10 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
   const boatMesh = buildBoat();
   scene.add(boatMesh);
 
+  // The workshop interior is its own scene: entering it is a cut, not a flight through the wall.
+  const workshop = buildWorkshop(EXAMPLE_TRACE);
+  const point = new Vector3();
+
   const boat = { ...BOAT_START };
   const steering = createSteering();
   const rig = createCameraRig(1);
@@ -70,6 +76,11 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
   }
 
   function draw(dt, snap) {
+    if (view === 'workshop') {
+      rig.desk();
+      renderer.render(workshop.scene, rig.camera);
+      return;
+    }
     const bob = reducedMotion ? 0 : Math.sin(clock * 1.9) * 0.08;
     boatMesh.position.set(boat.x, bob, boat.z);
     boatMesh.rotation.y = -boat.heading;
@@ -137,7 +148,30 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
   observer.observe(canvas);
   resize();
 
+  function cut(nextView) {
+    view = nextView;
+    steering.release();
+    if (!reducedMotion) {
+      // Restart the fade so the cut between harbor and desk is not a hard flash.
+      canvas.classList.remove('fade-in');
+      void canvas.offsetWidth;
+      canvas.classList.add('fade-in');
+    }
+    draw(0, true);
+  }
+
   return {
+    enterWorkshop: () => cut('workshop'),
+    backToBoat: () => cut('harbor'),
+    /** Where a workshop anchor sits on screen, in CSS px from the canvas's top-left corner. */
+    project(id) {
+      const anchor = workshop.anchors[id];
+      if (!anchor) return null;
+      rig.desk();
+      rig.camera.updateMatrixWorld();
+      point.copy(anchor).project(rig.camera);
+      return { x: (point.x * 0.5 + 0.5) * canvas.clientWidth, y: (-point.y * 0.5 + 0.5) * canvas.clientHeight };
+    },
     resume() {
       if (raf) return;
       previous = performance.now();
