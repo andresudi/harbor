@@ -68,7 +68,9 @@ function planHouses(random, obstacles) {
     extras: {
       ladder: random.chance(0.4), lifeRing: random.chance(0.3), tank: random.chance(0.35),
       laundry: random.chance(0.5), flowerBox: random.chance(0.4),
-      stilts: footprint(house).some(p => distanceToPolygon(TERRACES[house.level].polygon, p) < 0.8),
+      // Every house sits 0.4 from its terrace's edge, so "near the edge" alone would give
+      // them all stilts. A porch on stilts over the drop is a choice for some of them.
+      stilts: random.chance(0.35),
     },
   }));
 }
