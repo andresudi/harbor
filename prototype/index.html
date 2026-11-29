@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf7ef">
+<title>Andre Sudi Yudatama · Island Atlas</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#1c302a;--paper:#faf7ef;--line:#c9cabb;--rust:#a73d25;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Helvetica Neue",Arial,sans-serif}button,a{font:inherit;color:inherit}button{cursor:pointer}a{text-underline-offset:4px}button:focus-visible,a:focus-visible{outline:3px solid #9c3926;outline-offset:4px}.wrap{max-width:1480px;margin:auto;padding:0 clamp(20px,5vw,85px)}header,footer,.social,.legend,.figurehead{display:flex;align-items:center;justify-content:space-between}header{height:79px;border-bottom:1px solid var(--line);gap:12px}.brand{display:flex;align-items:center;gap:13px;text-decoration:none;font-weight:700;letter-spacing:-.035em}.mark{display:grid;place-items:center;width:36px;height:36px;background:var(--ink);color:var(--paper);border-radius:50%;font:italic 24px Georgia}.nav{display:flex;gap:clamp(14px,3vw,46px)}.nav button,.social a,.legend button{border:0;background:none;text-decoration:none;font-size:14px;padding:10px 0}.nav button[aria-current=true]{text-decoration:underline;text-underline-offset:6px}.hero{display:grid;grid-template-columns:minmax(290px,.83fr) minmax(0,1.62fr);gap:clamp(25px,4vw,72px);align-items:center;padding:clamp(40px,5vw,85px) 0}.kicker,.figurehead,.legend,.micro{font:600 11px/1.4 var(--mono);letter-spacing:.095em;text-transform:uppercase}.kicker{display:flex;align-items:center;gap:9px}.kicker:before{content:"";width:26px;height:2px;background:var(--rust)}h1{font:normal clamp(58px,6.4vw,105px)/.97 Georgia,serif;letter-spacing:-.073em;margin:25px 0 23px}h1 em{color:var(--rust);font-weight:400}.bio{max-width:35ch;font-size:clamp(16px,1.3vw,20px);color:#48534a;margin:0 0 25px}.primary{border:0;border-radius:40px;background:var(--ink);color:#fff;padding:14px 21px;font-weight:600;display:inline-flex;gap:23px;align-items:center}.primary:hover{background:#365245}.social{justify-content:flex-start;gap:24px;margin-top:17px}.social a{font-weight:600}.social a:hover,.legend button:hover{text-decoration:underline}.mapcard{border:1px solid #b7beab;border-radius:15px;overflow:hidden;background:#efeeda;box-shadow:0 7px 0 -4px #d9d8c8}.figurehead,.legend{padding:12px 17px;background:#f5f3e8;gap:12px}.figurehead{border-bottom:1px solid var(--line)}.figurehead span:last-child{color:#56624f}.scene{position:relative;aspect-ratio:760/475;isolation:isolate;overflow:hidden;background:#e8ead3}canvas{display:block;width:100%;height:100%}.pin{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:12px 0;min-height:44px;white-space:nowrap}.pin span{display:block;padding:4px 9px;background:#faf5dd;color:#20352d;border:1px solid #596750;border-radius:4px;font:600 clamp(10px,1vw,13px) var(--mono);box-shadow:1px 2px 0 #6a705952}.pin:after{content:"";display:block;position:absolute;left:50%;bottom:1px;height:11px;border-left:2px solid #354638}.pin[aria-pressed=true] span{background:var(--rust);color:white;border-color:#852f1b}.pin:hover span{transform:translateY(-2px)}.legend{border-top:1px solid var(--line);text-transform:none;font-weight:400;letter-spacing:0}.legend button{font:inherit;min-height:30px;padding:3px}.caption{margin:0}.details{border-top:1px solid var(--ink);padding:22px 0 32px}.details h2{font:normal clamp(31px,3vw,47px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:0 0 16px}.details p{max-width:65ch}.projectlist{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.projectlist article{padding:15px 0;border-top:1px solid var(--line)}.projectlist h3{margin:0 0 6px;font:normal 23px Georgia}.projectlist p{margin:0 0 12px;color:#48534a}.details a{font-weight:600}.details a+a{margin-left:24px}footer{border-top:1px solid var(--line);padding:18px 0 26px;color:#54604f;font:12px var(--mono)}
+@media(max-width:780px){header{height:64px}.hero{grid-template-columns:1fr;padding:28px 0 30px;gap:22px}h1{font-size:clamp(52px,10vw,78px);margin:12px 0}.bio{max-width:47ch;margin-bottom:15px}.social{display:inline-flex;margin:0 0 0 12px;gap:13px}.figurehead,.legend{padding:8px 11px}.scene{aspect-ratio:1.5}.projectlist{grid-template-columns:1fr;gap:4px}.nav{gap:13px}.nav button{font-size:13px}.brand{gap:7px}.details{scroll-margin-top:10px}}
+@media(max-width:435px){.wrap{padding:0 15px}.brand{font-size:14px}.mark{width:29px;height:29px;font-size:21px}.nav{gap:10px}.nav button{min-height:44px}.scene{aspect-ratio:1.34}.primary{padding:12px 15px;gap:9px}.social{gap:12px}.social a{font-size:13px}.legend{font-size:10px}.pin span{padding:4px 6px}}
+.voyage{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:14px 17px;background:#f5f3e8;border-top:1px solid var(--line)}
+#paddle{border:1px solid #672f20;border-radius:9px;background:#a6422c;color:white;padding:12px 17px;min-height:48px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#paddle:active{background:#783321;cursor:grabbing}
+#controls{font-size:12px;color:#465548;margin:0;grid-column:1/-1}.stamps{display:flex;align-items:center;gap:5px}.seal{display:inline-grid;place-items:center;width:25px;height:25px;border:1px dashed #717966;border-radius:50%;color:#5d675b;font:600 13px Georgia}.seal.found{background:#fbdf9c;border:2px solid #a6422c;color:#843722;transform:rotate(-8deg)}.scene canvas{touch-action:none;cursor:crosshair}.scene .flag{position:absolute;pointer-events:none;bottom:3%;left:3%;padding:3px 9px;background:#f8f4dfef;border:1px solid #a8ad96;border-radius:3px;font:11px/1.5 var(--mono)}.legend{min-height:48px}.legend button{min-height:42px}.voyage [hidden]{display:none}
+#replay{min-height:44px;background:var(--ink);color:white;border:none;border-radius:8px;padding:8px 16px}
+@media(pointer:coarse){.scene canvas{touch-action:pan-y pinch-zoom}.voyage #paddle{display:none}.voyage{grid-template-columns:1fr auto}}
+#sea{touch-action:none;cursor:grab;outline-offset:-4px}#sea:active{cursor:grabbing}.scene{aspect-ratio:1.65}#chart{width:84px;height:57px;position:absolute;right:10px;bottom:10px;background:#f3f0dded;border:1px solid #6c8372;pointer-events:none;border-radius:4px}#land{position:absolute;left:10px;bottom:12px;background:var(--ink);color:white;border:0;border-radius:20px;padding:10px 14px;font-weight:600;min-height:44px}.voyage{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}.voyage p{margin:0;font-size:13px}.stamps{font:600 12px var(--mono)}#motion{min-width:44px}@media(max-width:600px){.scene{aspect-ratio:1.22}#chart{width:63px;height:43px}}@media(pointer:coarse){.scene #sea{touch-action:none}}
+</style></head>
+<body><div class="wrap">
+<header><a class="brand" href="#profile"><span class="mark" aria-hidden="true">a.</span>Andre Sudi</a><nav class="nav" aria-label="Main navigation"><button data-stop="0">Profile</button><button data-stop="1">Projects</button><button data-stop="2">Contact</button></nav></header>
+<main><div class="hero"><section id="profile"><div class="kicker">Backend engineer · Jakarta</div><h1>Hi, I’m <em>Andre.</em></h1><p class="bio">I build tools that help developers understand complex systems. In my spare time, I make places you can explore in your browser.</p><button class="primary" id="start-trip">Set sail <span aria-hidden="true">→</span></button><div class="social"><a href="https://www.linkedin.com/in/andresudi/">LinkedIn ↗</a><a href="https://github.com/andresudi">GitHub ↗</a></div></section>
+<section class="mapcard" aria-label="Sailing world"><div class="figurehead"><span>The island atlas</span><span>Free sailing</span></div>
+<div class="scene"><canvas id="sea" tabindex="0" aria-label="Open water sailing game" aria-describedby="help"></canvas><canvas id="chart" aria-label="Map of your boat and the three islands" role="img"></canvas><button id="land" hidden></button></div><div class="voyage"><p id="help">Drag and hold to sail in any direction. Release to stop.</p><span class="stamps" id="count">0 / 3 stamps</span></div><div class="legend"><p class="caption" aria-live="polite">Choose an island to explore.</p><button id="motion" aria-pressed="false">Pause motion</button></div></section></div><section class="details" id="details" tabindex="-1" hidden></section></main><footer><span>Andre Sudi Yudatama</span><span>Jakarta, Indonesia</span></footer></div>
+<script>
+const canvas=document.querySelector('#sea'),ctx=canvas.getContext('2d');
+const chart=document.querySelector('#chart'),mini=chart.getContext('2d');
+const world={w:1340,h:960}, boat={x:651,y:508,angle:-.6}, camera={x:0,y:0};
+const islands=[
+  {name:'Profile',x:440,y:419,rx:96,ry:61,phase:.1,stamp:'⌘'},
+  {name:'Projects',x:843,y:336,rx:125,ry:73,phase:2,stamp:'⌂'},
+  {name:'Contact',x:757,y:724,rx:96,ry:61,phase:4,stamp:'✦'}
+];
+const shore=(i,a)=>1+.11*Math.sin(3*a+i.phase)+.07*Math.cos(5*a-i.phase);
+function inside(i,x,y,pad=0){const a=Math.atan2((y-i.y)/i.ry,(x-i.x)/i.rx);return Math.hypot((x-i.x)/(i.rx+pad),(y-i.y)/(i.ry+pad))<shore(i,a)}
+function rim(i,pad){return Array.from({length:91},(_,n)=>{const a=n/90*Math.PI*2,r=shore(i,a);return [i.x+Math.cos(a)*(i.rx+pad)*r,i.y+Math.sin(a)*(i.ry+pad)*r]})}
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+let seed=391;
+function random(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function shape(points,fill,stroke,lineWidth=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=lineWidth;ctx.strokeStyle=stroke;ctx.stroke()}}
+function line(points,color,w=1){shape(points,null,color,w)}
+function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function pine(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ellipse(3,1,8,2,'#98a282');line([[0,-12],[0,1]],'#5b6245',2);for(let j=0;j<3;j++){let top=-27+j*6,base=top+13,rad=5+j*1.4;shape([[0,top],[-rad,base],[rad,base-1]],'#596e51','#425b48',.65);shape([[0,top],[0,base],[rad,base-1]],'#819175')}ctx.restore()}
+function cabin(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);shape([[-20,-1],[7,7],[27,-1],[0,-9]],'#a5ad8e');shape([[-18,-15],[3,-10],[3,4],[-18,-2]],'#e5cc96','#4a5744');shape([[3,-10],[18,-17],[18,-3],[3,4]],'#bfa97a','#4a5744');shape([[-22,-15],[-13,-28],[8,-22],[2,-10]],'#bc7050','#634938');shape([[2,-10],[8,-22],[21,-16]],'#e7ce9c','#634938');for(let i=0;i<4;i++)line([[-17+i*4,-15+i],[-11+i*4,-25+i]],'#814f3c',.7);shape([[-10,-10],[-5,-9],[-5,1],[-10,-1]],'#566049');ctx.restore()}
+
+const map=document.createElement('canvas');map.width=world.w;map.height=world.h;
+function makeMap(){
+  canvas.width=world.w;canvas.height=world.h;ctx.fillStyle='#91bbba';ctx.fillRect(0,0,world.w,world.h);
+  for(let n=0;n<28000;n++){const x=random()*world.w,y=random()*world.h;line([[x,y],[x+2+random()*8,y-.5]],n%4?'#a8c9c5':'#80aaa9',.65)}
+  for(const i of islands){
+    for(const [pad,fill,edge] of [[22,'#aad0c6','#a3c9c1'],[13,'#c8d9bf','#b2cdbe'],[5,'#e6dab8','#eee7ce'],[0,'#e1e2bf','#929c7c']])shape(rim(i,pad),fill,edge);
+    for(let inset=5;inset<30;inset+=5)line(rim(i,-inset),'#c0c5a1',.8);
+    const trees=[];for(let j=0;j<100;j++){const x=i.x+(random()*2-1)*i.rx,y=i.y+(random()*2-1)*i.ry;if(inside(i,x,y,-11)&&Math.hypot(x-i.x,y-i.y)>32)trees.push([x,y,.45+random()*.55])}
+    trees.sort((a,b)=>a[1]-b[1]).forEach(p=>pine(...p));cabin(i.x,i.y+7,1.16);cabin(i.x+19,i.y-5,.6);
+    const pier=i.y+i.ry*shore(i,Math.PI/2);i.dock={x:i.x,y:pier+19};
+    shape([[i.x-5,pier-5],[i.x+5,pier-5],[i.x+5,pier+16],[i.x-5,pier+16]],'#a9865f','#715e49');
+    for(let k=0;k<16;k+=4)line([[i.x-5,pier+k],[i.x+5,pier+k]],'#796549');
+    ctx.font='bold 15px Georgia';ctx.textAlign='center';const w=ctx.measureText(i.name).width+18;
+    ctx.fillStyle='#f8f2da';ctx.fillRect(i.x-w/2,i.y+14,w,22);ctx.strokeStyle='#747e65';ctx.strokeRect(i.x-w/2,i.y+14,w,22);ctx.fillStyle='#304539';ctx.fillText(i.name,i.x,i.y+30);
+  }
+  ctx.textAlign='left';map.getContext('2d').drawImage(canvas,0,0);
+}
+const details=document.querySelector('#details'),caption=document.querySelector('.caption');
+const panels=[
+'<h2>About Andre</h2><p>I’m Andre Sudi Yudatama, a backend engineer in Jakarta. I work with Go and Ruby on Rails. My personal projects take me from developer tools to interactive worlds inspired by Indonesia.</p>',
+'<h2>Selected projects</h2><div class="projectlist"><article><h3>Repo Q&A MCP</h3><p>A local tool that helps developers trace questions across repositories.</p><a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></article><article><h3>Palembang 3D</h3><p>Explore the city through a satellite map and a miniature diorama.</p><a href="https://github.com/andresudi/palembang-3d">View source ↗</a></article><article><h3>Wilwatikta</h3><p>Walk through a fictional East Javanese village inspired by the Majapahit era.</p><a href="https://github.com/andresudi/wilwatikta">View source ↗</a></article></div>',
+'<h2>Get in touch</h2><p>Connect with me on LinkedIn or explore what I’m building on GitHub.</p><a href="https://www.linkedin.com/in/andresudi/">LinkedIn ↗</a><a href="https://github.com/andresudi">GitHub ↗</a>'];
+
+const visited=new Set(),keys=new Set(),land=document.querySelector('#land'),motion=document.querySelector('#motion');
+let drag=null,near=-1,viewW=760,viewH=475,scale=1,raf=0,previous=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function input(){
+  if(drag){const dx=drag.x-drag.startX,dy=drag.y-drag.startY,length=Math.hypot(dx,dy);if(length<3)return [0,0];return [dx/Math.max(30,length),dy/Math.max(30,length)]}
+  const x=Number(keys.has('right'))-Number(keys.has('left')),y=Number(keys.has('down'))-Number(keys.has('up')),length=Math.max(1,Math.hypot(x,y));return [x/length,y/length];
+}
+function water(x,y){return x>=12&&y>=12&&x<=world.w-12&&y<=world.h-12&&!islands.some(i=>inside(i,x,y,6))}
+function checkDock(){
+  const next=islands.findIndex(i=>Math.hypot(boat.x-i.dock.x,boat.y-i.dock.y)<53);
+  if(next===near)return;near=next;land.hidden=near<0;
+  if(near>=0){land.textContent='Open '+islands[near].name+' ↗';caption.textContent=islands[near].name+' landing. Open it to collect a stamp.'}
+  else caption.textContent='Choose an island to explore.';
+}
+function update(dt){
+  const [dx,dy]=input();if(dx||dy){
+    boat.angle=Math.atan2(dy,dx);
+    const nx=boat.x+dx*dt*152,ny=boat.y+dy*dt*152;
+    if(water(nx,ny)){boat.x=nx;boat.y=ny}
+    else{if(water(nx,boat.y))boat.x=nx;if(water(boat.x,ny))boat.y=ny}
+  }
+  camera.x=clamp(boat.x-viewW/2,0,world.w-viewW);camera.y=clamp(boat.y-viewH/2,0,world.h-viewH);checkDock();
+}
+function paint(t){
+  ctx.setTransform(canvas.width/viewW,0,0,canvas.height/viewH,0,0);
+  ctx.drawImage(map,camera.x,camera.y,viewW,viewH,0,0,viewW,viewH);
+  ctx.save();ctx.translate(boat.x-camera.x,boat.y-camera.y+(paused?0:Math.sin(t/520)*.9));ctx.rotate(boat.angle);
+  if(input().some(Boolean)){for(let n=0;n<3;n++)line([[-15-6*n,-3-n],[-20-6*n,0],[-15-6*n,3+n]],'#e1f2dd',1.5)}
+  ellipse(0,3,17,5,'#557e7666');shape([[-18,-5],[19,0],[-9,7]],'#fff1cd','#805a40',1.3);shape([[-17,-5],[-3,-14],[7,0]],'#b75839','#87492e');shape([[-3,-14],[16,-1],[7,0]],'#ecc08c','#845536');ctx.restore();
+  if(drag){const r=canvas.getBoundingClientRect(),x=(drag.startX-r.left)/scale,y=(drag.startY-r.top)/scale,[vx,vy]=input();ctx.beginPath();ctx.arc(x,y,24/scale,0,Math.PI*2);ctx.strokeStyle='#294d5080';ctx.lineWidth=1.5;ctx.stroke();ellipse(x+vx*20/scale,y+vy*20/scale,7/scale,7/scale,'#304f4bc0')}
+  mini.setTransform(chart.width/world.w,0,0,chart.height/world.h,0,0);mini.fillStyle='#c2d6cc';mini.fillRect(0,0,world.w,world.h);
+  for(const i of islands){mini.beginPath();mini.ellipse(i.x,i.y,i.rx,i.ry,0,0,Math.PI*2);mini.fillStyle=visited.has(i.name)?'#a86b46':'#748a6d';mini.fill()}
+  mini.strokeStyle='#53766c';mini.lineWidth=12;mini.strokeRect(camera.x,camera.y,viewW,viewH);
+  mini.beginPath();mini.arc(boat.x,boat.y,32,0,2*Math.PI);mini.fillStyle='#ad472f';mini.fill();
+}
+function frame(now){const dt=Math.min(.04,(now-previous)/1000);previous=now;update(dt);paint(now);raf=(!paused||keys.size||drag)?requestAnimationFrame(frame):0}
+function wake(){if(!raf){previous=performance.now();raf=requestAnimationFrame(frame)}}
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);viewW=r.width<500?545:760;scale=r.width/viewW;viewH=Math.min(world.h,r.height/scale);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);chart.width=Math.round(chart.clientWidth*dpr);chart.height=Math.round(chart.clientHeight*dpr);update(0);paint(performance.now());wake()}
+function stop(){drag=null;keys.clear();wake()}
+function openPanel(index){stop();details.innerHTML=panels[index];details.hidden=false;details.focus({preventScroll:true});details.scrollIntoView({block:'nearest',behavior:paused?'instant':'smooth'})}
+land.onclick=()=>{if(near<0)return;const name=islands[near].name;visited.add(name);document.querySelector('#count').textContent=visited.size+' / 3 stamps';caption.textContent=visited.size===3?'Atlas complete. All three island stamps collected.':name+' stamp collected.';openPanel(near);paint(performance.now())};
+document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>openPanel(Number(b.dataset.stop)));
+canvas.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY};wake()};
+canvas.onpointermove=e=>{if(drag?.id===e.pointerId){drag.x=e.clientX;drag.y=e.clientY}};
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.id===e.pointerId)stop()});
+canvas.oncontextmenu=e=>e.preventDefault();
+const bindings={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+canvas.onkeydown=e=>{if(bindings[e.code]){e.preventDefault();keys.add(bindings[e.code]);wake()}else if(e.code==='Enter' && near>=0){e.preventDefault();land.click()}};
+canvas.onkeyup=e=>{if(bindings[e.code]){e.preventDefault();keys.delete(bindings[e.code])}};
+canvas.onblur=stop;window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+document.querySelector('#start-trip').onclick=()=>{canvas.scrollIntoView({block:'center',behavior:paused?'instant':'smooth'});canvas.focus({preventScroll:true})};
+function syncMotion(){motion.textContent=paused?'Resume motion':'Pause motion';motion.setAttribute('aria-pressed',paused)}motion.onclick=()=>{paused=!paused;syncMotion();wake()};
+document.querySelector('#help').textContent=matchMedia('(pointer:coarse)').matches?'Touch the water, then slide and hold to steer. Lift to stop.':'Drag and hold to steer, or use WASD or the arrow keys.';
+window.render_game_to_text=()=>JSON.stringify({boat:{x:Math.round(boat.x),y:Math.round(boat.y),heading:boat.angle},camera,near,visited:[...visited],coordinates:'x east, y south',docks:islands.map(i=>({name:i.name,...i.dock}))});
+window.advanceTime=ms=>{for(let n=0;n<ms;n+=16)update(Math.min(16,ms-n)/1000);paint(performance.now())};
+makeMap();syncMotion();new ResizeObserver(resize).observe(canvas);
+</script></body></html>
