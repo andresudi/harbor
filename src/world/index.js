@@ -4,7 +4,7 @@ import {
 import { BOAT_START, DOCK, inDockRange, isWater } from '../game/harbor.js';
 import { stepBoat } from '../game/boat.js';
 import { createSteering } from '../game/input.js';
-import { EXAMPLE_TRACE } from '../game/trace.js';
+import { EXAMPLE_TRACE, pulseProgress } from '../game/trace.js';
 import { buildBoat } from './boatMesh.js';
 import { buildHarbor } from './harborScene.js';
 import { buildWorkshop } from './workshopScene.js';
@@ -19,7 +19,9 @@ let worlds = 0;
  * Builds the 3D world on `canvas`. Throws Error('webgl-unavailable') when the
  * browser cannot give us a WebGL context.
  */
-export async function createWorld({ canvas, reducedMotion, startedAt, onDock, onRadioDone, onContextLost }) {
+export async function createWorld({
+  canvas, reducedMotion, startedAt, onDock, onRadioDone, onContextLost, onResize,
+}) {
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -57,6 +59,7 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
 
   let view = 'harbor';
   let near = false;
+  let pulseMs = null; // how long the radio's pulse has been travelling; null when it is not
   let clock = 0; // simulated seconds
   let raf = 0;
   let previous = 0;
@@ -65,7 +68,19 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
 
   function simulate(dt) {
     clock += dt;
-    if (view !== 'harbor') return;
+    if (view === 'workshop') {
+      if (pulseMs === null) return;
+      pulseMs += dt * 1000;
+      const progress = pulseProgress(pulseMs, reducedMotion);
+      if (progress < 1) {
+        workshop.setPulse(progress, false);
+        return;
+      }
+      pulseMs = null;
+      workshop.setPulse(1, true);
+      onRadioDone?.();
+      return;
+    }
     harbor.update(dt);
     stepBoat(boat, steering.vector(), dt, isWater);
     const nowNear = inDockRange(boat.x, boat.z);
@@ -109,6 +124,7 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
     renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
     rig.setAspect(width / height);
     draw(0, true);
+    onResize?.();
   }
 
   // --- input -------------------------------------------------------------
@@ -151,6 +167,8 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
   function cut(nextView) {
     view = nextView;
     steering.release();
+    pulseMs = null;
+    workshop.setPulse(0, false);
     if (!reducedMotion) {
       // Restart the fade so the cut between harbor and desk is not a hard flash.
       canvas.classList.remove('fade-in');
@@ -163,14 +181,23 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
   return {
     enterWorkshop: () => cut('workshop'),
     backToBoat: () => cut('harbor'),
-    /** Where a workshop anchor sits on screen, in CSS px from the canvas's top-left corner. */
+    /** Sends the event down the wire. The caller decides whether a replay is allowed. */
+    playRadio() {
+      workshop.setPulse(0, false);
+      pulseMs = 0;
+    },
+    /** Where a machine's name tag belongs: CSS px from the canvas's top-left, and which side of the point. */
     project(id) {
       const anchor = workshop.anchors[id];
       if (!anchor) return null;
       rig.desk();
       rig.camera.updateMatrixWorld();
-      point.copy(anchor).project(rig.camera);
-      return { x: (point.x * 0.5 + 0.5) * canvas.clientWidth, y: (-point.y * 0.5 + 0.5) * canvas.clientHeight };
+      point.copy(anchor.point).project(rig.camera);
+      return {
+        x: (point.x * 0.5 + 0.5) * canvas.clientWidth,
+        y: (-point.y * 0.5 + 0.5) * canvas.clientHeight,
+        below: anchor.below,
+      };
     },
     resume() {
       if (raf) return;

@@ -45,9 +45,47 @@ export function createHud(root, handlers) {
   actions.append(enter, radio, back);
   bar.append(help, caption, actions);
 
-  root.replaceChildren(notice, bar);
+  const explore = button('explore', 'Explore the project', handlers.onExplore);
+  actions.insertBefore(explore, back);
+
+  // Workshop: what the scene is, the answer in words, and a name tag on every machine.
+  const top = element('div', { className: 'hud-top' });
+  const tag = element('span', { id: 'trace-tag' }, EXAMPLE_TRACE.label);
+  const answer = element('p', { id: 'answer' });
+  answer.setAttribute('aria-live', 'polite');
+  top.append(tag, answer);
+
+  const labels = [EXAMPLE_TRACE.sender, ...EXAMPLE_TRACE.receivers].map((service) => {
+    const node = element('div', { className: 'hud-label' });
+    node.dataset.label = service.id;
+    const caption = element('span', {}, service.caption);
+    node.append(element('strong', {}, service.id), caption);
+    return { id: service.id, node, caption };
+  });
+
+  root.replaceChildren(notice, top, ...labels.map((label) => label.node), bar);
+
+  const EDGE = 8; // px kept clear between a label and the canvas edge
+  let project = null;
+  function placeLabels() {
+    if (!project) return;
+    for (const { id, node } of labels) {
+      const spot = project(id);
+      if (!spot || node.hidden) continue;
+      const { offsetWidth: width, offsetHeight: height } = node;
+      const clamp = (value, max) => Math.max(EDGE, Math.min(value, max - EDGE));
+      node.style.left = `${clamp(spot.x - width / 2, root.clientWidth - width)}px`;
+      const top = spot.below ? spot.y + 6 : spot.y - height - 6;
+      node.style.top = `${clamp(top, root.clientHeight - height)}px`;
+    }
+  }
 
   return {
+    /** Pins each machine's label above it. `projectAnchor(id)` gives the anchor's canvas position. */
+    placeLabels(projectAnchor) {
+      project = projectAnchor;
+      placeLabels();
+    },
     render(state) {
       const { mode } = state;
       status.textContent = COPY[mode] ?? '';
@@ -58,8 +96,21 @@ export function createHud(root, handlers) {
       caption.textContent = atPier ? COPY.atPier : '';
       caption.hidden = !atPier;
       enter.hidden = !atPier;
-      radio.hidden = mode !== 'workshop';
-      back.hidden = mode !== 'workshop';
+      // The desk's controls stay in place under the project panel, so focus can return to them.
+      const atDesk = mode === 'workshop' || mode === 'panel';
+      const answered = atDesk && state.radio === 'answered';
+      radio.hidden = !atDesk;
+      radio.textContent = answered ? 'Ask again' : EXAMPLE_TRACE.question;
+      explore.hidden = !answered;
+      back.hidden = !atDesk;
+      top.hidden = !atDesk;
+      answer.textContent = answered ? EXAMPLE_TRACE.answer : '';
+      answer.hidden = !answered;
+      for (const label of labels) {
+        label.node.hidden = !atDesk;
+        label.caption.hidden = !answered;
+      }
+      placeLabels(); // captions change a label's size
     },
   };
 }

@@ -30,8 +30,8 @@ export function createCameraRig(aspect) {
     /** The fixed view of the workshop desk. A portrait screen stands further back to fit the desk's width. */
     desk() {
       const portrait = camera.aspect < 1;
-      camera.position.set(0, portrait ? 7 : 5.5, portrait ? 13 : 9);
-      camera.lookAt(0, 1.6, 0);
+      camera.position.set(0.2, portrait ? 7.5 : 5.5, portrait ? 14.5 : 9);
+      camera.lookAt(0.2, 1.7, 0);
     },
     setAspect(next) {
       camera.aspect = next;

@@ -12,7 +12,8 @@ const hud = createHud(document.querySelector('#hud'), {
   onRetry: setSail,
   onEnterWorkshop: enterWorkshop,
   onBackToBoat: backToBoat,
-  onPlayRadio: () => {},
+  onPlayRadio: playRadio,
+  onExplore: () => {},
 });
 
 /** Applies a journey event. Returns false when the event did not apply in the current state. */
@@ -53,6 +54,8 @@ async function setSail() {
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       startedAt,
       onDock: (near) => dispatch({ type: 'dock', near }),
+      onRadioDone: () => dispatch({ type: 'radioDone' }),
+      onResize: () => hud.placeLabels(world?.project),
       onContextLost: () => {
         discardWorld();
         dispatch({ type: 'loadFailed' });
@@ -76,7 +79,12 @@ async function setSail() {
 function enterWorkshop() {
   if (!dispatch({ type: 'enterWorkshop' })) return;
   world.enterWorkshop();
+  hud.placeLabels(world.project);
   document.querySelector('#radio').focus();
+}
+
+function playRadio() {
+  if (dispatch({ type: 'playRadio' })) world.playRadio();
 }
 
 function backToBoat() {
@@ -90,6 +98,11 @@ setSailButton.addEventListener('click', setSail);
 // Enter on the water ties up at the pier. Listening on the container survives a canvas swap.
 harbor.addEventListener('keydown', (event) => {
   if (event.code === 'Enter' && event.target === sea()) enterWorkshop();
+});
+
+// One touch anywhere on the desk asks the radio's question.
+harbor.addEventListener('click', (event) => {
+  if (event.target === sea() && state.mode === 'workshop') playRadio();
 });
 
 // Header links always lead back to the page. No preventDefault: the browser's

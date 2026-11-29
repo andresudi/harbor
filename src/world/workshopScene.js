@@ -5,7 +5,7 @@ import {
 import { PALETTE } from './palette.js';
 
 const DESK_TOP = 1.2;
-const LAMP_OFF = '#5a4636';
+const LAMP_OFF = '#2c3a35';
 const CABLE_IDLE = '#7a6753';
 const CABLE_DIM = '#4d4239';
 
@@ -45,15 +45,15 @@ function cable(scene, from, to) {
  */
 export function buildWorkshop(trace) {
   const scene = new Scene();
-  scene.background = new Color('#2f2620');
-  scene.add(new HemisphereLight('#ffe9c9', '#2a211c', 0.55));
-  const lamp = new PointLight(PALETTE.glow, 60, 30);
+  scene.background = new Color('#3b2f27');
+  scene.add(new HemisphereLight('#fff1dc', '#4a3b30', 1.15));
+  const lamp = new PointLight(PALETTE.glow, 140, 40);
   lamp.position.set(0, 6, 3);
   scene.add(lamp);
 
   // Room
-  scene.add(box(24, 0.2, 14, '#4a3b30', 0, -0.1, 1));
-  scene.add(box(24, 11, 0.4, '#6e5846', 0, 5.4, -2.7));
+  scene.add(box(24, 0.2, 14, '#5e4a3a', 0, -0.1, 1));
+  scene.add(box(24, 11, 0.4, '#8f745c', 0, 5.4, -2.7));
   scene.add(box(7, 0.18, 0.9, PALETTE.wood, 1.8, 5, -2.2)); // shelf
   [['#a73d25', 0.35, 1.1], ['#e6dab8', 0.3, 0.9], ['#35524a', 0.4, 1.2], ['#bc7050', 0.3, 1], ['#819175', 0.45, 0.8]]
     .forEach(([color, width, height], i) => scene.add(box(width, height, 0.6, color, -0.6 + i * 0.5, 5.1 + height / 2, -2.2)));
@@ -68,7 +68,7 @@ export function buildWorkshop(trace) {
   for (const x of [-4.8, 4.8]) for (const z of [-1.6, 1.6]) scene.add(box(0.3, 1, 0.3, '#715e49', x, 0.5, z));
 
   // Radio
-  const radio = { x: -3.4, z: 0.8 };
+  const radio = { x: -3, z: 0.8 };
   scene.add(box(1.5, 0.9, 0.7, '#8c5a45', radio.x, DESK_TOP + 0.45, radio.z));
   scene.add(box(0.6, 0.5, 0.04, PALETTE.ink, radio.x - 0.3, DESK_TOP + 0.45, radio.z + 0.36));
   const dial = new Mesh(new CylinderGeometry(0.16, 0.16, 0.06, 14), new MeshBasicMaterial({ color: PALETTE.glow }));
@@ -81,18 +81,22 @@ export function buildWorkshop(trace) {
   scene.add(antenna);
 
   // Machines and cables
-  const senderSpot = { x: -1, z: -0.6 };
-  const receiverSpots = [{ x: 3.2, z: -1.2 }, { x: 3.2, z: 0.9 }];
+  // The receivers sit one behind the other, offset sideways so the back one is not hidden.
+  // Its name tag goes above it and the front one's below, so the two tags can never collide.
+  const senderSpot = { x: -0.9, z: -0.5 };
+  const receiverSpots = [{ x: 3.5, z: -1.3 }, { x: 2.3, z: 1, below: true }];
   const anchors = {};
-  const senderLamp = machine(scene, senderSpot.x, senderSpot.z, '#35524a');
-  anchors[trace.sender.id] = new Vector3(senderSpot.x, DESK_TOP + 1.75, senderSpot.z);
+  const above = ({ x, z }) => ({ point: new Vector3(x, DESK_TOP + 1.75, z), below: false });
+  const under = ({ x, z }) => ({ point: new Vector3(x, DESK_TOP - 0.3, z + 0.55), below: true });
+  const senderLamp = machine(scene, senderSpot.x, senderSpot.z, '#3f6659');
+  anchors[trace.sender.id] = above(senderSpot);
 
   const links = trace.receivers.map((receiver, i) => {
     const spot = receiverSpots[i];
-    anchors[receiver.id] = new Vector3(spot.x, DESK_TOP + 1.75, spot.z);
+    anchors[receiver.id] = spot.below ? under(spot) : above(spot);
     return {
       receives: receiver.receives,
-      lamp: machine(scene, spot.x, spot.z, '#4f6a61'),
+      lamp: machine(scene, spot.x, spot.z, '#5d7f74'),
       ...cable(scene, senderSpot, spot),
     };
   });
