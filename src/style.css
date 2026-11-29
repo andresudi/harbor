@@ -169,3 +169,15 @@ body:not([data-mode="profile"]) #harbor { display: block; }
 }
 .hud-label strong { display: block; font: 600 12px/1.4 var(--mono); }
 .hud-label span { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
+
+#project-panel {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: clamp(20px, 4vw, 32px); border: 1px solid var(--ink); border-radius: 10px;
+  background: var(--paper); color: var(--ink);
+}
+#project-panel::backdrop { background: #1c302a99; }
+#project-panel h2 { margin: 10px 0 14px; font: normal clamp(30px, 5vw, 42px)/1.1 var(--serif); letter-spacing: -0.04em; }
+#project-panel p { margin: 0 0 12px; }
+#project-panel .note { color: var(--muted); font-size: 14px; }
+#project-panel a { font-weight: 600; }
+.panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }

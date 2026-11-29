@@ -1,5 +1,6 @@
 import { initial, transition } from './game/journey.js';
 import { createHud } from './ui/hud.js';
+import { createProjectPanel } from './ui/projectPanel.js';
 
 const setSailButton = document.querySelector('#set-sail');
 const harbor = document.querySelector('#harbor');
@@ -13,7 +14,14 @@ const hud = createHud(document.querySelector('#hud'), {
   onEnterWorkshop: enterWorkshop,
   onBackToBoat: backToBoat,
   onPlayRadio: playRadio,
-  onExplore: () => {},
+  onExplore: () => {
+    if (dispatch({ type: 'exploreProject' })) panel.open();
+  },
+});
+
+const panel = createProjectPanel(document.querySelector('#project-panel'), {
+  onClose: () => dispatch({ type: 'closePanel' }),
+  onBackToBoat: backToBoat,
 });
 
 /** Applies a journey event. Returns false when the event did not apply in the current state. */
@@ -23,6 +31,7 @@ function dispatch(event) {
   state = next;
   document.body.dataset.mode = state.mode;
   hud.render(state);
+  if (state.mode !== 'panel') panel.close(); // e.g. the world failed while the panel was open
   return true;
 }
 

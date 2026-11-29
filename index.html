@@ -78,7 +78,18 @@
   <section id="harbor" aria-label="Harbor">
     <canvas id="sea" tabindex="0" aria-label="Harbor sailing game" aria-describedby="help"></canvas>
     <div id="hud"></div>
-    <dialog id="project-panel"></dialog>
+    <dialog id="project-panel" aria-labelledby="panel-title">
+      <p class="kicker">Project</p>
+      <h2 id="panel-title">Repo Q&amp;A MCP</h2>
+      <p>A local tool that helps developers trace questions across repositories.</p>
+      <p>New engineers ask “Where is this handled?”, “Who owns this?” and “Which service consumes this event?” again and again. Repo Q&amp;A MCP lets an AI client such as Claude or Cursor answer them straight from your code, across several repositories at once.</p>
+      <p class="note">The radio scene is an example trace with made-up services.</p>
+      <p><a id="view-source" href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
+      <div class="panel-actions">
+        <button id="panel-close" type="button" class="hud-button quiet">Close</button>
+        <button id="panel-back" type="button" class="hud-button">Back to boat</button>
+      </div>
+    </dialog>
   </section>
 
   <script type="module" src="./src/main.js"></script>
