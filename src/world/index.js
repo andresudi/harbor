@@ -1,10 +1,11 @@
 import {
-  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshLambertMaterial, PlaneGeometry, Scene, WebGLRenderer,
+  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, WebGLRenderer,
 } from 'three';
 import { BOAT_START, DOCK, inDockRange, isWater } from '../game/harbor.js';
 import { stepBoat } from '../game/boat.js';
 import { createSteering } from '../game/input.js';
 import { buildBoat } from './boatMesh.js';
+import { buildHarbor } from './harborScene.js';
 import { createCameraRig } from './cameraRig.js';
 import { PALETTE } from './palette.js';
 
@@ -33,10 +34,13 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
   sun.position.set(-30, 60, 20);
   scene.add(sun);
 
-  const water = new Mesh(new PlaneGeometry(400, 400), new MeshLambertMaterial({ color: PALETTE.water }));
+  const water = new Mesh(new PlaneGeometry(400, 400), new MeshBasicMaterial({ color: PALETTE.water }));
   water.rotation.x = -Math.PI / 2;
   water.name = 'water';
   scene.add(water);
+
+  const harbor = buildHarbor({ reducedMotion });
+  scene.add(harbor.group);
 
   const boatMesh = buildBoat();
   scene.add(boatMesh);
@@ -56,6 +60,7 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
   function simulate(dt) {
     clock += dt;
     if (view !== 'harbor') return;
+    harbor.update(dt);
     stepBoat(boat, steering.vector(), dt, isWater);
     const nowNear = inDockRange(boat.x, boat.z);
     if (nowNear !== near) {
@@ -154,8 +159,8 @@ export async function createWorld({ canvas, reducedMotion, startedAt, onDock, on
         boat: { x: boat.x, z: boat.z, heading: boat.heading },
         dock: { x: DOCK.x, z: DOCK.z },
         coordinates: 'x east, z south',
-        landmarks: [],
-        ship: { x: 0 },
+        landmarks: harbor.names,
+        ship: { x: harbor.shipX() },
         worlds,
         reducedMotion,
         loadMs,

@@ -12,4 +12,6 @@ export const PALETTE = {
   hull: '#fff1cd',
   glow: '#ffb566',
   sky: '#bcd9d2',
+  meadow: '#d3d9ae',
+  pine: '#596e51',
 };
