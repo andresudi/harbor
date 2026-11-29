@@ -1,0 +1,173 @@
+import {
+  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshLambertMaterial, PlaneGeometry, Scene, WebGLRenderer,
+} from 'three';
+import { BOAT_START, DOCK, inDockRange, isWater } from '../game/harbor.js';
+import { stepBoat } from '../game/boat.js';
+import { createSteering } from '../game/input.js';
+import { buildBoat } from './boatMesh.js';
+import { createCameraRig } from './cameraRig.js';
+import { PALETTE } from './palette.js';
+
+const MAX_FRAME = 0.1; // seconds; a longer gap (tab was in the background) is not replayed
+const TEST_STEP = 16; // ms per simulation step in advance()
+let worlds = 0;
+
+/**
+ * Builds the 3D world on `canvas`. Throws Error('webgl-unavailable') when the
+ * browser cannot give us a WebGL context.
+ */
+export async function createWorld({ canvas, reducedMotion, startedAt, onDock, onRadioDone, onContextLost }) {
+  let renderer;
+  try {
+    renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch {
+    throw new Error('webgl-unavailable');
+  }
+  worlds += 1;
+
+  const scene = new Scene();
+  scene.background = new Color(PALETTE.sky);
+  scene.fog = new Fog(PALETTE.sky, 90, 220);
+  scene.add(new HemisphereLight('#fff6e0', '#6f8f86', 1.1));
+  const sun = new DirectionalLight('#fff1d6', 1.6);
+  sun.position.set(-30, 60, 20);
+  scene.add(sun);
+
+  const water = new Mesh(new PlaneGeometry(400, 400), new MeshLambertMaterial({ color: PALETTE.water }));
+  water.rotation.x = -Math.PI / 2;
+  water.name = 'water';
+  scene.add(water);
+
+  const boatMesh = buildBoat();
+  scene.add(boatMesh);
+
+  const boat = { ...BOAT_START };
+  const steering = createSteering();
+  const rig = createCameraRig(1);
+
+  let view = 'harbor';
+  let near = false;
+  let clock = 0; // simulated seconds
+  let raf = 0;
+  let previous = 0;
+  let loadMs = null;
+  const frameTimes = [];
+
+  function simulate(dt) {
+    clock += dt;
+    if (view !== 'harbor') return;
+    stepBoat(boat, steering.vector(), dt, isWater);
+    const nowNear = inDockRange(boat.x, boat.z);
+    if (nowNear !== near) {
+      near = nowNear;
+      onDock?.(near);
+    }
+  }
+
+  function draw(dt, snap) {
+    const bob = reducedMotion ? 0 : Math.sin(clock * 1.9) * 0.08;
+    boatMesh.position.set(boat.x, bob, boat.z);
+    boatMesh.rotation.y = -boat.heading;
+    rig.follow(boat, dt, snap || reducedMotion);
+    renderer.render(scene, rig.camera);
+    if (loadMs === null && startedAt) loadMs = Math.round(performance.now() - startedAt);
+  }
+
+  function frame(now) {
+    const elapsed = (now - previous) / 1000;
+    previous = now;
+    frameTimes.push(elapsed);
+    if (frameTimes.length > 60) frameTimes.shift();
+    const dt = Math.min(MAX_FRAME, elapsed);
+    simulate(dt);
+    draw(dt, false);
+    raf = requestAnimationFrame(frame);
+  }
+
+  function resize() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(1);
+    renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
+    rig.setAspect(width / height);
+    draw(0, true);
+  }
+
+  // --- input -------------------------------------------------------------
+  const stop = () => steering.release();
+  const listeners = [
+    [canvas, 'pointerdown', (e) => {
+      if (!e.isPrimary || e.button !== 0 || view !== 'harbor') return;
+      e.preventDefault();
+      canvas.focus({ preventScroll: true });
+      // Synthetic pointers (tests) have no active pointer to capture.
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+      steering.pointerDown(e.pointerId, e.clientX, e.clientY);
+    }],
+    [canvas, 'pointermove', (e) => steering.pointerMove(e.pointerId, e.clientX, e.clientY)],
+    [canvas, 'pointerup', (e) => steering.pointerUp(e.pointerId)],
+    [canvas, 'pointercancel', (e) => steering.pointerUp(e.pointerId)],
+    [canvas, 'lostpointercapture', (e) => steering.pointerUp(e.pointerId)],
+    [canvas, 'contextmenu', (e) => e.preventDefault()],
+    [canvas, 'keydown', (e) => {
+      if (view === 'harbor' && steering.keyDown(e.code)) e.preventDefault();
+    }],
+    [canvas, 'keyup', (e) => {
+      if (steering.keyUp(e.code)) e.preventDefault();
+    }],
+    // Anything that takes the visitor's attention away must stop the boat.
+    [canvas, 'blur', stop],
+    [window, 'blur', stop],
+    [document, 'visibilitychange', () => { if (document.hidden) stop(); }],
+    [canvas, 'webglcontextlost', (e) => {
+      e.preventDefault();
+      onContextLost?.();
+    }],
+  ];
+  for (const [target, type, handler] of listeners) target.addEventListener(type, handler);
+
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  resize();
+
+  return {
+    resume() {
+      if (raf) return;
+      previous = performance.now();
+      raf = requestAnimationFrame(frame);
+    },
+    pause() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      stop();
+    },
+    /** Test hook: run the simulation forward without waiting for real frames. */
+    advance(ms) {
+      for (let done = 0; done < ms; done += TEST_STEP) simulate(Math.min(TEST_STEP, ms - done) / 1000);
+      draw(0, true);
+    },
+    snapshot() {
+      const average = frameTimes.reduce((sum, t) => sum + t, 0) / (frameTimes.length || 1);
+      return {
+        boat: { x: boat.x, z: boat.z, heading: boat.heading },
+        dock: { x: DOCK.x, z: DOCK.z },
+        coordinates: 'x east, z south',
+        landmarks: [],
+        ship: { x: 0 },
+        worlds,
+        reducedMotion,
+        loadMs,
+        fps: average ? Math.round(1 / average) : 0,
+      };
+    },
+    dispose() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      observer.disconnect();
+      for (const [target, type, handler] of listeners) target.removeEventListener(type, handler);
+      renderer.dispose();
+    },
+  };
+}

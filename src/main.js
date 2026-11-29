@@ -1,3 +1,95 @@
-document.body.dataset.mode = 'profile';
-document.querySelector('#set-sail').hidden = false;
+import { initial, transition } from './game/journey.js';
+import { createHud } from './ui/hud.js';
+
+const setSailButton = document.querySelector('#set-sail');
+const harbor = document.querySelector('#harbor');
+const sea = () => harbor.querySelector('#sea');
+
+let state = initial;
+let world = null;
+
+const hud = createHud(document.querySelector('#hud'), { onRetry: setSail });
+
+/** Applies a journey event. Returns false when the event did not apply in the current state. */
+function dispatch(event) {
+  const next = transition(state, event);
+  if (next === state) return false;
+  state = next;
+  document.body.dataset.mode = state.mode;
+  hud.render(state);
+  return true;
+}
+
+function focusSea() {
+  sea().focus({ preventScroll: true });
+}
+
+/** Drops the world and gives the next attempt a clean canvas (a lost WebGL context stays lost). */
+function discardWorld() {
+  world?.dispose();
+  world = null;
+  const stale = sea();
+  stale.replaceWith(stale.cloneNode(false));
+}
+
+async function setSail() {
+  if (!dispatch({ type: 'setSail' })) return;
+  if (state.mode === 'sailing') {
+    world.resume();
+    focusSea();
+    return;
+  }
+
+  const startedAt = performance.now();
+  try {
+    const { createWorld } = await import('./world/index.js');
+    world = await createWorld({
+      canvas: sea(),
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      startedAt,
+      onDock: (near) => dispatch({ type: 'dock', near }),
+      onContextLost: () => {
+        discardWorld();
+        dispatch({ type: 'loadFailed' });
+      },
+    });
+  } catch {
+    world = null;
+    dispatch({ type: 'loadFailed' });
+    return;
+  }
+
+  // The visitor may have gone back to the profile while the world was loading.
+  if (!dispatch({ type: 'loaded' })) {
+    discardWorld();
+    return;
+  }
+  world.resume();
+  focusSea();
+}
+
+setSailButton.addEventListener('click', setSail);
+
+// Header links always lead back to the page. No preventDefault: the browser's
+// own jump to the section runs after this handler has put the page back.
+for (const link of document.querySelectorAll('.site-header a')) {
+  link.addEventListener('click', () => {
+    if (state.mode === 'profile') return;
+    world?.pause();
+    dispatch({ type: 'showProfile' });
+  });
+}
+
+// Hooks for automated checks: a readable state dump and a deterministic clock.
+window.render_game_to_text = () => JSON.stringify({
+  mode: state.mode,
+  nearDock: state.nearDock,
+  radio: state.radio,
+  ...world?.snapshot(),
+});
+window.advanceTime = (ms) => world?.advance(ms);
+
+document.body.dataset.mode = state.mode;
+hud.render(state);
+setSailButton.hidden = false;
 document.querySelector('#sail-hint').hidden = false;

@@ -114,3 +114,28 @@ body:not([data-mode="profile"]) #harbor { display: block; }
   nav { gap: 10px; }
   nav a { font-size: 13px; }
 }
+
+/* --- HUD: HTML laid over the canvas. Only its controls take pointer input. --- */
+#hud [hidden] { display: none; }
+#hud p { margin: 0; }
+.hud-button {
+  pointer-events: auto;
+  min-height: 44px; padding: 10px 18px;
+  border: 0; border-radius: 22px; background: var(--ink); color: #fff; font-weight: 600;
+}
+.hud-button:hover { background: #365245; }
+.hud-notice {
+  position: absolute; inset: 0;
+  display: grid; place-content: center; justify-items: center; gap: 16px;
+  padding: 24px; text-align: center; background: var(--sky, #bcd9d2);
+}
+.hud-notice p { max-width: 34ch; font: 20px/1.4 var(--serif); }
+.hud-bar {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px;
+  padding: 12px clamp(12px, 3vw, 28px) max(12px, env(safe-area-inset-bottom));
+}
+#help {
+  padding: 6px 12px; border: 1px solid #a8ad96; border-radius: 4px;
+  background: #f8f4dfee; font: 12px/1.5 var(--mono);
+}
