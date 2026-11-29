@@ -4,7 +4,7 @@ import {
 import { COAST, PIERS, SEA, SEA_STACK } from '../../game/island.js';
 import { shoreDistanceField } from '../../game/shore.js';
 
-const SIZE = 320;
+const SIZE = 480;
 const CELLS = 256;
 const MAX_DISTANCE = 14;
 
@@ -59,7 +59,7 @@ export function buildWater({ reducedMotion }) {
   };
 
   // Offset interior grid points to break up square reflections on the faceted sea.
-  const segments = 160;
+  const segments = 200;
   const geometry = new PlaneGeometry(SIZE, SIZE, segments, segments).rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position;
   const uv = geometry.attributes.uv;
@@ -76,8 +76,14 @@ export function buildWater({ reducedMotion }) {
   mesh.name = 'water';
   mesh.position.set(SEA.x, 0, SEA.z);
   mesh.receiveShadow = true;
+  // Beyond the detailed sea everything is fog, so a flat plane in the deep colour is enough.
+  const farGeometry = new PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2);
+  const farMaterial = new MeshStandardMaterial({ color: '#2f7fd8', roughness: 0.35, metalness: 0 });
+  const far = new Mesh(farGeometry, farMaterial);
+  far.name = 'far-sea';
+  far.position.set(SEA.x, -0.3, SEA.z);
   return {
-    mesh, update(clock) { time.value = reducedMotion ? 0 : clock; }, time: () => time.value,
-    dispose() { shore.dispose(); material.dispose(); geometry.dispose(); },
+    mesh, far, update(clock) { time.value = reducedMotion ? 0 : clock; }, time: () => time.value,
+    dispose() { shore.dispose(); material.dispose(); geometry.dispose(); farMaterial.dispose(); farGeometry.dispose(); },
   };
 }

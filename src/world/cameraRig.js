@@ -11,6 +11,7 @@ export function createCameraRig(aspect, options = HARBOR_CAMERA) {
   const fovFor = (ratio) => ratio < 1 ? options.fov.portrait : options.fov.landscape;
   const offset = new Vector3(...options.offset);
   const lookAhead = new Vector3(...options.lookAhead);
+  const portraitLookAhead = new Vector3(...(options.portraitLookAhead ?? options.lookAhead));
   const camera = new PerspectiveCamera(fovFor(aspect), aspect, 0.5, 400);
   const focus = new Vector3();
   const target = new Vector3();
@@ -25,7 +26,7 @@ export function createCameraRig(aspect, options = HARBOR_CAMERA) {
       else focus.lerp(target, 1 - Math.exp(-FOLLOW_RATE * dt));
       placed = true;
       camera.position.copy(focus).add(offset);
-      camera.lookAt(target.copy(focus).add(lookAhead));
+      camera.lookAt(target.copy(focus).add(camera.aspect < 1 ? portraitLookAhead : lookAhead));
     },
     /** The fixed view of the workshop desk. A portrait screen stands further back to fit the desk's width. */
     desk() {

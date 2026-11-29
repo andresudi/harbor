@@ -11,8 +11,12 @@ function triangle(points, color) {
   return new Mesh(new ShapeGeometry(shape), flat(color, { side: DoubleSide }));
 }
 
-/** A small sailing boat, 3.3 units long, bow pointing along +x, waterline at y = 0. */
-export function buildBoat() {
+/**
+ * A small sailing boat, 3.3 units long, bow pointing along +x, waterline at y = 0.
+ * `sailTrim` swings both sails about the mast (radians), so a camera behind the boat
+ * sees sailcloth rather than an edge-on line.
+ */
+export function buildBoat({ sailTrim = 0 } = {}) {
   const boat = new Group();
   boat.name = 'boat';
 
@@ -29,7 +33,16 @@ export function buildBoat() {
   mast.position.set(-0.25, 1.9, 0);
   boat.add(mast);
 
-  boat.add(triangle([[-0.18, 0.7], [-0.18, 3.3], [1.35, 0.8]], PALETTE.sail));
-  boat.add(triangle([[-0.32, 0.7], [-0.32, 2.7], [-1.35, 0.8]], PALETTE.hull));
+  const rig = new Group();
+  rig.position.x = -0.25; // the mast
+  rig.rotation.y = sailTrim;
+  for (const sail of [
+    triangle([[-0.18, 0.7], [-0.18, 3.3], [1.35, 0.8]], PALETTE.sail),
+    triangle([[-0.32, 0.7], [-0.32, 2.7], [-1.35, 0.8]], PALETTE.hull),
+  ]) {
+    sail.position.x = 0.25;
+    rig.add(sail);
+  }
+  boat.add(rig);
   return boat;
 }

@@ -36,7 +36,8 @@ export async function createWorld({
   const harbor = kit.setup({ renderer, scene, reducedMotion, camera: rig.camera, quality });
   const buildMs = Math.round(performance.now() - buildStart);
 
-  const boatMesh = buildBoat();
+  const boatMesh = buildBoat(kit.boat);
+  boatMesh.scale.setScalar(kit.boat?.scale ?? 1);
   scene.add(boatMesh);
 
   // The workshop interior is its own scene: entering it is a cut, not a flight through the wall.

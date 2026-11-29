@@ -200,12 +200,15 @@ function arch() {
   for (let i = 0; i < 5; i += 1) {
     art.rock(x1 - 1.2 + noise(i, 1) * 0.6, 1.4 + i * 1.6, z + (noise(i, 2) - 0.5), 1.9, 1.3, 2.0, ROCKS[i % ROCKS.length], i);
   }
-  const steps = 10, start = x1 - 1.2, end = x2 + 2.5;
+  const steps = 18, start = x1 - 1.2, end = x2 + 2.5;
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     const x = start + (end - start) * t;
-    const y = ARCH.height + 0.4 + 1.5 * Math.sin(Math.PI * t);
-    art.rock(x, y, z + 0.35 * Math.sin(5 * t), 1.5, 1.15, 1.8, ROCKS[i % ROCKS.length], i * 0.7);
+    const y = ARCH.height + 0.6 + 1.4 * Math.sin(Math.PI * t);
+    const wobble = noise(i, 9) - 0.5;
+    art.rock(x, y, z + 0.4 * wobble, 1.35, 1.25, 1.9, ROCKS[i % ROCKS.length], i * 0.7);
+    art.rock(x + 0.3, y + 0.75, z - 0.55 + 0.3 * wobble, 1.0, 0.7, 1.1, ROCKS[(i + 2) % ROCKS.length], i * 1.3);
+    if (i % 3 === 1) art.rock(x, y - 0.85, z + 0.6, 0.8, 0.6, 0.9, ROCKS[(i + 1) % ROCKS.length], i);
   }
   // A few bushes on top of the stack.
   for (const [bx, bz, r] of [[47, -44, 1.2], [48.5, -41, 0.9], [46, -39.5, 0.8]]) {

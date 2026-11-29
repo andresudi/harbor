@@ -16,7 +16,11 @@ import { buildLife } from './life.js';
 import { createPost } from './post.js';
 
 export { layout };
-export const camera = { offset: [0, 26, 34], lookAhead: [0, 4, -26], fov: { landscape: 50, portrait: 62 } };
+export const camera = {
+  offset: [0, 26, 34], lookAhead: [0, 4, -26], portraitLookAhead: [0, 0, -20], fov: { landscape: 50, portrait: 62 },
+};
+// Bigger than in the old harbor so it reads against a whole island, sails trimmed so they show from behind.
+export const boat = { scale: 1.4, sailTrim: 0.5 };
 
 function skyTexture() {
   const sky = document.createElement('canvas');
@@ -24,8 +28,13 @@ function skyTexture() {
   sky.height = 256;
   const context = sky.getContext('2d');
   const gradient = context.createLinearGradient(0, 0, 0, sky.height);
-  gradient.addColorStop(0, '#b8b1d8');
-  gradient.addColorStop(1, '#e6dfeb');
+  // The sea ends where the camera stops drawing (400 units out): about 18% from the top of a
+  // landscape screen and 17% of a portrait one. The sky must already be fog-coloured there,
+  // or the end of the sea shows as a line.
+  gradient.addColorStop(0, '#b3acd6');
+  gradient.addColorStop(0.08, '#c9c2df');
+  gradient.addColorStop(0.14, '#e2dbe9');
+  gradient.addColorStop(1, '#e2dbe9');
   context.fillStyle = gradient;
   context.fillRect(0, 0, sky.width, sky.height);
   const texture = new CanvasTexture(sky);
@@ -45,8 +54,9 @@ function addLighting(scene, low) {
   sun.shadow.mapSize.set(size, size);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
-  const lamp = new PointLight('#ffb566', 30, 18);
-  lamp.position.set(-7, 3.7, -25.8);
+  // A warm pool in front of the workshop window, not a hot spot on its wall.
+  const lamp = new PointLight('#ffb566', 8, 9);
+  lamp.position.set(-6.5, 2.8, -23.8);
   scene.add(sun, sun.target, lamp);
   return sun;
 }
@@ -86,7 +96,8 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   }
   const water = buildWater({ reducedMotion });
   const life = buildLife({ reducedMotion, plan });
-  scene.add(water.mesh, life.group);
+  scene.add(water.mesh, water.far, life.group);
+  life.group.getObjectByName('boat-contact-shadow').scale.setScalar(boat.scale);
   renderer.shadowMap.needsUpdate = true;
   let post = null, initialized = false, triangles = 0, fading = [];
   const target = new Vector3();

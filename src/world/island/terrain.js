@@ -55,13 +55,22 @@ function terraceParts({ polygon, height }, base, hole, name, sand) {
     const dx = x2 - x1, dz = z2 - z1, length = Math.hypot(dx, dz);
     const nx = winding * dz / length, nz = -winding * dx / length;
     const count = Math.ceil(length / 2.5);
+    // Tall walls get more rows of facets: one per ~2.4 units of height, at least two.
+    const rows = Math.max(2, Math.round((height - base) / 2.4));
     const section = j => {
       const t = j / count, x = x1 + t * dx, z = z1 + t * dz;
       const rough = noise(x, z);
-      const offset = j === 0 || j === count ? 0 : (rough - 0.35) * 0.65;
-      const middle = base + (height - base) * (0.42 + 0.13 * rough);
-      return [[x, base, z], [x + nx * offset, middle, z + nz * offset],
-        [x + nx * offset * 0.4, height - 0.22 - 0.16 * rough, z + nz * offset * 0.4], [x, height, z]];
+      const ends = j === 0 || j === count;
+      const lip = height - 0.22 - 0.16 * rough;
+      const points = [[x, base, z]];
+      for (let r = 1; r < rows; r++) {
+        const offset = ends ? 0 : (noise(x + r * 1.7, z - r * 2.3) - 0.35) * 0.65;
+        const y = base + (lip - base) * (r + 0.13 * (rough - 0.5)) / rows;
+        points.push([x + nx * offset, y, z + nz * offset]);
+      }
+      const offset = ends ? 0 : (rough - 0.35) * 0.65 * 0.4;
+      points.push([x + nx * offset, lip, z + nz * offset], [x, height, z]);
+      return points;
     };
     for (let j = 0; j < count; j++) {
       const a = section(j), b = section(j + 1);
@@ -71,9 +80,9 @@ function terraceParts({ polygon, height }, base, hole, name, sand) {
         if (winding > 0) art.tri(q, p, r, paint, value);
         else art.tri(p, q, r, paint, value);
       }
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < a.length - 1; k++) {
         const stone = rocks[Math.floor(noise(i + k * 5, j) * rocks.length)];
-        const paint = k === 2 ? sand : stone;
+        const paint = k === a.length - 2 ? sand : stone;
         const value = k === 0 ? (0.3 + 0.7 * contactShade(0, 0)) : 1;
         facet(a[k], b[k], a[k + 1], paint, value);
         facet(b[k], b[k + 1], a[k + 1], paint, value * 0.96);
