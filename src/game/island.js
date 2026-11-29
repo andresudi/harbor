@@ -1,0 +1,49 @@
+import { insidePolygon, distanceToPolygon } from './geometry2d.js';
+
+export const BOAT_RADIUS = 1.6;
+export const BOAT_START = { x: 4, z: -4, heading: -Math.PI / 2 };
+export const SEA = { x: 0, z: -45, radius: 100 };
+export const COAST = [[-8,-18],[-16,-15],[-26,-19],[-31,-23],[-40,-21],[-48,-25],[-50,-32],[-44,-37],[-37,-39],[-35,-48],[-37,-58],[-29,-68],[-13,-75],[5,-76],[22,-71],[32,-61],[36,-49],[35,-36],[30,-25],[24,-18],[18,-16],[15,-23],[11,-30],[4,-33],[-3,-30],[-7,-24]];
+export const TERRACES = [ // index = level; polygon of each level's top; level 0 is the coast
+  { height: 1.2, polygon: COAST },
+  { height: 5.5, polygon: [[-18,-24],[-26,-26],[-31,-31],[-31,-40],[-30,-50],[-32,-58],[-26,-65],[-12,-70],[5,-71],[19,-67],[28,-58],[31,-48],[30,-37],[26,-28],[22,-22],[18,-29],[11,-36],[3,-38],[-6,-37],[-14,-33]] },
+  { height: 10, polygon: [[-21,-33],[-25,-40],[-25,-52],[-19,-59],[-7,-63],[6,-64],[17,-59],[23,-50],[24,-40],[20,-33],[12,-44],[2,-45],[-8,-44],[-15,-40]] },
+  { height: 14.5, polygon: [[-14,-50],[-15,-55],[-9,-59],[3,-60],[12,-56],[15,-50],[8,-50],[0,-51],[-8,-51]] },
+];
+export const SEA_STACK = { height: 12, polygon: [[44,-50],[50,-47],[51,-40],[47,-35],[43,-39],[43,-47]] };
+export const ARCH = { from: [35.5, -42], to: [43, -42], height: 9 };
+export const PIERS = [
+  { name: 'workshop-pier', minX: -6.5, maxX: -3, minZ: -27, maxZ: -25.5 },
+  { name: 'ampera-pier', minX: 9, maxX: 14.8, minZ: -24, maxZ: -21.5 },
+];
+export const PLACES = {
+  workshop:   { x: -9,   z: -28,    level: 0, dock: { x: -1, z: -22 } },
+  ampera:     { x: 10.5, z: -22.75, pier: 'ampera-pier', dock: { x: 6, z: -16 } },
+  house:      { x: -3,   z: -47.5,  level: 2, dock: { x: 3, z: -29 } },
+  gate:       { x: 2,    z: -54,    level: 3, dock: { x: 2, z: -82 } },
+  lighthouse: { x: -45,  z: -30,    level: 0, dock: { x: -44, z: -15 } },
+};
+export const DOCK = { ...PLACES.workshop.dock, radius: 5 }; // stage 1: only the workshop is visitable
+export const RING = [[8,-6],[-20,-8],[-38,-12],[-56,-24],[-56,-40],[-46,-48],[-45,-62],[-34,-76],[-14,-85],[6,-85],[26,-80],[39,-66],[44,-56],[56,-52],[58,-36],[40,-28],[34,-14],[22,-8]];
+
+export function isWater(x, z, pad = BOAT_RADIUS) {
+  if (Math.hypot(x - SEA.x, z - SEA.z) > SEA.radius - pad) return false;
+  const point = [x, z];
+  for (const polygon of [COAST, SEA_STACK.polygon]) {
+    if (insidePolygon(polygon, point) || distanceToPolygon(polygon, point) <= pad) return false;
+  }
+  return !PIERS.some(pier => x >= pier.minX - pad && x <= pier.maxX + pad
+    && z >= pier.minZ - pad && z <= pier.maxZ + pad);
+}
+
+export function inDockRange(x, z) {
+  return Math.hypot(x - DOCK.x, z - DOCK.z) < DOCK.radius;
+}
+
+export function groundHeightAt(x, z) {
+  const point = [x, z];
+  for (let i = TERRACES.length - 1; i >= 0; i--) {
+    if (insidePolygon(TERRACES[i].polygon, point)) return TERRACES[i].height;
+  }
+  return insidePolygon(SEA_STACK.polygon, point) ? SEA_STACK.height : 0;
+}

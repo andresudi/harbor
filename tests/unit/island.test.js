@@ -1,0 +1,76 @@
+import { test, expect } from 'vitest';
+import { insidePolygon, distanceToPolygon } from '../../src/game/geometry2d.js';
+import { BOAT_START, TERRACES, PLACES, PIERS, RING, DOCK, isWater, inDockRange, groundHeightAt } from '../../src/game/island.js';
+
+test('the boat starts on open water, clear of every dock', () => {
+  expect(isWater(BOAT_START.x, BOAT_START.z)).toBe(true);
+  for (const place of Object.values(PLACES))
+    expect(Math.hypot(BOAT_START.x - place.dock.x, BOAT_START.z - place.dock.z)).toBeGreaterThan(5);
+});
+
+test('land, piers, the sea stack and the sea limit are not water', () => {
+  for (const [x, z] of [[0, -50], [-45, -30], [47, -43], [-4.5, -26.2], [12, -22.7], [0, 60]])
+    expect(isWater(x, z, 0), `${x},${z}`).toBe(false);
+});
+
+test('the bay is open from its mouth to its back', () => {
+  for (const [x, z] of [[-4, -17], [5, -17], [14, -14], [3, -29], [-1, -22]]) expect(isWater(x, z), `${x},${z}`).toBe(true);
+});
+
+test('the boat can sail right round the island', () => {
+  RING.forEach((a, i) => {
+    const b = RING[(i + 1) % RING.length];
+    const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+    for (let s = 0; s <= steps; s += 1) {
+      const x = a[0] + ((b[0] - a[0]) * s) / steps;
+      const z = a[1] + ((b[1] - a[1]) * s) / steps;
+      expect(isWater(x, z), `ring ${i} at ${x.toFixed(1)},${z.toFixed(1)}`).toBe(true);
+    }
+  });
+});
+
+test('the arch can be sailed under', () => {
+  expect(isWater(39.2, -42)).toBe(true);
+});
+
+test('the hull radius keeps the boat off the shore', () => {
+  expect(isWater(-11.65, -15.56, 0)).toBe(true); // 1 unit off the south coast
+  expect(isWater(-11.65, -15.56)).toBe(false);
+});
+
+test('terraces nest with room for a row of houses', () => {
+  for (let level = 1; level < TERRACES.length; level += 1) {
+    const outer = TERRACES[level - 1].polygon;
+    for (const corner of TERRACES[level].polygon) {
+      expect(insidePolygon(outer, corner)).toBe(true);
+      expect(distanceToPolygon(outer, corner)).toBeGreaterThanOrEqual(2.5);
+    }
+  }
+});
+
+test('each place stands where it belongs and its dock is water', () => {
+  for (const [name, place] of Object.entries(PLACES)) {
+    expect(isWater(place.dock.x, place.dock.z), `${name} dock`).toBe(true);
+    if (place.pier) {
+      const pier = PIERS.find((p) => p.name === place.pier);
+      expect(place.x > pier.minX && place.x < pier.maxX && place.z > pier.minZ && place.z < pier.maxZ).toBe(true);
+    } else {
+      expect(groundHeightAt(place.x, place.z), name).toBe(TERRACES[place.level].height);
+    }
+  }
+});
+
+test('ground height steps up the terraces', () => {
+  expect(groundHeightAt(3, -10)).toBe(0);
+  expect(groundHeightAt(-20, -18)).toBe(1.2);
+  expect(groundHeightAt(3, -41)).toBe(5.5);
+  expect(groundHeightAt(-3, -47.5)).toBe(10);
+  expect(groundHeightAt(2, -54)).toBe(14.5);
+  expect(groundHeightAt(47, -43)).toBe(12);
+});
+
+test('the workshop dock is the one the journey uses', () => {
+  expect(DOCK).toMatchObject(PLACES.workshop.dock);
+  expect(inDockRange(DOCK.x, DOCK.z)).toBe(true);
+  expect(inDockRange(BOAT_START.x, BOAT_START.z)).toBe(false);
+});
