@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7ef">
+  <meta name="description" content="Andre Sudi Yudatama is a backend engineer in Jakarta who builds developer tools and explorable browser worlds.">
+  <title>Andre Sudi Yudatama · Backend engineer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body data-mode="profile">
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="brand" href="#top"><span class="mark" aria-hidden="true">a.</span>Andre Sudi</a>
+      <nav aria-label="Main navigation">
+        <a href="#profile">Profile</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero" aria-labelledby="hello">
+      <p class="kicker">Backend engineer · Jakarta</p>
+      <h1 id="hello">Hi, I’m <em>Andre.</em></h1>
+      <p class="bio">I build tools that help developers understand complex systems. In my spare time, I make places you can explore in your browser.</p>
+      <div class="actions">
+        <button class="primary" id="set-sail" type="button" hidden>Set sail <span aria-hidden="true">→</span></button>
+        <a href="https://www.linkedin.com/in/andresudi/">LinkedIn ↗</a>
+        <a href="https://github.com/andresudi">GitHub ↗</a>
+      </div>
+      <p class="hint" id="sail-hint" hidden>Sail a small harbor and see one of my tools at work.</p>
+    </section>
+
+    <section class="block" id="profile" aria-labelledby="profile-title">
+      <h2 id="profile-title">About Andre</h2>
+      <p>I’m Andre Sudi Yudatama, a backend engineer in Jakarta. I work with Go and Ruby on Rails. My personal projects take me from developer tools to interactive worlds inspired by Indonesia.</p>
+    </section>
+
+    <section class="block" id="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title">Selected projects</h2>
+      <div class="projectlist">
+        <article>
+          <h3>Repo Q&amp;A MCP</h3>
+          <p>A local tool that helps developers trace questions across repositories.</p>
+          <a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a>
+        </article>
+        <article>
+          <h3>Palembang 3D</h3>
+          <p>Explore the city through a satellite map and a miniature diorama.</p>
+          <a href="https://github.com/andresudi/palembang-3d">View source ↗</a>
+        </article>
+        <article>
+          <h3>Wilwatikta</h3>
+          <p>Walk through a fictional East Javanese village inspired by the Majapahit era.</p>
+          <a href="https://github.com/andresudi/wilwatikta">View source ↗</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Get in touch</h2>
+      <p>Connect with me on LinkedIn or explore what I’m building on GitHub.</p>
+      <p class="links">
+        <a href="https://www.linkedin.com/in/andresudi/">LinkedIn ↗</a>
+        <a href="https://github.com/andresudi">GitHub ↗</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <span>Andre Sudi Yudatama</span>
+    <span>Jakarta, Indonesia</span>
+  </footer>
+
+  <section id="harbor" aria-label="Harbor">
+    <canvas id="sea" tabindex="0" aria-label="Harbor sailing game" aria-describedby="help"></canvas>
+    <div id="hud"></div>
+    <dialog id="project-panel"></dialog>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

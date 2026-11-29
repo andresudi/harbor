@@ -1,0 +1,116 @@
+:root {
+  color-scheme: light;
+  --ink: #1c302a;
+  --paper: #faf7ef;
+  --line: #c9cabb;
+  --rust: #a73d25;
+  --muted: #48534a;
+  --mono: "SFMono-Regular", Consolas, monospace;
+  --serif: Georgia, serif;
+  --header-h: 72px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 "Helvetica Neue", Arial, sans-serif;
+}
+
+a, button { font: inherit; color: inherit; }
+a { text-underline-offset: 4px; }
+button { cursor: pointer; }
+a:focus-visible, button:focus-visible, canvas:focus-visible {
+  outline: 3px solid #9c3926;
+  outline-offset: 4px;
+}
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 5vw, 72px); }
+
+/* Header stays visible in every mode: it is the direct path to the profile. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--header-h);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.bar { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand {
+  display: flex; align-items: center; gap: 12px;
+  font-weight: 700; letter-spacing: -0.035em; text-decoration: none; white-space: nowrap;
+}
+.mark {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--ink); color: var(--paper); font: italic 24px var(--serif);
+}
+nav { display: flex; gap: clamp(12px, 3vw, 44px); }
+nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none; }
+nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+
+.hero { padding: clamp(40px, 9vw, 120px) 0 clamp(36px, 6vw, 80px); }
+.kicker {
+  display: flex; align-items: center; gap: 9px; margin: 0;
+  font: 600 11px/1.4 var(--mono); letter-spacing: 0.095em; text-transform: uppercase;
+}
+.kicker::before { content: ""; width: 26px; height: 2px; background: var(--rust); }
+h1 {
+  margin: 22px 0;
+  font: normal clamp(52px, 9vw, 116px)/0.97 var(--serif);
+  letter-spacing: -0.07em;
+}
+h1 em { color: var(--rust); font-weight: 400; }
+.bio { max-width: 38ch; margin: 0 0 26px; font-size: clamp(16px, 1.5vw, 21px); color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.actions a { font-weight: 600; }
+.primary {
+  display: inline-flex; align-items: center; gap: 20px; min-height: 48px; padding: 13px 21px;
+  border: 0; border-radius: 40px; background: var(--ink); color: #fff; font-weight: 600;
+}
+.primary:hover { background: #365245; }
+/* Set sail only works with JavaScript, so it stays out of the way until the script runs. */
+.primary[hidden] { display: none; }
+.hint { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+
+.block { padding: 26px 0 38px; border-top: 1px solid var(--ink); scroll-margin-top: calc(var(--header-h) + 8px); }
+.block h2 { margin: 0 0 14px; font: normal clamp(30px, 3.2vw, 46px)/1.1 var(--serif); letter-spacing: -0.04em; }
+.block p { max-width: 65ch; margin: 0 0 12px; }
+.block a { font-weight: 600; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.projectlist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.projectlist article { padding: 15px 0 0; border-top: 1px solid var(--line); }
+.projectlist h3 { margin: 0 0 6px; font: normal 23px var(--serif); }
+.projectlist p { color: var(--muted); }
+
+.site-footer {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding-top: 18px; padding-bottom: 26px;
+  border-top: 1px solid var(--line); color: #54604f; font: 12px var(--mono);
+}
+
+/* The harbor takes the viewport below the header whenever the journey has left the profile. */
+#harbor { display: none; position: fixed; inset: var(--header-h) 0 0 0; background: #bcd9d2; }
+#sea { display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -4px; }
+#hud { position: absolute; inset: 0; pointer-events: none; }
+
+body:not([data-mode="profile"]) { overflow: hidden; }
+body:not([data-mode="profile"]) main,
+body:not([data-mode="profile"]) .site-footer { display: none; }
+body:not([data-mode="profile"]) #harbor { display: block; }
+
+@media (max-width: 780px) {
+  :root { --header-h: 60px; }
+  .projectlist { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (max-width: 435px) {
+  .brand { gap: 7px; font-size: 14px; }
+  .mark { width: 29px; height: 29px; font-size: 21px; }
+  nav { gap: 10px; }
+  nav a { font-size: 13px; }
+}
