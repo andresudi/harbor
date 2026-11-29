@@ -133,6 +133,18 @@ window.render_game_to_text = () => JSON.stringify({
 });
 window.advanceTime = (ms) => world?.advance(ms);
 
+// ?stats=1 shows how long the world took to appear and how smoothly it runs,
+// for reading the numbers off a real phone.
+const stats = Object.assign(document.createElement('p'), { id: 'stats', hidden: true });
+document.querySelector('#hud').append(stats);
+if (new URLSearchParams(location.search).get('stats') === '1') {
+  setInterval(() => {
+    const numbers = world?.snapshot();
+    stats.hidden = !numbers || numbers.loadMs === null;
+    if (!stats.hidden) stats.textContent = `load ${numbers.loadMs} ms · ${numbers.fps} fps`;
+  }, 500);
+}
+
 document.body.dataset.mode = state.mode;
 hud.render(state);
 setSailButton.hidden = false;

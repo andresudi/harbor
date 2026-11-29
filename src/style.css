@@ -181,3 +181,7 @@ body:not([data-mode="profile"]) #harbor { display: block; }
 #project-panel .note { color: var(--muted); font-size: 14px; }
 #project-panel a { font-weight: 600; }
 .panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+#stats {
+  position: absolute; top: 12px; right: clamp(12px, 3vw, 28px);
+  padding: 4px 10px; border-radius: 3px; background: #1c302acc; color: #fff; font: 12px/1.5 var(--mono);
+}
