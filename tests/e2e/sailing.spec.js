@@ -65,8 +65,12 @@ test('Set sail twice creates one world', async ({ page }) => {
 test('rotating the screen keeps the canvas crisp and the journey running', async ({ page }) => {
   await setSail(page);
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect.poll(() => page.locator('#sea').evaluate((c) =>
-    c.width === Math.round(c.clientWidth * Math.min(devicePixelRatio, 2)))).toBe(true);
+  await expect.poll(() => page.locator('#sea').evaluate((c) => {
+    const ratio = Math.min(devicePixelRatio, 2);
+    return c.width === Math.round(c.clientWidth * ratio) && c.height === Math.round(c.clientHeight * ratio);
+  })).toBe(true);
+  const shape = await page.locator('#sea').evaluate((c) => c.clientWidth / c.clientHeight);
+  expect((await snap(page)).aspect).toBeCloseTo(shape, 3); // a stale aspect would stretch the picture
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 });
 
@@ -84,10 +88,17 @@ test('a nav link leaves the harbor, and Set sail returns to the same spot', asyn
   expect(b.worlds).toBe(1);
 });
 
+/** LinkedIn and GitHub must be one tap away even when there is no page behind the harbor. */
+async function expectSocialLinks(page) {
+  await expect(page.locator('#hud a[href="https://www.linkedin.com/in/andresudi/"]')).toBeVisible();
+  await expect(page.locator('#hud a[href="https://github.com/andresudi"]')).toBeVisible();
+}
+
 async function expectFallback(page) {
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'failed');
   await expect(page.locator('#status')).toContainText('couldn’t load on this device');
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expectSocialLinks(page);
   await page.locator('nav a[href="#contact"]').click();
   await expect(page.locator('#contact')).toBeInViewport();
 }
@@ -115,4 +126,47 @@ test('losing the WebGL context mid-sail falls back', async ({ page }) => {
   await setSail(page);
   await page.locator('#sea').dispatchEvent('webglcontextlost');
   await expectFallback(page);
+});
+
+async function expectSailable(page) {
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+  const before = await snap(page);
+  expect(before.view).toBe('harbor');
+  await page.locator('#sea').focus();
+  await page.keyboard.down('KeyA');
+  await advance(page, 300);
+  await page.keyboard.up('KeyA');
+  expect((await snap(page)).boat.x).toBeLessThan(before.boat.x - 2);
+}
+
+test('Try again after a lost context builds a harbor that sails', async ({ page }) => {
+  await setSail(page);
+  await page.locator('#sea').dispatchEvent('webglcontextlost');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expectSailable(page);
+  expect((await snap(page)).worlds).toBe(2);
+});
+
+test('a context lost while reading the profile is rebuilt on the next Set sail', async ({ page }) => {
+  await setSail(page);
+  await page.locator('nav a[href="#projects"]').click();
+  await page.locator('#sea').dispatchEvent('webglcontextlost');
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'profile');
+  await page.getByRole('button', { name: 'Set sail' }).click();
+  await expectSailable(page);
+});
+
+test('Set sail, a nav link and Set sail again during a slow load make one working world', async ({ page }) => {
+  await page.route('**/assets/vendor-three-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Set sail' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'loading');
+  await expectSocialLinks(page);
+  await page.locator('nav a[href="#projects"]').click();
+  await page.getByRole('button', { name: 'Set sail' }).click();
+  await expectSailable(page);
+  expect((await snap(page)).worlds).toBe(1);
 });

@@ -28,6 +28,7 @@ test('the Enter workshop button does the same', async ({ page }) => {
 test('steering keys do not move the boat inside the workshop', async ({ page }) => {
   await enterWorkshop(page);
   const a = (await snap(page)).boat;
+  await page.locator('#sea').focus(); // the keys must reach the canvas for this to mean anything
   await page.keyboard.down('KeyD');
   await advance(page, 500);
   await page.keyboard.up('KeyD');
@@ -43,4 +44,31 @@ test('Back to boat returns to the same pier with focus on the water', async ({ p
   expect(s).toMatchObject({ mode: 'sailing', nearDock: true });
   expect(s.boat).toEqual(before);
   await expect(page.locator('#sea')).toBeFocused();
+});
+
+test('a held Enter does not walk back into the workshop', async ({ page }) => {
+  await sailToDock(page);
+  await page.locator('#sea').dispatchEvent('keydown', { code: 'Enter', key: 'Enter', repeat: true, bubbles: true });
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+});
+
+test('leaving the workshop through the header puts the visitor back on the boat', async ({ page }) => {
+  await enterWorkshop(page);
+  await page.locator('nav a[href="#projects"]').click();
+  await page.getByRole('button', { name: 'Set sail' }).click();
+  const s = await snap(page);
+  expect(s).toMatchObject({ mode: 'sailing', view: 'harbor', nearDock: true });
+  await expect(page.getByRole('button', { name: 'Enter workshop' })).toBeVisible();
+  await expect(page.locator('#radio')).toBeHidden();
+  await page.keyboard.down('KeyA');
+  await advance(page, 300);
+  await page.keyboard.up('KeyA');
+  expect((await snap(page)).boat.x).toBeLessThan(s.boat.x - 2);
+});
+
+test('the pier caption is a live region that exists before it speaks', async ({ page }) => {
+  await setSail(page);
+  // A region revealed in the same tick as its text is not announced; it has to be rendered first.
+  await expect(page.locator('#caption')).toHaveText('');
+  expect(await page.locator('#caption').evaluate((node) => getComputedStyle(node).display)).not.toBe('none');
 });

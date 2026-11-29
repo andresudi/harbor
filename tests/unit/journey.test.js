@@ -46,6 +46,18 @@ test('a failed load can be retried', () => {
   expect(run('setSail', 'loadFailed', 'setSail').mode).toBe('loading');
 });
 
+test('losing the world while on the profile forces a reload on the next Set sail', () => {
+  const s = run('setSail', 'loaded', 'showProfile', 'loadFailed');
+  expect(s).toMatchObject({ mode: 'profile', loaded: false });
+  expect(transition(s, { type: 'setSail' }).mode).toBe('loading');
+});
+
+test('a load that finishes after the visitor returned to the profile is kept', () => {
+  const s = run('setSail', 'showProfile', 'loaded');
+  expect(s).toMatchObject({ mode: 'profile', loaded: true });
+  expect(transition(s, { type: 'setSail' }).mode).toBe('sailing');
+});
+
 test('losing the world mid-journey fails and forces a reload', () => {
   expect(run(...docked, 'enterWorkshop', 'loadFailed')).toMatchObject({ mode: 'failed', loaded: false });
 });

@@ -185,3 +185,8 @@ body:not([data-mode="profile"]) #harbor { display: block; }
   position: absolute; top: 12px; right: clamp(12px, 3vw, 28px);
   padding: 4px 10px; border-radius: 3px; background: #1c302acc; color: #fff; font: 12px/1.5 var(--mono);
 }
+
+/* Live regions are never display:none; when empty they just take up no room. */
+#caption:empty, #answer:empty { padding: 0; border: 0; }
+.hud-notice .hud-links { display: flex; gap: 24px; font: 600 16px/1.4 "Helvetica Neue", Arial, sans-serif; }
+.hud-links a { pointer-events: auto; }

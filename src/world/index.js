@@ -178,6 +178,20 @@ export async function createWorld({
     draw(0, true);
   }
 
+  /** Where a machine's name tag belongs: CSS px from the canvas's top-left, and which side of the point. */
+  function project(id) {
+    const anchor = workshop.anchors[id];
+    if (!anchor) return null;
+    rig.desk();
+    rig.camera.updateMatrixWorld();
+    point.copy(anchor.point).project(rig.camera);
+    return {
+      x: (point.x * 0.5 + 0.5) * canvas.clientWidth,
+      y: (-point.y * 0.5 + 0.5) * canvas.clientHeight,
+      below: anchor.below,
+    };
+  }
+
   return {
     enterWorkshop: () => cut('workshop'),
     backToBoat: () => cut('harbor'),
@@ -186,19 +200,7 @@ export async function createWorld({
       workshop.setPulse(0, false);
       pulseMs = 0;
     },
-    /** Where a machine's name tag belongs: CSS px from the canvas's top-left, and which side of the point. */
-    project(id) {
-      const anchor = workshop.anchors[id];
-      if (!anchor) return null;
-      rig.desk();
-      rig.camera.updateMatrixWorld();
-      point.copy(anchor.point).project(rig.camera);
-      return {
-        x: (point.x * 0.5 + 0.5) * canvas.clientWidth,
-        y: (-point.y * 0.5 + 0.5) * canvas.clientHeight,
-        below: anchor.below,
-      };
-    },
+    project,
     resume() {
       if (raf) return;
       previous = performance.now();
@@ -217,6 +219,11 @@ export async function createWorld({
     snapshot() {
       const average = frameTimes.reduce((sum, t) => sum + t, 0) / (frameTimes.length || 1);
       return {
+        view,
+        aspect: rig.camera.aspect,
+        anchors: view === 'workshop'
+          ? Object.fromEntries(Object.keys(workshop.anchors).map((id) => [id, project(id)]))
+          : {},
         boat: { x: boat.x, z: boat.z, heading: boat.heading },
         dock: { x: DOCK.x, z: DOCK.z },
         coordinates: 'x east, z south',

@@ -52,8 +52,16 @@ test('reduced motion shows the answer at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterWorkshop(page);
   await page.keyboard.press('Enter');
+  await advance(page, 16); // one simulation step: far too short for the 1600 ms pulse
+  expect((await snap(page)).radio).toBe('answered');
   await expect(page.locator('#answer')).toHaveText(ANSWER);
   await expect(label(page, 'invoice-worker')).toContainText('Receives order.paid');
+});
+
+test('the answer is a live region that exists before it speaks', async ({ page }) => {
+  await enterWorkshop(page);
+  await expect(page.locator('#answer')).toHaveText('');
+  expect(await page.locator('#answer').evaluate((node) => getComputedStyle(node).display)).not.toBe('none');
 });
 
 for (const size of [{ width: 320, height: 640 }, { width: 844, height: 390 }]) {
@@ -64,5 +72,17 @@ for (const size of [{ width: 320, height: 640 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(size);
     for (const id of ['checkout-api', 'invoice-worker', 'email-worker'])
       await expect(label(page, id)).toBeInViewport({ ratio: 1 });
+    // On screen is not enough: each tag must sit against its own machine at the new size.
+    await expect.poll(async () => {
+      const { anchors } = await snap(page);
+      const canvas = await page.locator('#sea').boundingBox();
+      const gaps = [];
+      for (const [id, anchor] of Object.entries(anchors)) {
+        const box = await label(page, id).boundingBox();
+        const edge = anchor.below ? box.y - canvas.y : box.y + box.height - canvas.y;
+        gaps.push(Math.abs(edge - anchor.y));
+      }
+      return Math.max(...gaps);
+    }).toBeLessThan(8);
   });
 }

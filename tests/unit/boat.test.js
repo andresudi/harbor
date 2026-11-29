@@ -25,9 +25,10 @@ test('slides along the quay instead of sticking', () => {
   expect(isWater(b.x, b.z)).toBe(true);
 });
 
-test('a 5 second frame never tunnels through the workshop islet', () => {
+test('a long frame never tunnels through the workshop islet', () => {
   const b = { x: -12, z: -4, heading: 0 };
-  stepBoat(b, [1, 0], 5, isWater);
+  // 2.6 s is 28.6 units: taken as one jump it would land in open water east of the islet.
+  stepBoat(b, [1, 0], 2.6, isWater);
   expect(isWater(b.x, b.z)).toBe(true);
   expect(b.x).toBeLessThan(6);
 });

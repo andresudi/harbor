@@ -16,10 +16,15 @@ export function transition(state, event) {
       return { ...state, mode: loaded ? 'sailing' : 'loading' };
 
     case 'loaded':
-      return mode === 'loading' ? { ...state, mode: 'sailing', loaded: true } : state;
+      if (mode === 'loading') return { ...state, mode: 'sailing', loaded: true };
+      // The visitor went back to the page while the world was loading: it waits for the next Set sail.
+      if (mode === 'profile' && !loaded) return { ...state, loaded: true };
+      return state;
 
     case 'loadFailed':
-      // Also reached when the WebGL context is lost mid-journey: the world is gone, so reload it.
+      // Also reached when the WebGL context is lost: the world is gone, so the next Set sail reloads it.
+      // A world lost while the visitor reads the profile fails quietly; there is nothing to show yet.
+      if (mode === 'profile') return loaded ? initial : state;
       if (mode !== 'loading' && !IN_WORLD.includes(mode)) return state;
       return { ...initial, mode: 'failed' };
 

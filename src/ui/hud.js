@@ -25,7 +25,13 @@ export function createHud(root, handlers) {
   status.setAttribute('aria-live', 'polite');
   const retry = element('button', { id: 'retry', type: 'button', className: 'hud-button' }, 'Try again');
   retry.addEventListener('click', () => handlers.onRetry());
-  notice.append(status, retry);
+  // With the page hidden behind the harbor, these are the only way to LinkedIn and GitHub in one tap.
+  const links = element('p', { className: 'hud-links' });
+  links.append(
+    element('a', { href: 'https://www.linkedin.com/in/andresudi/' }, 'LinkedIn ↗'),
+    element('a', { href: 'https://github.com/andresudi' }, 'GitHub ↗'),
+  );
+  notice.append(status, retry, links);
 
   const button = (id, text, onClick) => {
     const node = element('button', { id, type: 'button', className: 'hud-button' }, text);
@@ -93,8 +99,9 @@ export function createHud(root, handlers) {
       retry.hidden = mode !== 'failed';
       const atPier = mode === 'sailing' && state.nearDock;
       help.hidden = mode !== 'sailing' || atPier;
+      // Live regions stay rendered while empty (CSS collapses them): a screen reader
+      // does not announce text that arrives together with the element that holds it.
       caption.textContent = atPier ? COPY.atPier : '';
-      caption.hidden = !atPier;
       enter.hidden = !atPier;
       // The desk's controls stay in place under the project panel, so focus can return to them.
       const atDesk = mode === 'workshop' || mode === 'panel';
@@ -105,7 +112,6 @@ export function createHud(root, handlers) {
       back.hidden = !atDesk;
       top.hidden = !atDesk;
       answer.textContent = answered ? EXAMPLE_TRACE.answer : '';
-      answer.hidden = !answered;
       for (const label of labels) {
         label.node.hidden = !atDesk;
         label.caption.hidden = !answered;

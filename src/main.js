@@ -7,7 +7,10 @@ const harbor = document.querySelector('#harbor');
 const sea = () => harbor.querySelector('#sea');
 
 let state = initial;
+// `world` exists exactly while `state.loaded` is true. Everything that creates or
+// drops it goes through loadWorld() and discardWorld(), so the two cannot disagree.
 let world = null;
+let pending = null; // the load in flight, shared by every Set sail that arrives meanwhile
 
 const hud = createHud(document.querySelector('#hud'), {
   onRetry: setSail,
@@ -47,18 +50,11 @@ function discardWorld() {
   stale.replaceWith(stale.cloneNode(false));
 }
 
-async function setSail() {
-  if (!dispatch({ type: 'setSail' })) return;
-  if (state.mode === 'sailing') {
-    world.resume();
-    focusSea();
-    return;
-  }
-
+/** Starts loading the world, or joins the load already running. Never two at once on one canvas. */
+function loadWorld() {
   const startedAt = performance.now();
-  try {
-    const { createWorld } = await import('./world/index.js');
-    world = await createWorld({
+  pending ??= import('./world/index.js')
+    .then(({ createWorld }) => createWorld({
       canvas: sea(),
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       startedAt,
@@ -69,18 +65,28 @@ async function setSail() {
         discardWorld();
         dispatch({ type: 'loadFailed' });
       },
+    }))
+    .finally(() => {
+      pending = null;
     });
-  } catch {
-    world = null;
-    dispatch({ type: 'loadFailed' });
-    return;
+  return pending;
+}
+
+async function setSail() {
+  if (!dispatch({ type: 'setSail' })) return;
+
+  if (state.mode === 'loading') {
+    try {
+      world = await loadWorld();
+    } catch {
+      dispatch({ type: 'loadFailed' });
+      return;
+    }
+    dispatch({ type: 'loaded' });
   }
 
-  // The visitor may have gone back to the profile while the world was loading.
-  if (!dispatch({ type: 'loaded' })) {
-    discardWorld();
-    return;
-  }
+  // The visitor may have gone back to the profile while the world loaded. It waits for them there.
+  if (state.mode !== 'sailing') return;
   world.resume();
   focusSea();
 }
@@ -106,7 +112,11 @@ setSailButton.addEventListener('click', setSail);
 
 // Enter on the water ties up at the pier. Listening on the container survives a canvas swap.
 harbor.addEventListener('keydown', (event) => {
-  if (event.code === 'Enter' && event.target === sea()) enterWorkshop();
+  // A held key repeats; without this check, holding Enter on Back to boat walks straight back in.
+  if (event.code !== 'Enter' || event.repeat || event.target !== sea()) return;
+  // The radio takes focus next. Left alone, this same key press would click it as well.
+  event.preventDefault();
+  enterWorkshop();
 });
 
 // One touch anywhere on the desk asks the radio's question.
@@ -119,6 +129,9 @@ harbor.addEventListener('click', (event) => {
 for (const link of document.querySelectorAll('.site-header a')) {
   link.addEventListener('click', () => {
     if (state.mode === 'profile') return;
+    // Leaving from the desk steps back onto the boat first, so the world's view
+    // and the journey agree when the visitor sets sail again.
+    if (state.mode === 'workshop' || state.mode === 'panel') backToBoat();
     world?.pause();
     dispatch({ type: 'showProfile' });
   });

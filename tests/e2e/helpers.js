@@ -26,4 +26,6 @@ export async function enterWorkshop(page) {
   await sailToDock(page);
   await page.keyboard.press('Enter');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'workshop');
+  // The key that opened the door must not also press the radio.
+  expect((await snap(page)).radio).toBe('idle');
 }
