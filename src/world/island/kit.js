@@ -1,6 +1,6 @@
 import {
   ACESFilmicToneMapping, CanvasTexture, DirectionalLight, Fog, HemisphereLight, PCFShadowMap,
-  PointLight, SRGBColorSpace, Vector3,
+  PointLight, SRGBColorSpace,
 } from 'three';
 import * as layout from '../../game/island.js';
 import { planIsland } from '../../game/islandPlan.js';
@@ -10,7 +10,7 @@ import { buildShack } from './shack.js';
 import { buildLandmark } from './landmarks.js';
 import { buildTree } from './nature.js';
 import { buildProp, buildStairs, buildFences } from './props.js';
-import { mergeIntoChunks, updateChunkFades } from './chunks.js';
+import { buildHeightGrid, mergeIntoChunks, updateChunkFades } from './chunks.js';
 import { buildWater } from './water.js';
 import { buildLife } from './life.js';
 import { createPost } from './post.js';
@@ -100,7 +100,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   life.group.getObjectByName('boat-contact-shadow').scale.setScalar(boat.scale);
   renderer.shadowMap.needsUpdate = true;
   let post = null, initialized = false, triangles = 0, fading = [];
-  const target = new Vector3();
+  const grid = buildHeightGrid(chunks);
   const samples = [];
   let sampledFrames = 0;
 
@@ -111,8 +111,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       life.update(clock, boat);
     },
     beforeRender({ camera, boat, dt, snap }) {
-      target.set(boat.x, 1, boat.z);
-      fading = updateChunkFades(chunks, camera.position, target, dt, reducedMotion || snap);
+      fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
     },
     render() {
       if (!initialized) {
@@ -148,6 +147,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
+        antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
       };
     },
     dispose() {

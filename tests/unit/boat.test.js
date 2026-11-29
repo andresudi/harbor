@@ -32,3 +32,22 @@ test('a long frame never tunnels through the workshop islet', () => {
   expect(isWater(b.x, b.z)).toBe(true);
   expect(b.x).toBeLessThan(6);
 });
+
+test('pushed straight at a slanted shore, the boat slides along it', async () => {
+  const island = await import('../../src/game/island.js');
+  // Heading north into the coast edge that runs from (30,-25) to (24,-18).
+  const b = { x: 28, z: -17, heading: 0 };
+  stepBoat(b, [0, -1], 1.5, island.isWater);
+  expect(island.isWater(b.x, b.z)).toBe(true);
+  expect(b.x).toBeGreaterThan(29);
+});
+
+test('steering into the sea limit slides along it', async () => {
+  const island = await import('../../src/game/island.js');
+  // North-east corner of the sailable circle, pushed further north-east.
+  const angle = -Math.PI / 4, r = island.SEA.radius - 2.5;
+  const b = { x: island.SEA.x + r * Math.cos(angle), z: island.SEA.z + r * Math.sin(angle), heading: 0 };
+  const start = { ...b };
+  stepBoat(b, [0, -1], 1, island.isWater);
+  expect(Math.hypot(b.x - start.x, b.z - start.z)).toBeGreaterThan(3);
+});

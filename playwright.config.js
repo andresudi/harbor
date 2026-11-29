@@ -17,9 +17,9 @@ export default defineConfig({
     reuseExistingServer: true,
   },
   projects: [
-    // Several headless WebKit pages drawing the island at once starve each other of the GPU
-    // and miss the 5 s load wait; one at a time they all load in well under a second.
-    { name: 'iphone', use: { ...devices['iPhone 13'] }, testMatch: /island.*\.spec\.js/, workers: 1 },
+    // The device descriptor only names WebKit as its default; the top-level browserName wins
+    // unless the project sets it again.
+    { name: 'iphone', use: { ...devices['iPhone 13'], browserName: 'webkit' }, testMatch: /island.*\.spec\.js/ },
     { name: 'desktop', use: { ...gpu, viewport: { width: 1280, height: 800 } } },
     { name: 'phone', use: { ...gpu, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
   ],

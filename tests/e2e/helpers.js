@@ -10,9 +10,7 @@ export const advance = (page, ms) => page.evaluate((t) => window.advanceTime(t),
 export async function setSail(page, query = '') {
   await page.goto('/' + query);
   await page.getByRole('button', { name: 'Set sail' }).click();
-  // A load takes well under a second alone; the long wait only covers several test
-  // browsers sharing one GPU while the whole suite runs in parallel.
-  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing', { timeout: 15000 });
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 }
 
 /** 900 ms east: from (-4, 18) to about (6, 18), three units from the dock. */

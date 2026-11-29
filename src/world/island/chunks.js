@@ -2,7 +2,7 @@ import { Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundHeightAt } from '../../game/island.js';
 import { contactShade } from '../../game/shade.js';
-import { occluders } from '../../game/occlusion.js';
+import { createHeightGrid, raise, sightlineBlockers } from '../../game/occlusion.js';
 
 export const CHUNK_SIZE = 20;
 const FADE_RATE = 6; // per second
@@ -36,8 +36,7 @@ const cellOf = (geometry) => {
 };
 
 // Screen-door transparency: cheap, needs no sorting, and works with the static shadow map.
-function fadingMaterial(fade) {
-  const material = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0 });
+function dithered(material, fade, key) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFade = fade;
     shader.fragmentShader = shader.fragmentShader
@@ -50,9 +49,15 @@ function fadingMaterial(fade) {
           if ((BAYER[cell] + 0.5) / 16.0 < uFade * ${MAX_FADE.toFixed(2)}) discard;
         }`);
   };
-  material.customProgramCacheKey = () => 'island-fading-solid';
+  material.customProgramCacheKey = () => key;
   return material;
 }
+
+const fadingSolid = (fade) => dithered(
+  new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.85, metalness: 0 }), fade, 'island-fading-solid');
+// Windows and lamps fade with their chunk, or they would hang lit in mid-air.
+const fadingGlow = (fade) => dithered(
+  new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), fade, 'island-fading-glow');
 
 /**
  * Groups every part by the 20×20 cell its centre falls in and merges each group
@@ -72,19 +77,18 @@ export function mergeIntoChunks(parts) {
     if (part.glow) cell(id).glows.push(part.glow);
   }
 
-  const glowMaterial = new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   return [...cells].map(([id, { solids, glows }]) => {
     const geometry = mergeGeometries(solids);
     for (const source of solids) source.dispose();
     geometry.computeBoundingSphere();
     const fade = { value: 0 };
-    const solid = new Mesh(geometry, fadingMaterial(fade));
+    const solid = new Mesh(geometry, fadingSolid(fade));
     solid.name = `chunk ${id}`;
     solid.castShadow = true;
     solid.receiveShadow = true;
     let glow = null;
     if (glows.length) {
-      glow = new Mesh(mergeGeometries(glows), glowMaterial);
+      glow = new Mesh(mergeGeometries(glows), fadingGlow(fade));
       glow.name = `glow ${id}`;
       for (const source of glows) source.dispose();
     }
@@ -93,9 +97,35 @@ export function mergeIntoChunks(parts) {
   });
 }
 
+/**
+ * The island as a 1×1 height grid (see src/game/occlusion.js): every vertex of every chunk
+ * raises its cell, and the terraces' flat tops fill the cells between their few vertices.
+ */
+export function buildHeightGrid(chunks) {
+  const grid = createHeightGrid({ minX: -60, minZ: -92, cols: 125, rows: 90, cell: 1 });
+  chunks.forEach((chunk, owner) => {
+    const position = chunk.solid.geometry.getAttribute('position');
+    for (let i = 0; i < position.count; i += 1) raise(grid, position.getX(i), position.getZ(i), position.getY(i), owner);
+  });
+  const owners = new Map(chunks.map((chunk, owner) => [chunk.id, owner]));
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let col = 0; col < grid.cols; col += 1) {
+      const x = grid.minX + col + 0.5, z = grid.minZ + row + 0.5;
+      const ground = groundHeightAt(x, z);
+      const owner = owners.get(`${Math.floor(x / CHUNK_SIZE)},${Math.floor(z / CHUNK_SIZE)}`);
+      if (ground > 0 && owner !== undefined) raise(grid, x, z, ground, owner);
+    }
+  }
+  return grid;
+}
+
+// Points on the boat that must stay in view: the hull and the middle of the sail.
+const BOAT_POINTS = [0.6, 2.2];
+
 /** Fades the chunks that stand between the camera and the boat. Returns the ids still visibly faded. */
-export function updateChunkFades(chunks, eye, target, dt, instant) {
-  const hiding = new Set(occluders(eye, target, chunks));
+export function updateChunkFades(chunks, grid, eye, boat, dt, instant) {
+  const targets = BOAT_POINTS.map((y) => ({ x: boat.x, y, z: boat.z }));
+  const hiding = new Set(sightlineBlockers(grid, eye, targets).map((owner) => chunks[owner].id));
   for (const chunk of chunks) {
     const goal = hiding.has(chunk.id) ? 1 : 0;
     const step = FADE_RATE * dt;
