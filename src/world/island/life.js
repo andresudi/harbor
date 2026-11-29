@@ -1,0 +1,143 @@
+import {
+  BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Float32BufferAttribute,
+  Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry,
+  SRGBColorSpace,
+} from 'three';
+import { waveShader } from './water.js';
+
+const GULL_COUNT = 14;
+
+function gullGeometry() {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute([
+    0, 0, 0.25, -0.92, 0.37, -0.18, -0.22, 0.07, -0.17,
+    0, 0, 0.25, 0.22, 0.07, -0.17, 0.92, 0.37, -0.18,
+  ], 3));
+  return geometry;
+}
+
+/** Double-ended painted hull, with a hollow interior, gunwales and two wooden seats. */
+function rowboatGeometry() {
+  const positions = [], colors = [];
+  const paint = new Color('#367976'), trim = new Color('#f1cc8d');
+  const wood = new Color('#9a5d3d'), seat = new Color('#c58a53');
+  function quad(a, b, c, d, color) {
+    for (const p of [a, b, c, a, c, d]) {
+      positions.push(...p);
+      colors.push(color.r, color.g, color.b);
+    }
+  }
+  const stations = [[-1.5, 0.025, 0.54], [-0.93, 0.46, 0.39], [0, 0.57, 0.35], [0.98, 0.43, 0.4], [1.6, 0.025, 0.57]];
+  const sections = stations.map(([z, width, height]) => [
+    [-width * 0.52, -0.08, z], [-width, height - 0.07, z], [-width, height, z],
+    [-width * 0.87, height, z], [-width * 0.55, 0.11, z], [width * 0.55, 0.11, z],
+    [width * 0.87, height, z], [width, height, z], [width, height - 0.07, z], [width * 0.52, -0.08, z],
+  ]);
+  const bands = [paint, trim, trim, wood, wood, wood, trim, trim, paint];
+  for (let i = 1; i < sections.length; i++) {
+    const a = sections[i - 1], b = sections[i];
+    bands.forEach((color, j) => quad(a[j], b[j], b[j + 1], a[j + 1], color));
+  }
+  for (const z of [-0.57, 0.54]) {
+    const halfWidth = 0.46;
+    quad([-halfWidth, 0.3, z - 0.12], [-halfWidth, 0.3, z + 0.12],
+      [halfWidth, 0.3, z + 0.12], [halfWidth, 0.3, z - 0.12], seat);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function boatShadow(time) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, '#14364b');
+  gradient.addColorStop(0.48, '#14364bd9');
+  gradient.addColorStop(1, '#14364b00');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  const material = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0.35 });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWaterTime = time;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+      ${waveShader}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed.y += waveHeight((modelMatrix * vec4(position, 1.0)).xz);`);
+  };
+  const geometry = new PlaneGeometry(3.4, 2, 4, 2).rotateX(-Math.PI / 2);
+  const mesh = new Mesh(geometry, material);
+  mesh.name = 'boat-contact-shadow';
+  return mesh;
+}
+
+export function buildLife({ reducedMotion, plan }) {
+  const group = new Group();
+  const time = { value: 0 };
+  const shadow = boatShadow(time);
+  const gulls = new InstancedMesh(gullGeometry(), new MeshBasicMaterial({ color: '#f5f5f0', side: DoubleSide }), GULL_COUNT);
+  gulls.name = 'gulls';
+  // The flock circles across the bay; its frame-zero bounds do not enclose the whole flight.
+  gulls.frustumCulled = false;
+  const moorings = plan.props.filter((p) => p.kind === 'rowboat');
+  const boats = new InstancedMesh(rowboatGeometry(), new MeshStandardMaterial({
+    flatShading: true, vertexColors: true, side: DoubleSide, roughness: 0.82,
+  }), moorings.length);
+  boats.name = 'moored-rowboats';
+  boats.receiveShadow = true;
+  for (const mesh of [boats, gulls]) mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  group.add(boats, gulls, shadow);
+
+  const transform = new Object3D();
+  const sample = { x: 0, y: 0, z: 0 };
+  function pose(t) {
+    for (let i = 0; i < GULL_COUNT; i++) {
+      const phase = i * 2.39996;
+      const radius = 8 + ((i * 5) % GULL_COUNT) * 14 / (GULL_COUNT - 1);
+      const speed = 0.25 + (i % 5) * 0.05;
+      const angle = phase + t * speed;
+      const y = 9.3 + ((i * 3) % 7) + 0.28 * Math.sin(phase + t * 0.85);
+      transform.position.set(4 + radius * Math.cos(angle), y, -24 + radius * Math.sin(angle));
+      transform.rotation.set(0, -angle, 0.12 * Math.sin(angle - phase * 0.5));
+      transform.scale.set(1, 0.82 + 0.68 * Math.sin(phase + t * 5.6), 1);
+      transform.updateMatrix();
+      gulls.setMatrixAt(i, transform.matrix);
+      if (i === 0) Object.assign(sample, { x: transform.position.x, y, z: transform.position.z });
+    }
+    gulls.instanceMatrix.needsUpdate = true;
+    transform.scale.setScalar(1);
+    moorings.forEach(({ x, z, angle }, i) => {
+      const phase = t * 1.6 + i * 2.4;
+      transform.position.set(x, 0.06 * Math.sin(phase), z);
+      transform.rotation.set(0, angle, Math.PI / 90 * Math.sin(phase + 0.8));
+      transform.updateMatrix();
+      boats.setMatrixAt(i, transform.matrix);
+    });
+    boats.instanceMatrix.needsUpdate = true;
+  }
+  pose(0);
+  return {
+    group, gullSample: () => ({ ...sample }),
+    update(clock, boat) {
+      if (!reducedMotion && time.value !== clock) {
+        time.value = clock;
+        pose(clock);
+      }
+      shadow.position.set(boat.x, 0.06, boat.z);
+      shadow.rotation.y = -boat.heading;
+    },
+    dispose() {
+      shadow.material.map.dispose();
+      for (const mesh of [boats, gulls, shadow]) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      boats.dispose();
+      gulls.dispose();
+    },
+  };
+}
