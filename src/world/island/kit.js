@@ -94,8 +94,8 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     scene.add(chunk.solid);
     if (chunk.glow) scene.add(chunk.glow);
   }
-  const water = buildWater({ reducedMotion });
-  const life = buildLife({ reducedMotion, plan });
+  const water = buildWater({ reducedMotion, tier });
+  const life = buildLife({ reducedMotion, plan, boatScale: boat.scale });
   scene.add(water.mesh, water.far, life.group);
   life.group.getObjectByName('boat-contact-shadow').scale.setScalar(boat.scale);
   renderer.shadowMap.needsUpdate = true;
@@ -137,6 +137,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       sampledFrames += 1;
       if (sampledFrames % 30 || nextTier(tier, samples) !== 'low') return false;
       tier = 'low';
+      water.setTier(tier);
       post?.dispose();
       post = null;
       sun.shadow.map?.dispose();
@@ -149,7 +150,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       return {
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
-        ...life.coastalSnapshot(),
+        ...life.coastalSnapshot(), ...life.waterSnapshot(), waterSparkle: water.sparkleEnabled(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
       };

@@ -3,16 +3,38 @@ import {
 } from 'three';
 import { COAST, PIERS, SEA, SEA_STACK } from '../../game/island.js';
 import { shoreDistanceField } from '../../game/shore.js';
+import { SHOALS, SHOAL_EDGE, SHOAL_WOBBLE } from '../../game/waterSurface.js';
 
 const SIZE = 480;
-const CELLS = 256;
+// The shore field only needs to cover the island and its near water: 0.35 units per texel
+// keeps the foam a crisp line instead of the soft halo a whole-sea texture gave.
+const FIELD = { x: 0, z: -36, size: 180, cells: 512 };
 const MAX_DISTANCE = 14;
+const DEEP = '#2f7fd8';
 
-// Shared with the boat shadow so it stays just above the passing waves.
+// Shared with the boat shadow and the wakes so they stay just above the passing waves.
 export const waveShader = /* glsl */`
   uniform highp float uWaterTime;
   float waveHeight(vec2 xz) {
     return 0.06 * (sin(0.35 * xz.x + 1.1 * uWaterTime) + sin(0.27 * xz.y - 0.8 * uWaterTime));
+  }
+`;
+
+const f = (n) => Number(n).toFixed(4);
+
+/** GLSL twin of shoalFactorAt() in game/waterSurface.js. */
+const shoalShader = /* glsl */`
+  float shoalAt(vec2 p) {
+    float wobble = ${f(SHOAL_WOBBLE)} * sin(p.x * 0.35 + p.y * 0.22) * sin(p.y * 0.31 - p.x * 0.17);
+    float best = 0.0;
+    vec2 q; float e;
+    ${SHOALS.map((s) => `
+    q = p - vec2(${f(s.x)}, ${f(s.z)});
+    e = length(vec2(${f(Math.cos(s.rotation))} * q.x + ${f(Math.sin(s.rotation))} * q.y,
+                    ${f(-Math.sin(s.rotation))} * q.x + ${f(Math.cos(s.rotation))} * q.y)
+               / vec2(${f(s.rx)}, ${f(s.rz)})) + wobble;
+    best = max(best, ${f(s.strength)} * (1.0 - smoothstep(${f(SHOAL_EDGE[0])}, ${f(SHOAL_EDGE[1])}, e)));`).join('')}
+    return best;
   }
 `;
 
@@ -21,69 +43,122 @@ function shorelineTexture() {
     [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]]);
   const field = shoreDistanceField({
     polygons: [COAST, SEA_STACK.polygon, ...piers],
-    minX: SEA.x - SIZE / 2, minZ: SEA.z - SIZE / 2, size: SIZE, cells: CELLS, maxDistance: MAX_DISTANCE,
+    minX: FIELD.x - FIELD.size / 2, minZ: FIELD.z - FIELD.size / 2,
+    size: FIELD.size, cells: FIELD.cells, maxDistance: MAX_DISTANCE,
   });
-  const texture = new DataTexture(Uint8Array.from(field, (d) => Math.round(d * 255 / MAX_DISTANCE)), CELLS, CELLS, RedFormat);
+  const texture = new DataTexture(Uint8Array.from(field, (d) => Math.round(d * 255 / MAX_DISTANCE)),
+    FIELD.cells, FIELD.cells, RedFormat);
   texture.minFilter = texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
   return texture;
 }
 
-export function buildWater({ reducedMotion }) {
+export function buildWater({ reducedMotion, tier = 'high' }) {
   const time = { value: 0 };
+  const sparkle = { value: 0 };
   const shore = shorelineTexture();
-  const material = new MeshStandardMaterial({ flatShading: true, roughness: 0.35, metalness: 0, precision: 'highp' });
+  // Transparent only so the lagoon can show the reef beneath it: alpha is 1 everywhere else.
+  const material = new MeshStandardMaterial({
+    flatShading: true, roughness: 0.35, metalness: 0, precision: 'highp', transparent: true,
+  });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
-      uWaterTime: time, uShore: { value: shore },
-      uShallows: { value: new Color('#7fd3e6') }, uDeep: { value: new Color('#2f7fd8') },
+      uWaterTime: time, uShore: { value: shore }, uSparkle: sparkle,
+      uShallows: { value: new Color('#7fd3e6') }, uDeep: { value: new Color(DEEP) },
+      uLagoon: { value: new Color('#58dde8') }, uLagoonLight: { value: new Color('#7ef0ec') },
       uFoam: { value: new Color('#f4fbff') },
     });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
       ${waveShader}
-      varying highp vec2 vWaterXZ;
-      varying highp vec2 vShoreUv;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      varying highp vec2 vWaterXZ;`).replace('#include <begin_vertex>', `#include <begin_vertex>
       vWaterXZ = (modelMatrix * vec4(position, 1.0)).xz;
-      vShoreUv = vec2(uv.x, 1.0 - uv.y);
       transformed.y += waveHeight(vWaterXZ);`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
       uniform highp float uWaterTime;
+      uniform float uSparkle;
       uniform sampler2D uShore;
-      uniform vec3 uShallows, uDeep, uFoam;
+      uniform vec3 uShallows, uDeep, uLagoon, uLagoonLight, uFoam;
       varying highp vec2 vWaterXZ;
-      varying highp vec2 vShoreUv;`).replace('#include <color_fragment>', `#include <color_fragment>
-      float d = texture2D(uShore, vShoreUv).r;
+      ${shoalShader}
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }`).replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 shoreUv = (vWaterXZ - vec2(${f(FIELD.x)}, ${f(FIELD.z)})) / ${f(FIELD.size)} + 0.5;
+      bool inField = all(greaterThanEqual(shoreUv, vec2(0.0))) && all(lessThanEqual(shoreUv, vec2(1.0)));
+      // Field rows run from minZ upward (game/shore.js), the same way as texture v: no flip.
+      float d = inField ? texture2D(uShore, shoreUv).r : 1.0;
+      float shoal = shoalAt(vWaterXZ);
       float swell = sin(dot(vWaterXZ, vec2(0.86, 0.57)) + uWaterTime);
-      float foam = (1.0 - smoothstep(0.06, 0.14, d + 0.03 * swell)) * 0.9;
-      diffuseColor.rgb *= mix(mix(uShallows, uDeep, smoothstep(0.0, 1.0, d)), uFoam, foam);`);
+
+      // Depth colour: shallow at the coast and over the lagoon, deep everywhere else.
+      vec3 water = mix(uShallows, uDeep, smoothstep(0.0, 1.0, d));
+      vec3 lagoon = mix(uLagoon, uLagoonLight, shoal * shoal);
+      water = mix(water, lagoon, shoal * 0.96);
+
+      // Two foam rings hug the coast: a crisp line on the sand and a lapping ring further out.
+      float foam = 1.0 - smoothstep(0.03, 0.085, d + 0.022 * swell);
+      float ringAt = 0.175 + 0.018 * sin(uWaterTime * 0.9 + dot(vWaterXZ, vec2(0.21, -0.17)));
+      float ring = (smoothstep(ringAt - 0.022, ringAt, d) - smoothstep(ringAt, ringAt + 0.022, d)) * 0.6;
+      // A lacy line where the lagoon drops off into deep water.
+      float lip = (smoothstep(0.08, 0.16, shoal) - smoothstep(0.16, 0.26, shoal)) * 0.32
+        * (0.6 + 0.4 * sin(uWaterTime * 1.3 + dot(vWaterXZ, vec2(0.5, 0.3))));
+
+      // Stylised whitecaps: thin, gently bent lines along the wave peaks, cut into short arcs
+      // by slow drifting patches. A product of two sines alone gave solid white ovals.
+      float openSea = smoothstep(0.35, 0.8, d);
+      float bend = 0.9 * sin(dot(vWaterXZ, vec2(0.13, -0.21)) + uWaterTime * 0.2);
+      float peak = sin(dot(vWaterXZ, vec2(0.55, 0.36)) + bend - uWaterTime * 1.1);
+      float patches = smoothstep(0.45, 0.85, sin(vWaterXZ.x * 0.23 + uWaterTime * 0.11)
+        * sin(vWaterXZ.y * 0.29 - uWaterTime * 0.07) * 1.4);
+      float crest = smoothstep(0.93, 0.99, peak) * patches * openSea * 0.45;
+
+      // Sun glints: rare, tiny flecks that twinkle in and out (high tier only).
+      vec2 cell = floor(vWaterXZ * 1.4);
+      float pick = hash12(cell + floor(uWaterTime * 0.5));
+      vec2 inCell = fract(vWaterXZ * 1.4) - 0.5;
+      float glint = step(0.993, pick) * (1.0 - smoothstep(0.05, 0.14, length(inCell)))
+        * (0.5 + 0.5 * sin(uWaterTime * 4.0 + pick * 40.0)) * uSparkle;
+
+      float white = clamp(max(max(foam * 0.9, ring), max(lip, crest)) + glint, 0.0, 1.0);
+      diffuseColor.rgb *= mix(water, uFoam, white);
+      diffuseColor.a = max(mix(1.0, 0.56, shoal), white);`);
   };
 
   // Offset interior grid points to break up square reflections on the faceted sea.
   const segments = 200;
   const geometry = new PlaneGeometry(SIZE, SIZE, segments, segments).rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position;
-  const uv = geometry.attributes.uv;
   for (let row = 1; row < segments; row++) {
     for (let col = 1; col < segments; col++) {
       const i = row * (segments + 1) + col;
       const x = positions.getX(i) + 0.5 * Math.sin(2.3 * col + 4.1 * row);
       const z = positions.getZ(i) + 0.5 * Math.sin(3.7 * col - 2.1 * row);
       positions.setXYZ(i, x, 0, z);
-      uv.setXY(i, x / SIZE + 0.5, 0.5 - z / SIZE);
     }
   }
   const mesh = new Mesh(geometry, material);
   mesh.name = 'water';
   mesh.position.set(SEA.x, 0, SEA.z);
   mesh.receiveShadow = true;
+  // Drawn after the opaque reef below it, before the foam that rides on top of it.
+  mesh.renderOrder = 1;
   // Beyond the detailed sea everything is fog, so a flat plane in the deep colour is enough.
+  // It sits below the reef mounds so it never pokes through them.
   const farGeometry = new PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2);
-  const farMaterial = new MeshStandardMaterial({ color: '#2f7fd8', roughness: 0.35, metalness: 0 });
+  const farMaterial = new MeshStandardMaterial({ color: DEEP, roughness: 0.35, metalness: 0 });
   const far = new Mesh(farGeometry, farMaterial);
   far.name = 'far-sea';
-  far.position.set(SEA.x, -0.3, SEA.z);
+  far.position.set(SEA.x, -2.4, SEA.z);
+
+  function setTier(next) {
+    sparkle.value = !reducedMotion && next === 'high' ? 1 : 0;
+  }
+  setTier(tier);
   return {
-    mesh, far, update(clock) { time.value = reducedMotion ? 0 : clock; }, time: () => time.value,
+    mesh, far, setTier, sparkleEnabled: () => sparkle.value > 0,
+    update(clock) { time.value = reducedMotion ? 0 : clock; }, time: () => time.value,
     dispose() { shore.dispose(); material.dispose(); geometry.dispose(); farMaterial.dispose(); farGeometry.dispose(); },
   };
 }

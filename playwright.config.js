@@ -19,7 +19,7 @@ export default defineConfig({
   projects: [
     // The device descriptor only names WebKit as its default; the top-level browserName wins
     // unless the project sets it again.
-    { name: 'iphone', use: { ...devices['iPhone 13'], browserName: 'webkit' }, testMatch: /(island|stage2).*\.spec\.js/ },
+    { name: 'iphone', use: { ...devices['iPhone 13'], browserName: 'webkit' }, testMatch: /(island|stage2|water).*\.spec\.js/ },
     { name: 'desktop', use: { ...gpu, viewport: { width: 1280, height: 800 } } },
     { name: 'phone', use: { ...gpu, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
   ],

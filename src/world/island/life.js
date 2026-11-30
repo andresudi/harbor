@@ -5,6 +5,7 @@ import {
 } from 'three';
 import { waveShader } from './water.js';
 import { buildCoastalLife } from './coastalLifeMesh.js';
+import { buildWaterDetails } from './waterDetails.js';
 
 const GULL_COUNT = 14;
 
@@ -73,10 +74,12 @@ function boatShadow(time) {
   const geometry = new PlaneGeometry(3.4, 2, 4, 2).rotateX(-Math.PI / 2);
   const mesh = new Mesh(geometry, material);
   mesh.name = 'boat-contact-shadow';
+  // The water is transparent over the lagoon, so anything lying on it draws after it.
+  mesh.renderOrder = 2;
   return mesh;
 }
 
-export function buildLife({ reducedMotion, plan }) {
+export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   const group = new Group();
   const time = { value: 0 };
   const shadow = boatShadow(time);
@@ -92,7 +95,8 @@ export function buildLife({ reducedMotion, plan }) {
   boats.receiveShadow = true;
   for (const mesh of [boats, gulls]) mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   const coastal = buildCoastalLife({ reducedMotion });
-  group.add(boats, gulls, shadow, coastal.group);
+  const waterDetails = buildWaterDetails({ reducedMotion, time, playerStern: 1.25 * boatScale });
+  group.add(boats, gulls, shadow, coastal.group, waterDetails.group);
 
   const transform = new Object3D();
   const sample = { x: 0, y: 0, z: 0 };
@@ -125,6 +129,7 @@ export function buildLife({ reducedMotion, plan }) {
   return {
     group, gullSample: () => ({ ...sample }),
     coastalSnapshot: () => coastal.snapshot(),
+    waterSnapshot: () => waterDetails.snapshot(),
     triggerFishermanWave: (clock) => coastal.triggerWave(clock),
     update(clock, boat, dt) {
       if (!reducedMotion && time.value !== clock) {
@@ -134,9 +139,11 @@ export function buildLife({ reducedMotion, plan }) {
       shadow.position.set(boat.x, 0.06, boat.z);
       shadow.rotation.y = -boat.heading;
       coastal.update(clock, boat, dt);
+      waterDetails.update(boat, coastal.snapshot().fisherman, dt ?? 0);
     },
     dispose() {
       coastal.dispose();
+      waterDetails.dispose();
       shadow.material.map.dispose();
       for (const mesh of [boats, gulls, shadow]) {
         mesh.geometry.dispose();
