@@ -58,11 +58,6 @@ export function createHud(root, handlers) {
 
   // --- Thin corner overlay -----------------------------------------------
   const overlayTop = element('header', { className: 'island-top' });
-  const overlayIdentity = element('div', { className: 'island-identity' });
-  overlayIdentity.append(
-    element('strong', {}, PROFILE.fullName),
-    element('span', {}, PROFILE.role),
-  );
   const overlaySocial = element('div', { className: 'island-social' });
   const liLink = element('a', { href: PROFILE.linkedin, className: 'social-pill' }, 'in');
   liLink.setAttribute('aria-label', 'LinkedIn');
@@ -136,7 +131,7 @@ export function createHud(root, handlers) {
 
   const navWrap = element('div', { className: 'island-nav-wrap' });
   navWrap.append(islandNav, projectsMenu);
-  overlayTop.append(overlayIdentity, navWrap, overlaySocial);
+  overlayTop.append(navWrap, overlaySocial);
 
   // Close the Projects popover when clicking outside it.
   document.addEventListener('pointerdown', (event) => {
