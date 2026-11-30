@@ -12,9 +12,13 @@ export const TERRACES = [ // index = level; polygon of each level's top; level 0
 ];
 export const SEA_STACK = { height: 12, polygon: [[44,-50],[50,-47],[51,-40],[47,-35],[43,-39],[43,-47]] };
 export const ARCH = { from: [35.5, -42], to: [43, -42], height: 9 };
+// A low islet east of the arch, at the arch's depth: from the east approach it stands under the
+// waterfall. Its pier runs east to the dock.
+export const LOOKOUT = { height: 1.4, polygon: [[63,-31],[64,-34],[67,-36],[71,-35],[74,-32],[74,-29],[71,-27],[67,-26],[64,-27]] };
 export const PIERS = [
   { name: 'workshop-pier', minX: -6.5, maxX: -3, minZ: -27, maxZ: -25.5 },
   { name: 'ampera-pier', minX: 9, maxX: 14.8, minZ: -24, maxZ: -21.5 },
+  { name: 'lookout-pier', minX: 73.6, maxX: 79, minZ: -30.4, maxZ: -28.8 },
 ];
 export const PLACES = {
   workshop:   { x: -9,   z: -28,    level: 0, dock: { x: -1, z: -22 } },
@@ -22,6 +26,7 @@ export const PLACES = {
   house:      { x: -3,   z: -47.5,  level: 2, dock: { x: 3, z: -29 } },
   gate:       { x: 2,    z: -54,    level: 3, dock: { x: 2, z: -82 } },
   lighthouse: { x: -45,  z: -30,    level: 0, dock: { x: -44, z: -15 } },
+  lookout:    { x: 77,   z: -29.6,  pier: 'lookout-pier', dock: { x: 78.5, z: -25.6 } },
 };
 export const DOCK_RADIUS = 5;
 export const DOCK = { ...PLACES.workshop.dock, radius: DOCK_RADIUS };
@@ -30,7 +35,7 @@ export const RING = [[8,-6],[-20,-8],[-38,-12],[-56,-24],[-56,-40],[-46,-48],[-4
 export function isWater(x, z, pad = BOAT_RADIUS) {
   if (Math.hypot(x - SEA.x, z - SEA.z) > SEA.radius - pad) return false;
   const point = [x, z];
-  for (const polygon of [COAST, SEA_STACK.polygon]) {
+  for (const polygon of [COAST, SEA_STACK.polygon, LOOKOUT.polygon]) {
     if (insidePolygon(polygon, point) || distanceToPolygon(polygon, point) <= pad) return false;
   }
   return !PIERS.some(pier => x >= pier.minX - pad && x <= pier.maxX + pad
@@ -60,5 +65,6 @@ export function groundHeightAt(x, z) {
   for (let i = TERRACES.length - 1; i >= 0; i--) {
     if (insidePolygon(TERRACES[i].polygon, point)) return TERRACES[i].height;
   }
+  if (insidePolygon(LOOKOUT.polygon, point)) return LOOKOUT.height;
   return insidePolygon(SEA_STACK.polygon, point) ? SEA_STACK.height : 0;
 }

@@ -3,6 +3,7 @@ import { ARCH, PIERS, PLACES, SEA_STACK, TERRACES } from '../../game/island.js';
 import { applyContactShade } from './chunks.js';
 import { Builder, noise } from './primitives.js';
 import { buildShack, windowFrame } from './shack.js';
+import { lookoutParts } from './lookoutMesh.js';
 
 const GLOW = '#ffcf7a';
 const TRIM = '#f2e8d5';
@@ -217,7 +218,12 @@ function arch() {
   return landmark('arch', [{ geometry: art.finish() }], null);
 }
 
-const BUILDERS = { workshop, house: andreHouse, lighthouse, gate, ampera, arch };
+function lookout() {
+  const { pieces, glow, glowAt } = lookoutParts();
+  return landmark('lookout', pieces, glow, glowAt);
+}
+
+const BUILDERS = { workshop, house: andreHouse, lighthouse, gate, ampera, arch, lookout };
 
 export function buildLandmark(name) {
   return BUILDERS[name]();

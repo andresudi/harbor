@@ -5,6 +5,8 @@ import { contactShade } from '../../game/shade.js';
 import { createHeightGrid, raise, sightlineBlockers } from '../../game/occlusion.js';
 
 export const CHUNK_SIZE = 20;
+// Cells of 1 unit over the island and the lookout islet east of the arch.
+export const HEIGHT_GRID = { minX: -60, minZ: -92, cols: 142, rows: 90, cell: 1 };
 const FADE_RATE = 6; // per second
 const MAX_FADE = 0.75; // a faded chunk keeps a quarter of its pixels, so the island stays readable
 
@@ -102,7 +104,7 @@ export function mergeIntoChunks(parts) {
  * raises its cell, and the terraces' flat tops fill the cells between their few vertices.
  */
 export function buildHeightGrid(chunks) {
-  const grid = createHeightGrid({ minX: -60, minZ: -92, cols: 125, rows: 90, cell: 1 });
+  const grid = createHeightGrid(HEIGHT_GRID);
   chunks.forEach((chunk, owner) => {
     const position = chunk.solid.geometry.getAttribute('position');
     for (let i = 0; i < position.count; i += 1) raise(grid, position.getX(i), position.getZ(i), position.getY(i), owner);

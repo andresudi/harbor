@@ -18,6 +18,7 @@ const PLACE_NAMES = {
   house: 'Andre’s house',
   gate: 'Wilwatikta gate',
   lighthouse: 'the lighthouse',
+  lookout: 'the lookout islet',
 };
 
 function element(tag, attributes, text = '') {

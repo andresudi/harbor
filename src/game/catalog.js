@@ -156,6 +156,12 @@ export const PLACE_DOCKS = {
       { id: 'music-stream', label: 'Music stream', kind: 'exhibit', target: 'music-stream', projectId: 'dindie-music' },
     ],
   },
+  lookout: {
+    caption: 'Lookout islet. A lantern marks the pier.',
+    actions: [
+      { id: 'open-lookout-note', label: 'Read the lookout note', kind: 'panel', target: 'lookout-note' },
+    ],
+  },
 };
 
 export function getProject(id) {
@@ -184,6 +190,18 @@ export function getPanelContent(panelId) {
         { id: 'panel-linkedin', label: 'LinkedIn ↗', href: PROFILE.linkedin },
         { id: 'panel-github', label: 'GitHub ↗', href: PROFILE.github },
       ],
+    };
+  }
+  if (panelId === 'lookout-note') {
+    return {
+      id: 'lookout-note',
+      kicker: 'Lookout islet',
+      title: 'Lookout note',
+      paragraphs: [
+        'Look for the whale and her calves on the west side of the harbor entrance. Sail a little closer and you may see her tail before she dives.',
+      ],
+      note: '',
+      links: [],
     };
   }
   if (panelId === 'contact') {

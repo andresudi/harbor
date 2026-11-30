@@ -27,6 +27,18 @@ test('every island place has at least one dock action and caption', () => {
   expect(PLACE_DOCKS.lighthouse.actions.map((a) => a.label)).toEqual(['Contact', 'Voting contract', 'Music stream']);
 });
 
+test('the lookout dock offers its note, which has no links', () => {
+  expect(PLACE_DOCKS.lookout.caption).toBe('Lookout islet. A lantern marks the pier.');
+  expect(PLACE_DOCKS.lookout.actions).toEqual([
+    { id: 'open-lookout-note', label: 'Read the lookout note', kind: 'panel', target: 'lookout-note' },
+  ]);
+  expect(getPanelContent('lookout-note')).toEqual({
+    id: 'lookout-note', kicker: 'Lookout islet', title: 'Lookout note',
+    paragraphs: ['Look for the whale and her calves on the west side of the harbor entrance. Sail a little closer and you may see her tail before she dives.'],
+    note: '', links: [],
+  });
+});
+
 test('getPanelContent resolves about, contact, and every project with verified links', () => {
   expect(PROFILE.role).toBe('Software engineer');
   const about = getPanelContent('about');

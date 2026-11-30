@@ -2,15 +2,17 @@ import {
   BufferGeometry, Color, DataTexture, Float32BufferAttribute, LinearFilter, Mesh,
   MeshStandardMaterial, PlaneGeometry, RedFormat,
 } from 'three';
-import { COAST, PIERS, SEA, SEA_STACK } from '../../game/island.js';
+import { COAST, LOOKOUT, PIERS, SEA, SEA_STACK } from '../../game/island.js';
 import { shoreDistanceField } from '../../game/shore.js';
 import { SHOALS, SHOAL_EDGE, SHOAL_WOBBLE } from '../../game/waterSurface.js';
 
 const SIZE = 480;
-// The shore field only needs to cover the island and its near water: 0.35 units per texel
-// keeps the foam a crisp line instead of the soft halo a whole-sea texture gave.
-const FIELD = { x: 0, z: -36, size: 180, cells: 512 };
-const MAX_DISTANCE = 14;
+// The shore field only needs to cover the island, the lookout islet and their near water: 0.35
+// units per texel keeps the foam a crisp line instead of the soft halo a whole-sea texture gave.
+// It sits east of the sea's centre so the islet's shallows fade out before the field ends.
+export const SHORE_FIELD = { x: 8, z: -36, size: 180, cells: 512, maxDistance: 14 };
+const FIELD = SHORE_FIELD;
+const MAX_DISTANCE = SHORE_FIELD.maxDistance;
 const DEEP = '#2f7fd8';
 // The far sea: a floor below the reef mounds under the detailed sea, and beyond it a ring just
 // under the lowest wave trough, out past the end of the haze.
@@ -42,11 +44,16 @@ const shoalShader = /* glsl */`
   }
 `;
 
-function shorelineTexture() {
+/** Everything the shore foam and shallows wrap around. */
+export function shorePolygons() {
   const piers = PIERS.map(({ minX, minZ, maxX, maxZ }) =>
     [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]]);
+  return [COAST, SEA_STACK.polygon, LOOKOUT.polygon, ...piers];
+}
+
+function shorelineTexture() {
   const field = shoreDistanceField({
-    polygons: [COAST, SEA_STACK.polygon, ...piers],
+    polygons: shorePolygons(),
     minX: FIELD.x - FIELD.size / 2, minZ: FIELD.z - FIELD.size / 2,
     size: FIELD.size, cells: FIELD.cells, maxDistance: MAX_DISTANCE,
   });

@@ -22,6 +22,8 @@ export const camera = {
 // Sea haze. It starts beyond the far shores of the bay, so the volcano and the cliffs stand in
 // blue water, and is complete just before the camera stops drawing (400 units out).
 export const HAZE = { color: '#e2dbe9', near: 170, far: 395 };
+// The sun and its shadow map, which covers the island and the lookout islet.
+export const SUN = { position: [-45, 70, layout.SEA.z + 35], target: [0, 0, layout.SEA.z], extent: 70, far: 220 };
 // Scaled up so the jung reads against a whole island.
 export const boat = { scale: 1.4, bell: true };
 
@@ -48,10 +50,12 @@ function skyTexture() {
 function addLighting(scene, low) {
   scene.add(new HemisphereLight('#d9d2f2', '#c8743f', 1.1));
   const sun = new DirectionalLight('#ffe2b8', 2.8);
-  sun.position.set(-45, 70, layout.SEA.z + 35);
-  sun.target.position.set(0, 0, layout.SEA.z);
+  sun.position.set(...SUN.position);
+  sun.target.position.set(...SUN.target);
   sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 220 });
+  Object.assign(sun.shadow.camera, {
+    left: -SUN.extent, right: SUN.extent, top: SUN.extent, bottom: -SUN.extent, near: 1, far: SUN.far,
+  });
   sun.shadow.camera.updateProjectionMatrix();
   const size = low ? 1024 : 2048;
   sun.shadow.mapSize.set(size, size);
