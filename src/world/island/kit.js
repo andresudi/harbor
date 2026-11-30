@@ -20,7 +20,7 @@ export const camera = {
   offset: [0, 26, 34], lookAhead: [0, 4, -26], portraitLookAhead: [0, 0, -20], fov: { landscape: 50, portrait: 62 },
 };
 // Bigger than in the old harbor so it reads against a whole island, sails trimmed so they show from behind.
-export const boat = { scale: 1.4, sailTrim: 0.5 };
+export const boat = { scale: 1.4, sailTrim: 0.5, bell: true };
 
 function skyTexture() {
   const sky = document.createElement('canvas');
@@ -106,9 +106,12 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
 
   return {
     names: [...new Set(terrain.map(p => p.name)), ...places],
-    update(_dt, { clock, boat }) {
+    update(dt, { clock, boat }) {
       water.update(clock);
-      life.update(clock, boat);
+      life.update(clock, boat, dt);
+    },
+    triggerFishermanWave(clock) {
+      life.triggerFishermanWave(clock);
     },
     beforeRender({ camera, boat, dt, snap }) {
       fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
@@ -146,6 +149,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       return {
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
+        ...life.coastalSnapshot(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
       };

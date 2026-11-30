@@ -3,15 +3,16 @@ import { snap, advance } from './helpers.js';
 
 const ANSWER = 'invoice-worker receives order.paid from checkout-api.';
 
-/** First page to project panel and back, without touching a pointer. */
+/** Open page to project panel and back, without touching a pointer. */
 async function keyboardJourney(page) {
-  await page.goto('/');
-  await page.locator('#set-sail').focus();
-  await page.keyboard.press('Enter');
+  await page.goto('/?quality=low');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
-  await page.keyboard.down('ArrowRight');
-  await advance(page, 900);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.down('ArrowUp');
+  await advance(page, 1300);
+  await page.keyboard.up('ArrowUp');
+  await page.keyboard.down('ArrowLeft');
+  await advance(page, 450);
+  await page.keyboard.up('ArrowLeft');
   await page.keyboard.press('Enter'); // enter the workshop
   await page.keyboard.press('Enter'); // ask the radio
   await advance(page, 1600);
@@ -34,20 +35,18 @@ test('the whole journey works with reduced motion', async ({ page }) => {
 });
 
 test('help text matches the pointer type', async ({ page, isMobile }) => {
-  await page.goto('/');
-  await page.locator('#set-sail').click();
+  await page.goto('/?quality=low');
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
   await expect(page.locator('#help')).toContainText(isMobile ? 'Touch the water' : 'WASD');
 });
 
 test('?stats=1 shows load time and frame rate', async ({ page }) => {
-  await page.goto('/?stats=1');
-  await page.locator('#set-sail').click();
-  await expect(page.locator('#stats')).toHaveText(/load \d+ ms · \d+ fps/);
+  await page.goto('/?quality=low&stats=1');
+  await expect(page.locator('#stats')).toHaveText(/load \d+ ms · \d+ fps · low/);
 });
 
 test('stats stay hidden by default', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('#set-sail').click();
+  await page.goto('/?quality=low');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
   await expect(page.locator('#stats')).toBeHidden();
 });

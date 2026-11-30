@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import { insidePolygon, distanceToPolygon } from '../../src/game/geometry2d.js';
-import { BOAT_START, TERRACES, PLACES, PIERS, RING, DOCK, isWater, inDockRange, groundHeightAt } from '../../src/game/island.js';
+import { BOAT_START, TERRACES, PLACES, PIERS, RING, DOCK, isWater, inDockRange, nearestPlace, groundHeightAt } from '../../src/game/island.js';
 
 test('the boat starts on open water, clear of every dock', () => {
   expect(isWater(BOAT_START.x, BOAT_START.z)).toBe(true);
@@ -73,4 +73,11 @@ test('the workshop dock is the one the journey uses', () => {
   expect(DOCK).toMatchObject(PLACES.workshop.dock);
   expect(inDockRange(DOCK.x, DOCK.z)).toBe(true);
   expect(inDockRange(BOAT_START.x, BOAT_START.z)).toBe(false);
+});
+
+test('nearestPlace identifies every dock and returns null in open sea', () => {
+  expect(nearestPlace(BOAT_START.x, BOAT_START.z)).toBeNull();
+  for (const [id, place] of Object.entries(PLACES)) {
+    expect(nearestPlace(place.dock.x, place.dock.z)).toBe(id);
+  }
 });

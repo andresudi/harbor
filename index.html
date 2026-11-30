@@ -17,6 +17,7 @@
         <a href="#profile">Profile</a>
         <a href="#projects">Projects</a>
         <a href="#contact">Contact</a>
+        <button id="return-harbor" class="return-button" type="button" hidden>Return to harbor</button>
       </nav>
     </div>
   </header>
@@ -27,11 +28,9 @@
       <h1 id="hello">Hi, I’m <em>Andre.</em></h1>
       <p class="bio">I build tools that help developers understand complex systems. In my spare time, I make places you can explore in your browser.</p>
       <div class="actions">
-        <button class="primary" id="set-sail" type="button" hidden>Set sail <span aria-hidden="true">→</span></button>
         <a href="https://www.linkedin.com/in/andresudi/">LinkedIn ↗</a>
         <a href="https://github.com/andresudi">GitHub ↗</a>
       </div>
-      <p class="hint" id="sail-hint" hidden>Sail a small harbor and see one of my tools at work.</p>
     </section>
 
     <section class="block" id="profile" aria-labelledby="profile-title">
@@ -41,22 +40,64 @@
 
     <section class="block" id="projects" aria-labelledby="projects-title">
       <h2 id="projects-title">Selected projects</h2>
-      <div class="projectlist">
-        <article>
-          <h3>Repo Q&amp;A MCP</h3>
-          <p>A local tool that helps developers trace questions across repositories.</p>
-          <a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a>
-        </article>
-        <article>
-          <h3>Palembang 3D</h3>
-          <p>Explore the city through a satellite map and a miniature diorama.</p>
-          <a href="https://github.com/andresudi/palembang-3d">View source ↗</a>
-        </article>
-        <article>
-          <h3>Wilwatikta</h3>
-          <p>Walk through a fictional East Javanese village inspired by the Majapahit era.</p>
-          <a href="https://github.com/andresudi/wilwatikta">View source ↗</a>
-        </article>
+
+      <div class="project-group">
+        <h3 class="group-title">Developer Tools</h3>
+        <div class="projectlist">
+          <article>
+            <h4>Repo Q&amp;A MCP</h4>
+            <p>A local tool that helps developers trace questions across repositories.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
+          </article>
+          <article>
+            <h4>MySQL MCP Go</h4>
+            <p>A read-only Model Context Protocol server in Go for querying MySQL safely.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/mysql-mcp-go">View source ↗</a></p>
+          </article>
+        </div>
+      </div>
+
+      <div class="project-group">
+        <h3 class="group-title">3D &amp; Apps</h3>
+        <div class="projectlist">
+          <article>
+            <h4>Palembang 3D</h4>
+            <p>Explore Palembang through a satellite map and a miniature 3D diorama.</p>
+            <p class="project-links">
+              <a href="https://andresudi.github.io/palembang-3d/">Explore Palembang 3D ↗</a>
+              <a href="https://github.com/andresudi/palembang-3d">View source ↗</a>
+            </p>
+          </article>
+          <article>
+            <h4>Wilwatikta</h4>
+            <p>Walk through a fictional East Javanese village inspired by the Majapahit era.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/wilwatikta">View source ↗</a></p>
+          </article>
+          <article>
+            <h4>Yoga Fieldbook</h4>
+            <p>An interactive visual fieldbook for studying yoga poses and alignment.</p>
+            <p class="project-links">
+              <a href="https://yoga-fieldbook.netlify.app/poses">Open Fieldbook ↗</a>
+              <a href="https://github.com/andresudi/your-practice">View source ↗</a>
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <div class="project-group">
+        <h3 class="group-title">Blockchain</h3>
+        <div class="projectlist">
+          <article>
+            <h4>Voting Smart Contract</h4>
+            <p>A Solidity smart contract for transparent electronic elections with one vote per address.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/Voting-Smart-Contract">View source ↗</a></p>
+          </article>
+          <article>
+            <h4>DIndieMusicStreaming</h4>
+            <p>An ERC20 smart contract for peer-to-peer indie music streaming with 90/10 artist payouts.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/DIndieMusicStreaming">View source ↗</a></p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -79,15 +120,50 @@
     <canvas id="sea" tabindex="0" aria-label="Harbor sailing game" aria-describedby="help"></canvas>
     <div id="hud"></div>
     <dialog id="project-panel" aria-labelledby="panel-title">
-      <p class="kicker">Project</p>
+      <p class="kicker" id="panel-kicker">Project</p>
       <h2 id="panel-title">Repo Q&amp;A MCP</h2>
-      <p>A local tool that helps developers trace questions across repositories.</p>
-      <p>New engineers ask “Where is this handled?”, “Who owns this?” and “Which service consumes this event?” again and again. Repo Q&amp;A MCP lets an AI client such as Claude or Cursor answer them straight from your code, across several repositories at once.</p>
-      <p class="note">The radio scene is an example trace with made-up services.</p>
-      <p><a id="view-source" href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
+      <div id="panel-body">
+        <p>A local tool that helps developers trace questions across repositories.</p>
+        <p>New engineers ask “Where is this handled?”, “Who owns this?” and “Which service consumes this event?” again and again. Repo Q&amp;A MCP lets an AI client such as Claude or Cursor answer them straight from your code, across several repositories at once.</p>
+      </div>
+      <p class="note" id="panel-note">The radio scene is an example trace with made-up services.</p>
+      <p class="panel-links" id="panel-links"><a id="view-source" href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
       <div class="panel-actions">
         <button id="panel-close" type="button" class="hud-button quiet">Close</button>
         <button id="panel-back" type="button" class="hud-button">Back to boat</button>
+      </div>
+    </dialog>
+
+    <dialog id="sketchbook-panel" aria-labelledby="sketchbook-title">
+      <p class="kicker">Workshop sketchbook</p>
+      <h2 id="sketchbook-title">Why I built this</h2>
+      <figure class="sketch-diagram">
+        <svg viewBox="0 0 360 116" role="img" aria-label="Ink diagram showing a workspace folder with multiple repositories linked by an event arrow to repo-qa-mcp over stdio">
+          <rect x="8" y="10" width="212" height="96" rx="8" fill="none" stroke="#1c302a" stroke-width="2" stroke-dasharray="5 4"/>
+          <text x="20" y="27" font-family="monospace" font-size="11" fill="#a73d25" font-weight="700">workspace/</text>
+          <rect x="20" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
+          <text x="58" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo A</text>
+          <line x1="32" y1="74" x2="84" y2="74" stroke="#1c302a" stroke-width="1.5"/>
+          <line x1="32" y1="82" x2="72" y2="82" stroke="#1c302a" stroke-width="1.5"/>
+          <path d="M98 66 L128 66" stroke="#a73d25" stroke-width="2.2" fill="none"/>
+          <path d="M123 61 L130 66 L123 71" stroke="#a73d25" stroke-width="2.2" fill="none"/>
+          <text x="114" y="57" text-anchor="middle" font-family="monospace" font-size="9" fill="#a73d25">event</text>
+          <rect x="132" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
+          <text x="170" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo B</text>
+          <line x1="144" y1="74" x2="196" y2="74" stroke="#1c302a" stroke-width="1.5"/>
+          <line x1="144" y1="82" x2="184" y2="82" stroke="#1c302a" stroke-width="1.5"/>
+          <path d="M222 66 L246 66" stroke="#1c302a" stroke-width="2" fill="none"/>
+          <path d="M241 61 L248 66 L241 71" stroke="#1c302a" stroke-width="2" fill="none"/>
+          <rect x="252" y="34" width="100" height="62" rx="8" fill="#1c302a"/>
+          <text x="302" y="59" text-anchor="middle" font-family="monospace" font-size="11" fill="#faf7ef" font-weight="700">repo-qa-mcp</text>
+          <text x="302" y="77" text-anchor="middle" font-family="monospace" font-size="10" fill="#e6dab8">Go · stdio</text>
+        </svg>
+      </figure>
+      <p><strong>The problem:</strong> New engineers ask “Where is this handled?”, “Who owns this?”, and “Which service consumes this event?” dozens of times in their first weeks — especially across a microservices workspace where one flow spans several repositories.</p>
+      <p><strong>The choice:</strong> A single local Go binary over stdio using plain regex and <code>git</code> — no embeddings, no API keys, and no indexing step. Point it at a folder of repos and it works right away. Search stays lexical rather than semantic, so fast cross-repo lookups are paired with <code>read_source</code> to verify the exact lines.</p>
+      <p class="note">The services on the desk (<code>checkout-api</code>, <code>invoice-worker</code>, <code>email-worker</code>) are made-up examples.</p>
+      <div class="panel-actions">
+        <button id="sketchbook-close" type="button" class="hud-button">Close</button>
       </div>
     </dialog>
   </section>
