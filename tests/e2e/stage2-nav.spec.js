@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { advance, setSail, snap } from './helpers.js';
 
-test('?island=1 opens directly into 3D with LinkedIn and GitHub reachable while loading', async ({ page }) => {
+test('default route / opens directly into 3D with LinkedIn and GitHub reachable while loading', async ({ page }) => {
   let releaseThree;
   const held = new Promise((resolve) => { releaseThree = resolve; });
   await page.route('**/vendor-three*.js', async (route) => {
@@ -10,7 +10,7 @@ test('?island=1 opens directly into 3D with LinkedIn and GitHub reachable while 
     await route.continue();
   });
 
-  await page.goto('/?island=1');
+  await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'loading');
   await expect(page.locator('.site-header')).toBeHidden();
   await expect(page.locator('.island-social a[aria-label="LinkedIn"]')).toBeVisible();
@@ -24,7 +24,7 @@ test('?island=1 opens directly into 3D with LinkedIn and GitHub reachable while 
 });
 
 test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
   await page.locator('#nav-projects').click();
   const menu = page.locator('#projects-menu');
   await expect(menu).toBeVisible();
@@ -37,7 +37,7 @@ test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', 
 });
 
 test('autopilot sails to Contact, cancels on manual input, and opens Repo Q&A MCP at the radio', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
 
   // Start autopilot to the far lighthouse, then cancel mid-way with a steering key.
   await page.locator('#nav-contact').click();
@@ -68,7 +68,7 @@ test('autopilot sails to Contact, cancels on manual input, and opens Repo Q&A MC
 
 test('reduced motion jumps straight to a destination without sailing animation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
 
   await page.locator('#nav-projects').click();
   await page.locator('#projects-menu button[data-project="palembang-3d"]').click();
@@ -82,7 +82,7 @@ test('reduced motion jumps straight to a destination without sailing animation',
 });
 
 test('shared docks show distinct actions and Text version exposes all 7 projects', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
 
   // Lighthouse dock: Contact + 2 blockchain demos.
   expect(await page.evaluate(() => window.placeBoat(-44, -15))).toBe(true);

@@ -1,7 +1,8 @@
 import {
   Scene, Vector3, WebGLRenderer,
 } from 'three';
-import * as harborKit from './harborKit.js';
+import * as kit from './island/kit.js';
+import { createExhibitFactories } from './exhibits/registry.js';
 import { planRoute, stepAutopilot } from '../game/autopilot.js';
 import { bellPose, createBellState, ringBell as applyRingBell } from '../game/bell.js';
 import { stepBoat } from '../game/boat.js';
@@ -31,13 +32,10 @@ export async function createWorld({
   onAutopilotCancel,
   onContextLost,
   onResize,
-  variant = 'harbor',
   quality,
 }) {
-  const [kit, registry] = variant === 'island'
-    ? await Promise.all([import('./island/kit.js'), import('./exhibits/registry.js')])
-    : [harborKit, null];
-  const { BOAT_START, DOCK, PLACES, inDockRange, isWater, nearestPlace } = kit.layout;
+  const variant = 'island';
+  const { BOAT_START, DOCK, PLACES, isWater, nearestPlace } = kit.layout;
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -58,13 +56,11 @@ export async function createWorld({
   scene.add(boatMesh);
 
   // The workshop interior is its own scene: entering it is a cut, not a flight through the wall.
-  const workshop = buildWorkshop(EXAMPLE_TRACE, { toneMapped: variant === 'island' });
+  const workshop = buildWorkshop(EXAMPLE_TRACE, { toneMapped: true });
   const point = new Vector3();
 
-  // Extensible exhibit registry: Phase C scenes instantiate lazily on first visit.
-  const exhibitFactories = registry
-    ? registry.createExhibitFactories({ reducedMotion, onOpenProject })
-    : new Map();
+  // Extensible exhibit registry: scenes instantiate lazily on first visit.
+  const exhibitFactories = createExhibitFactories({ reducedMotion, onOpenProject });
   const exhibits = new Map([
     ['workshop', {
       scene: workshop.scene,
@@ -133,20 +129,11 @@ export async function createWorld({
   const frameTimes = [];
 
   function syncDock() {
-    if (nearestPlace) {
-      const nextPlace = nearestPlace(boat.x, boat.z);
-      const nextNear = Boolean(nextPlace);
-      if (nextNear !== near || nextPlace !== nearPlace) {
-        near = nextNear;
-        nearPlace = nextPlace;
-        onDock?.({ near, place: nearPlace });
-      }
-      return;
-    }
-    const nowNear = inDockRange(boat.x, boat.z);
-    if (nowNear !== near) {
-      near = nowNear;
-      nearPlace = nowNear ? 'workshop' : null;
+    const nextPlace = nearestPlace(boat.x, boat.z);
+    const nextNear = Boolean(nextPlace);
+    if (nextNear !== near || nextPlace !== nearPlace) {
+      near = nextNear;
+      nearPlace = nextPlace;
       onDock?.({ near, place: nearPlace });
     }
   }
