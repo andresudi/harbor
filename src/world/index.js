@@ -10,6 +10,7 @@ import { createSteering } from '../game/input.js';
 import { EXAMPLE_TRACE, pulseProgress } from '../game/trace.js';
 import { buildBoat } from './boatMesh.js';
 import { createBoatPose, stepBoatPose } from '../game/boatPose.js';
+import { sailDepth } from '../game/sailWind.js';
 import { buildWorkshop } from './workshopScene.js';
 import { createCameraRig } from './cameraRig.js';
 
@@ -56,7 +57,6 @@ export async function createWorld({
   const boatMesh = buildBoat(kit.boat);
   boatMesh.scale.setScalar(kit.boat?.scale ?? 1);
   const boatBell = boatMesh.getObjectByName('boat-bell');
-  const boatSails = ['boat-sail-main', 'boat-sail-fore'].map((name) => boatMesh.getObjectByName(name));
   boatMesh.rotation.order = 'YXZ'; // turn to the heading first, then lean about the boat's own length
   scene.add(boatMesh);
 
@@ -209,7 +209,7 @@ export async function createWorld({
     boatMesh.position.set(boat.x, bob, boat.z);
     boatMesh.rotation.y = -boat.heading;
     boatMesh.rotation.x = boatPose.heel;
-    for (const sail of boatSails) sail.scale.z = boatPose.fill;
+    boatMesh.userData.blowSail({ clock, fill: boatPose.fill, reducedMotion });
     if (boatBell) boatBell.rotation.z = bellPose(bellState, clock, reducedMotion).angle;
     rig.follow(boat, dt, snap || reducedMotion);
     harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap });
@@ -429,7 +429,12 @@ export async function createWorld({
           ? Object.fromEntries(Object.keys(workshop.anchors).map((id) => [id, project(id)]))
           : {},
         boat: { x: boat.x, z: boat.z, heading: boat.heading },
-        boatLook: { sailFill: boatPose.fill, heel: boatPose.heel },
+        boatLook: {
+          sailFill: boatPose.fill,
+          heel: boatPose.heel,
+          // Depth of the cloth at the heart of the sail, right now.
+          sailBelly: sailDepth(0, 0.55, { clock, fill: boatPose.fill, reducedMotion }),
+        },
         dock: { x: DOCK.x, z: DOCK.z },
         nearPlace,
         autopilot: autopilot?.place ?? null,

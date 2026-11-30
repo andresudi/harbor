@@ -1,11 +1,17 @@
-import { DoubleSide, Group, Mesh, MeshLambertMaterial } from 'three';
+import {
+  BufferAttribute, BufferGeometry, Color, DoubleSide, DynamicDrawUsage, Group, Mesh, MeshLambertMaterial,
+} from 'three';
+import { sailDepth, sailSwing } from '../game/sailWind.js';
 import { Builder } from './island/primitives.js';
 
 const TEAK = '#6a4128';
 const GOLD = '#e0ab43';
 const DECK = '#c79a66';
 const SPAR = '#7a5238';
-const SAIL = ['#c8452c', '#b33b25']; // alternating cloths
+const CLOTH = ['#c8452c', '#b33b25']; // neighbouring cloths of the sail, so its seams show
+const MAST_X = 0.15;
+// The sail in its own frame: x across the boat, y up, z toward the bow.
+const SAIL = { width: 2.3, top: 3.3, foot: 1.05, columns: 8, rows: 6, ahead: 0.1 };
 
 // Hull ribs from stern to bow: x, half beam, gunwale height, keel height. Both ends sweep up.
 const RIBS = [
@@ -54,7 +60,7 @@ function hull(art) {
   }
   art.beam([1.93, 1.16, 0], [2.1, 1.62, 0], 0.07, 0.04, TEAK, 5); // stem post
   art.beam([-1.88, 1.14, 0], [-2.04, 1.52, 0], 0.08, 0.05, TEAK, 5); // stern post
-  art.box(0.48, deckAt(0.48) + 0.03, 0, 0.56, 0.06, 0.5, '#8a5a3a'); // cargo hatch
+  art.box(0.78, deckAt(0.78) + 0.03, 0, 0.5, 0.06, 0.46, '#8a5a3a'); // cargo hatch
 }
 
 /** Two steering oars, one on each quarter, as a jung carried instead of a rudder. */
@@ -78,54 +84,63 @@ function skipper(art, x, z) {
 }
 
 /**
- * A tanja sail: a rectangle canted so its forward corner hangs low and its after corner high,
- * with the mast a third of the way back from the forward edge. Built in its own frame
- * (chord along x, belly toward `side` on z) so the caller can swing it about the mast and
- * flatten it by scaling z.
+ * One large square sail, flat, in its own frame. Each vertex remembers where on the cloth it
+ * sits (u across, v down from the yard) so the wind can move it every frame.
  */
-function tanjaSail({ centre, halfWidth, halfHeight, rows, belly, side }) {
-  const art = new Builder();
-  const cant = 0.38;
-  const along = [-Math.cos(cant), Math.sin(cant)], up = [Math.sin(cant), Math.cos(cant)];
-  const columns = 4;
-  const clear = 0.08 * side; // keeps the cloth off the mast
-  const point = (i, j) => {
-    const t = i / columns * 2 - 0.7, v = j / rows * 2 - 1;
-    return [
-      t * halfWidth * along[0] + v * halfHeight * up[0],
-      centre + t * halfWidth * along[1] + v * halfHeight * up[1],
-      clear + side * belly * (1 - (t - 0.3) ** 2) * (1 - 0.6 * v * v),
-    ];
-  };
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < columns; i++) {
-      art.quad(point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), SAIL[j % 2]);
+function squareSail() {
+  const { width, top, foot, columns, rows, ahead } = SAIL;
+  const count = columns * rows * 6;
+  const position = new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage);
+  const color = new BufferAttribute(new Float32Array(count * 3), 3);
+  const cloth = new Float32Array(count * 2);
+  const paint = CLOTH.map((hex) => new Color(hex));
+  let n = 0;
+  for (let i = 0; i < columns; i++) {
+    for (let j = 0; j < rows; j++) {
+      for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]) {
+        const u = (i + di) / columns * 2 - 1, v = (j + dj) / rows;
+        position.setXYZ(n, u * width / 2, top - v * (top - foot), ahead);
+        color.setXYZ(n, paint[i % 2].r, paint[i % 2].g, paint[i % 2].b);
+        cloth.set([u, v], n * 2);
+        n++;
+      }
     }
   }
-  for (const j of [0, rows]) { // boom and yard
-    const a = point(0, j), b = point(columns, j);
-    art.beam([a[0], a[1], clear], [b[0], b[1], clear], 0.04, 0.04, SPAR, 5);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', position);
+  geometry.setAttribute('color', color);
+  geometry.computeVertexNormals();
+  return { geometry, position, cloth, count };
+}
+
+/** The yard the sail hangs from, and the two sheets that tie its lower corners down aft. */
+function yardAndSheets() {
+  const art = new Builder();
+  const { width, top, foot, ahead } = SAIL;
+  art.beam([-width / 2 - 0.15, top, ahead - 0.04], [width / 2 + 0.15, top, ahead - 0.04], 0.045, 0.045, SPAR, 5);
+  for (const side of [-1, 1]) {
+    art.beam([side * width / 2, foot, ahead], [side * 0.56, deckAt(-0.9) + 0.18, -0.9 - MAST_X], 0.014, 0.014, '#d8c39a', 3);
   }
   return art.finish();
 }
 
 /**
- * The player's boat: a small Majapahit-style jung, 3.9 units long, bow along +x, waterline
- * at y = 0. The two sails are named so the world can fill them (scale.z) as the boat sails.
+ * The player's boat: a jung-style hull under one large square sail, 3.9 units long, bow along
+ * +x, waterline at y = 0. `userData.blowSail({ clock, fill, reducedMotion })` moves the cloth
+ * for the current moment (see game/sailWind.js).
  */
 export function buildBoat({ bell = false } = {}) {
   const boat = new Group();
   boat.name = 'boat';
   const painted = new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide });
-  // A little glow of their own keeps the sails red on the side turned away from the sun.
+  // A little glow of its own keeps the sail red on the side turned away from the sun.
   const cloth = new MeshLambertMaterial({
     vertexColors: true, flatShading: true, side: DoubleSide, emissive: '#7a2416', emissiveIntensity: 0.45,
   });
 
   const art = new Builder();
   hull(art);
-  art.beam([-0.05, 0.3, 0], [-0.05, 3.6, 0], 0.065, 0.04, SPAR, 6);
-  art.beam([1.05, 0.35, 0], [1.2, 2.65, 0], 0.055, 0.035, SPAR, 6);
+  art.beam([MAST_X, 0.3, 0], [MAST_X, 3.75, 0], 0.07, 0.045, SPAR, 6);
   steeringOars(art);
   skipper(art, -1.12, 0.2);
   const bellBase = deckAt(1.4);
@@ -137,17 +152,25 @@ export function buildBoat({ bell = false } = {}) {
   hullMesh.name = 'boat-hull';
   boat.add(hullMesh);
 
-  // Goose-winged: main to starboard, fore to port, so a camera behind the boat sees both.
-  for (const [name, mastX, trim, sail] of [
-    ['boat-sail-main', -0.05, 0.9, { centre: 2.3, halfWidth: 1.2, halfHeight: 0.85, rows: 6, belly: 0.22, side: 1 }],
-    ['boat-sail-fore', 1.12, -0.9, { centre: 1.82, halfWidth: 0.8, halfHeight: 0.6, rows: 5, belly: 0.16, side: -1 }],
-  ]) {
-    const mesh = new Mesh(tanjaSail(sail), cloth);
-    mesh.name = name;
-    mesh.position.x = mastX;
-    mesh.rotation.y = trim;
-    boat.add(mesh);
-  }
+  // The rig turns as one about the mast: its own +z is the boat's bow.
+  const rig = new Group();
+  rig.name = 'boat-rig';
+  rig.position.x = MAST_X;
+  const sail = squareSail();
+  const sailMesh = new Mesh(sail.geometry, cloth);
+  sailMesh.name = 'boat-sail';
+  sailMesh.frustumCulled = false; // its vertices move every frame; the boat is always in view
+  rig.add(new Mesh(yardAndSheets(), painted), sailMesh);
+  boat.add(rig);
+
+  boat.userData.blowSail = (wind) => {
+    for (let i = 0; i < sail.count; i++) {
+      sail.position.setZ(i, SAIL.ahead + sailDepth(sail.cloth[i * 2], sail.cloth[i * 2 + 1], wind));
+    }
+    sail.position.needsUpdate = true;
+    rig.rotation.y = Math.PI / 2 + sailSwing(wind);
+  };
+  boat.userData.blowSail({ fill: 0.3, reducedMotion: true });
 
   if (bell) {
     const brass = new Builder();

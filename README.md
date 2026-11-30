@@ -5,7 +5,7 @@ A portfolio you can sail. The site opens straight into a procedural 3D terraced 
 
 **Live:** https://andresudi.github.io/harbor/
 
-![Harbor: a dense terraced coastal island of painted plank houses, red-and-white lighthouse, candi bentar summit gate, rock arch, and a red-sailed jung in the bay](.github/preview-island.png)
+![Harbor: a dense terraced coastal island of painted plank houses, red-and-white lighthouse, candi bentar summit gate, rock arch, and a red-sailed boat in the bay](.github/preview-island.png)
 
 ## What is in it
 

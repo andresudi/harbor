@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { Box3, Vector3 } from 'three';
 import { buildBoat } from '../../src/world/boatMesh.js';
 
 function meshes(object) {
@@ -17,38 +18,50 @@ function bounds(mesh) {
   return mesh.geometry.boundingBox;
 }
 
-/** Where along the sail's chord (x in its own frame, forward is +x) its lowest and highest points lie. */
-function sailCorners(sail) {
-  const position = sail.geometry.getAttribute('position');
-  const box = bounds(sail);
-  const meanX = (near) => {
-    let sum = 0, count = 0;
-    for (let i = 0; i < position.count; i++) {
-      if (Math.abs(position.getY(i) - near) < 0.05) { sum += position.getX(i); count++; }
-    }
-    return sum / count;
-  };
-  return { lowest: meanX(box.min.y), highest: meanX(box.max.y) };
+/** World-space box of a mesh, measured from its vertices as they stand now. */
+function worldBox(boat, mesh) {
+  boat.updateMatrixWorld(true);
+  return new Box3().setFromObject(mesh, true);
 }
 
-describe('the player boat is a small jung', () => {
-  test('two canted sails: the larger on the main mast, the smaller forward of it', () => {
+/** Mean world x of the sail's top row: the edge laced to the yard. */
+function yardEdge(boat, sail) {
+  boat.updateMatrixWorld(true);
+  const position = sail.geometry.getAttribute('position');
+  const point = new Vector3();
+  const top = worldBox(boat, sail).max.y;
+  let sum = 0, count = 0;
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i).applyMatrix4(sail.matrixWorld);
+    if (top - point.y < 0.02) { sum += point.x; count++; }
+  }
+  return sum / count;
+}
+
+describe('the player boat', () => {
+  test('carries one large square sail, set across the boat on a single mast', () => {
     const boat = buildBoat();
-    const main = boat.getObjectByName('boat-sail-main'), fore = boat.getObjectByName('boat-sail-fore');
-    expect(main?.isMesh).toBe(true);
-    expect(fore?.isMesh).toBe(true);
-    expect(fore.position.x).toBeGreaterThan(main.position.x);
-    const height = (sail) => bounds(sail).max.y - bounds(sail).min.y;
-    expect(height(main)).toBeGreaterThan(height(fore));
-    // A tanja sail hangs with its forward corner low and its after corner high.
-    for (const sail of [main, fore]) expect(sailCorners(sail).lowest).toBeGreaterThan(sailCorners(sail).highest + 0.5);
+    const sail = boat.getObjectByName('boat-sail');
+    expect(sail?.isMesh).toBe(true);
+    expect(boat.getObjectByName('boat-sail-main')).toBeUndefined();
+    expect(boat.getObjectByName('boat-sail-fore')).toBeUndefined();
+    const size = worldBox(boat, sail).getSize(new Vector3());
+    const hull = bounds(boat.getObjectByName('boat-hull'));
+    expect(size.z).toBeGreaterThan((hull.max.z - hull.min.z) * 1.4); // a big cloth, wider than the hull
+    expect(size.y).toBeGreaterThan(1.8);
+    expect(size.x).toBeLessThan(size.z * 0.4); // across the boat, not along it
   });
 
-  test('the sails are set to opposite sides, so both show from behind', () => {
+  test('the wind bellies the cloth toward the bow and leaves the yard edge where it is', () => {
     const boat = buildBoat();
-    const main = boat.getObjectByName('boat-sail-main'), fore = boat.getObjectByName('boat-sail-fore');
-    expect(Math.sign(main.rotation.y)).toBe(-Math.sign(fore.rotation.y));
-    expect(Math.abs(main.rotation.y)).toBeGreaterThan(0.5);
+    const sail = boat.getObjectByName('boat-sail');
+    const blow = (fill) => {
+      boat.userData.blowSail({ clock: 0, fill, reducedMotion: true });
+      return { front: worldBox(boat, sail).max.x, yard: yardEdge(boat, sail) };
+    };
+    const slack = blow(0.1), full = blow(1);
+    expect(full.front).toBeGreaterThan(slack.front + 0.2);
+    expect(full.yard).toBeCloseTo(slack.yard, 6);
   });
 
   test('keeps roughly the old footprint, bow on +x, keel just under the waterline', () => {
