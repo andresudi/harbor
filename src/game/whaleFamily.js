@@ -3,9 +3,9 @@
 // and expanding surface ripples. Zero Three.js imports; nothing here blocks boat sailing.
 
 export const WHALE_POD = [
-  { id: 'mother', x: -22, z: 15.5, heading: 0.28, scale: 1.12, diveDelay: 0 },
-  { id: 'calf-back', x: -16.2, z: 12.2, heading: Math.PI - 0.62, scale: 0.54, diveDelay: 0.45 },
-  { id: 'calf-front', x: -14.8, z: 18.8, heading: 0.36, scale: 0.60, diveDelay: 0.85 },
+  { id: 'mother', x: -23.5, z: 17.5, heading: 0.28, scale: 1.12, diveDelay: 0 },
+  { id: 'calf-back', x: -16.8, z: 14.8, heading: Math.PI - 0.62, scale: 0.54, diveDelay: 0.45 },
+  { id: 'calf-front', x: -15.8, z: 21.2, heading: 0.36, scale: 0.60, diveDelay: 0.85 },
 ];
 
 export const WHALE_TRIGGER_RADIUS = 12;
@@ -15,8 +15,8 @@ export const WHALE_DIVE_DURATION = 5.4;
 const INDIVIDUAL_DIVE_WINDOW = 4.0;
 const SPOUT_CYCLE = 5.5;
 const DIVE_RIPPLE_ANCHORS = [
-  { x: -22.5, z: 18.8, delay: 0.15 },
-  { x: -19.2, z: 16.4, delay: 0.65 },
+  { x: -24.2, z: 21.0, delay: 0.15 },
+  { x: -20.5, z: 18.4, delay: 0.65 },
 ];
 
 function smoothstep(x) {
