@@ -15,6 +15,7 @@ import {
   TorusGeometry,
 } from 'three';
 import { castVote, createVoteState, resetVote } from '../../game/contracts.js';
+import { buildCapeWater } from './capeWater.js';
 import { Builder } from '../island/primitives.js';
 
 const SOURCE_URL = 'https://github.com/andresudi/Voting-Smart-Contract';
@@ -510,31 +511,9 @@ export function createVotingExhibit({ reducedMotion = false, onOpenProject } = {
   lockLight.position.set(-0.35, TABLE_Y + 0.6, 1.35);
   scene.add(lockLight);
 
-  // Turquoise sea plane stretching to the horizon.
-  const seaMat = new MeshLambertMaterial({ color: '#2cb9ca', flatShading: true });
-  const seaMesh = new Mesh(new PlaneGeometry(120, 90), seaMat);
-  seaMesh.rotation.x = -Math.PI / 2;
-  seaMesh.position.set(0, -1.8, -32);
-  scene.add(seaMesh);
-
-  // Sunlit water shimmer strips (subtle horizontal facets).
-  const shimmerGroup = new Group();
-  const shimmerMat = new MeshBasicMaterial({ color: '#7be7ee', transparent: true, opacity: 0.42 });
-  const shimmerBars = [
-    [-2.5, -6.2, 4.4],
-    [3.2, -8.5, 5.2],
-    [-1.2, -11.4, 3.8],
-    [2.1, -13.2, 4.0],
-  ].map(([x, z, w]) => {
-    const bar = new Mesh(new PlaneGeometry(w, 0.22), shimmerMat);
-    bar.rotation.x = -Math.PI / 2;
-    bar.position.set(x, -1.76, z);
-    shimmerGroup.add(bar);
-    return { bar, baseX: x };
-  });
-  scene.add(shimmerGroup);
-
   const backdrop = buildCapeBackdrop();
+  const water = buildCapeWater(backdrop);
+  scene.add(water.mesh);
   scene.add(backdrop);
 
   let voteState = createVoteState();
@@ -715,9 +694,7 @@ export function createVotingExhibit({ reducedMotion = false, onOpenProject } = {
       if (!active) return;
 
       if (!reducedMotion) {
-        shimmerBars.forEach(({ bar, baseX }, i) => {
-          bar.position.x = baseX + Math.sin(clock * 0.7 + i * 1.4) * 0.35;
-        });
+        water.update(clock);
       }
 
       if (dropping) {
@@ -783,6 +760,7 @@ export function createVotingExhibit({ reducedMotion = false, onOpenProject } = {
       active = false;
       unmount();
       skyTexture.dispose();
+      water.shore.dispose();
       tally.texture.dispose();
       const geometries = new Set();
       const materials = new Set();

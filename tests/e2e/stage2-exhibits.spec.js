@@ -100,6 +100,10 @@ test('Palembang 3D Ampera lift and Wilwatikta candi bentar exhibits run full cyc
 });
 
 test('Blockchain lighthouse exhibits enforce 1-vote guard and 90/10 token split', async ({ page }, info) => {
+  const shaderErrors = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && /shader/i.test(message.text())) shaderErrors.push(message.text());
+  });
   await setSail(page, '?quality=low');
   expect(await page.evaluate(() => window.placeBoat(-44, -15))).toBe(true);
 
@@ -131,4 +135,5 @@ test('Blockchain lighthouse exhibits enforce 1-vote guard and 90/10 token split'
   }
   await page.getByRole('button', { name: 'Back to boat' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+  expect(shaderErrors).toEqual([]);
 });

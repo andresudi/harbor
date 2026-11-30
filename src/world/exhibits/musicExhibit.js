@@ -20,6 +20,7 @@ import {
   Vector3,
 } from 'three';
 import { splitPayout } from '../../game/contracts.js';
+import { buildCapeWater } from './capeWater.js';
 import { Builder } from '../island/primitives.js';
 
 const SOURCE_URL = 'https://github.com/andresudi/DIndieMusicStreaming';
@@ -605,30 +606,9 @@ export function createMusicExhibit({ reducedMotion = false, onOpenProject } = {}
   jukeboxLight.position.set(-0.2, PEDESTAL_TOP + 1.25, 0.15);
   scene.add(jukeboxLight);
 
-  // Turquoise sea plane stretching to the horizon.
-  const seaMat = new MeshLambertMaterial({ color: '#2cb9ca', flatShading: true });
-  const seaMesh = new Mesh(new PlaneGeometry(120, 90), seaMat);
-  seaMesh.rotation.x = -Math.PI / 2;
-  seaMesh.position.set(0, -1.8, -32);
-  scene.add(seaMesh);
-
-  const shimmerGroup = new Group();
-  const shimmerMat = new MeshBasicMaterial({ color: '#7be7ee', transparent: true, opacity: 0.42 });
-  const shimmerBars = [
-    [-2.2, -6.5, 4.4],
-    [3.4, -8.8, 5.2],
-    [-0.8, -11.6, 3.8],
-    [2.4, -13.4, 4.0],
-  ].map(([x, z, w]) => {
-    const bar = new Mesh(new PlaneGeometry(w, 0.22), shimmerMat);
-    bar.rotation.x = -Math.PI / 2;
-    bar.position.set(x, -1.76, z);
-    shimmerGroup.add(bar);
-    return { bar, baseX: x };
-  });
-  scene.add(shimmerGroup);
-
   const backdrop = buildPorchBackdrop();
+  const water = buildCapeWater(backdrop);
+  scene.add(water.mesh);
   const jukebox = buildJukebox();
   const notes = buildFloatingNotes();
 
@@ -819,9 +799,7 @@ export function createMusicExhibit({ reducedMotion = false, onOpenProject } = {}
       if (!active) return;
 
       if (!reducedMotion) {
-        shimmerBars.forEach(({ bar, baseX }, i) => {
-          bar.position.x = baseX + Math.sin(clock * 0.7 + i * 1.4) * 0.35;
-        });
+        water.update(clock);
 
         // Floating musical notes animate lively while paying or paid, calm drift when idle.
         const energy = paying ? 1.45 : paid ? 1.0 : 0.35;
@@ -905,6 +883,7 @@ export function createMusicExhibit({ reducedMotion = false, onOpenProject } = {}
       paying = false;
       unmount();
       skyTexture.dispose();
+      water.shore.dispose();
       artistJar.labelTex.dispose();
       platformJar.labelTex.dispose();
       const geometries = new Set();
