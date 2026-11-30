@@ -1,0 +1,78 @@
+import { describe, expect, test } from 'vitest';
+import { isWater } from '../../src/game/island.js';
+import { shoalFactorAt } from '../../src/game/waterSurface.js';
+import { FISHERMAN_CYCLE, fishermanPose } from '../../src/game/coastalLife.js';
+import {
+  WHALE_DIVE_DURATION, WHALE_POD, WHALE_REARM_RADIUS, WHALE_TRIGGER_RADIUS,
+  createWhaleFamily, stepWhaleFamily,
+} from '../../src/game/whaleFamily.js';
+
+describe('whale family placement & clearance', () => {
+  test('all three whales sit in deep open water clear of coast, shoals, and the fisherman loop', () => {
+    expect(WHALE_POD.map((m) => m.id)).toEqual(['mother', 'calf-back', 'calf-front']);
+    for (const m of WHALE_POD) {
+      expect(isWater(m.x, m.z, 4), `${m.id} water pad`).toBe(true);
+      expect(shoalFactorAt(m.x, m.z), `${m.id} deep blue`).toBeLessThan(0.2);
+      for (let t = 0; t < FISHERMAN_CYCLE; t += 0.5) {
+        const f = fishermanPose(t);
+        expect(Math.hypot(f.x - m.x, f.z - m.z), `${m.id} vs fisherman t=${t}`).toBeGreaterThan(15);
+      }
+    }
+  });
+});
+
+describe('whale family dive & breathing rules', () => {
+  test('triggers one staggered dive when boat enters trigger radius and re-arms only after leaving rearm radius', () => {
+    const pod = createWhaleFamily();
+    const mother = WHALE_POD[0];
+
+    // Far away: idle, mother spout breathes calmly.
+    const far = stepWhaleFamily(pod, { boat: { x: 4, z: -4 }, dt: 0.5 });
+    expect(far.triggered).toBe(false);
+    expect(far.state).toBe('idle');
+    expect(far.members[0].spoutScale).toBeGreaterThan(0);
+
+    // Approach inside WHALE_TRIGGER_RADIUS: triggers once.
+    const nearBoat = { x: mother.x + WHALE_TRIGGER_RADIUS - 3, z: mother.z };
+    const hit = stepWhaleFamily(pod, { boat: nearBoat, dt: 0.1 });
+    expect(hit.triggered).toBe(true);
+    expect(hit.state).toBe('diving');
+    expect(hit.dives).toBe(1);
+
+    // Mid-dive (~1.3s): mother dips deeper first while front calf lags behind (staggered).
+    let mid = hit;
+    for (let i = 0; i < 12; i++) mid = stepWhaleFamily(pod, { boat: nearBoat, dt: 0.1 });
+    expect(mid.members[0].yOffset).toBeLessThan(-0.8);
+    expect(mid.members[0].yOffset).toBeLessThan(mid.members[2].yOffset);
+    expect(mid.members[0].spoutOpacity).toBe(0);
+    expect(mid.diveRipples.some((r) => r.active && r.opacity > 0)).toBe(true);
+
+    // Finish dive while still inside re-arm radius: returns to idle, stays disarmed (no repeat dive).
+    let settled = mid;
+    for (let i = 0; i < Math.ceil(WHALE_DIVE_DURATION * 10); i++) {
+      settled = stepWhaleFamily(pod, { boat: nearBoat, dt: 0.1 });
+      expect(settled.triggered).toBe(false);
+    }
+    expect(settled.state).toBe('idle');
+    expect(settled.armed).toBe(false);
+    expect(settled.dives).toBe(1);
+
+    // Leave beyond WHALE_REARM_RADIUS: re-arms; returning triggers dive #2.
+    const away = stepWhaleFamily(pod, { boat: { x: mother.x + WHALE_REARM_RADIUS + 3, z: mother.z }, dt: 0.1 });
+    expect(away.armed).toBe(true);
+    const hit2 = stepWhaleFamily(pod, { boat: nearBoat, dt: 0.1 });
+    expect(hit2.triggered).toBe(true);
+    expect(hit2.dives).toBe(2);
+  });
+
+  test('reducedMotion holds all three whales surfaced, still, with calm static spout and no dive trigger', () => {
+    const pod = createWhaleFamily();
+    const mother = WHALE_POD[0];
+    const res = stepWhaleFamily(pod, { boat: { x: mother.x + 2, z: mother.z }, dt: 1.0, reducedMotion: true });
+    expect(res.triggered).toBe(false);
+    expect(res.state).toBe('idle');
+    expect(res.members.every((m) => m.yOffset === 0 && m.pitch === 0)).toBe(true);
+    expect(res.members[0].spoutScale).toBeGreaterThan(0.5);
+    expect(res.diveRipples.every((r) => !r.active)).toBe(true);
+  });
+});
