@@ -3,9 +3,9 @@
 // and expanding surface ripples. Zero Three.js imports; nothing here blocks boat sailing.
 
 export const WHALE_POD = [
-  { id: 'mother', x: -22, z: 15.5, heading: 0.22, scale: 1.0, diveDelay: 0 },
-  { id: 'calf-back', x: -16.2, z: 12.2, heading: Math.PI - 0.35, scale: 0.44, diveDelay: 0.45 },
-  { id: 'calf-front', x: -15.2, z: 18.8, heading: 0.08, scale: 0.50, diveDelay: 0.85 },
+  { id: 'mother', x: -22, z: 15.5, heading: 0.28, scale: 1.12, diveDelay: 0 },
+  { id: 'calf-back', x: -16.2, z: 12.2, heading: Math.PI - 0.62, scale: 0.54, diveDelay: 0.45 },
+  { id: 'calf-front', x: -14.8, z: 18.8, heading: 0.36, scale: 0.60, diveDelay: 0.85 },
 ];
 
 export const WHALE_TRIGGER_RADIUS = 12;
