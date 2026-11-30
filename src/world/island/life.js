@@ -4,6 +4,7 @@ import {
   SRGBColorSpace,
 } from 'three';
 import { waveShader } from './water.js';
+import { buildCoastalLife } from './coastalLifeMesh.js';
 
 const GULL_COUNT = 14;
 
@@ -90,7 +91,8 @@ export function buildLife({ reducedMotion, plan }) {
   boats.name = 'moored-rowboats';
   boats.receiveShadow = true;
   for (const mesh of [boats, gulls]) mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  group.add(boats, gulls, shadow);
+  const coastal = buildCoastalLife({ reducedMotion });
+  group.add(boats, gulls, shadow, coastal.group);
 
   const transform = new Object3D();
   const sample = { x: 0, y: 0, z: 0 };
@@ -122,15 +124,19 @@ export function buildLife({ reducedMotion, plan }) {
   pose(0);
   return {
     group, gullSample: () => ({ ...sample }),
-    update(clock, boat) {
+    coastalSnapshot: () => coastal.snapshot(),
+    triggerFishermanWave: (clock) => coastal.triggerWave(clock),
+    update(clock, boat, dt) {
       if (!reducedMotion && time.value !== clock) {
         time.value = clock;
         pose(clock);
       }
       shadow.position.set(boat.x, 0.06, boat.z);
       shadow.rotation.y = -boat.heading;
+      coastal.update(clock, boat, dt);
     },
     dispose() {
+      coastal.dispose();
       shadow.material.map.dispose();
       for (const mesh of [boats, gulls, shadow]) {
         mesh.geometry.dispose();
