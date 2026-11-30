@@ -1,14 +1,23 @@
 // Everything the visitor reads or presses on top of the canvas is plain HTML,
 // so it works with a keyboard and a screen reader.
 
+import { PLACE_DOCKS, PROFILE, getProject, getProjectsByGroup } from '../game/catalog.js';
 import { EXAMPLE_TRACE } from '../game/trace.js';
 
 const COPY = {
   atPier: 'Workshop pier. Enter to see Repo Q&A MCP at work.',
   loading: 'Loading the harbor…',
-  failed: 'The 3D harbor couldn’t load on this device. Profile, projects, and contact are all on this page.',
+  failed: 'The 3D harbor couldn’t load on this device. Profile, projects, and contact are all available in the text version.',
   helpTouch: 'Touch the water, then slide and hold to steer. Lift to stop.',
   helpDesktop: 'Drag and hold to steer, or use WASD or the arrow keys.',
+};
+
+const PLACE_NAMES = {
+  workshop: 'the workshop',
+  ampera: 'Ampera pier',
+  house: 'Andre’s house',
+  gate: 'Wilwatikta gate',
+  lighthouse: 'the lighthouse',
 };
 
 function element(tag, attributes, text = '') {
@@ -17,22 +26,129 @@ function element(tag, attributes, text = '') {
   return node;
 }
 
-export function createHud(root, handlers) {
+export function createHud(root, handlers, { variant = 'harbor' } = {}) {
+  const isIsland = variant === 'island';
   const coarse = matchMedia('(pointer: coarse)').matches;
 
+  // --- Loading / fallback screen -----------------------------------------
   const notice = element('div', { className: 'hud-notice' });
+  const noticeBrand = element('div', { className: 'notice-brand', hidden: !isIsland });
+  noticeBrand.append(
+    element('p', { className: 'notice-name' }, PROFILE.name),
+    element('p', { className: 'notice-role' }, PROFILE.role),
+  );
   const status = element('p', { id: 'status' });
   status.setAttribute('aria-live', 'polite');
+  const progress = element('div', { className: 'hud-progress', hidden: true });
+  progress.setAttribute('aria-hidden', 'true');
   const retry = element('button', { id: 'retry', type: 'button', className: 'hud-button' }, 'Try again');
   retry.addEventListener('click', () => handlers.onRetry());
+  const noticeTextBtn = element('button', {
+    id: 'notice-text', type: 'button', className: 'hud-button quiet', hidden: !isIsland,
+  }, 'Text version');
+  noticeTextBtn.addEventListener('click', () => handlers.onShowText?.());
   // With the page hidden behind the harbor, these are the only way to LinkedIn and GitHub in one tap.
   const links = element('p', { className: 'hud-links' });
   links.append(
-    element('a', { href: 'https://www.linkedin.com/in/andresudi/' }, 'LinkedIn ↗'),
-    element('a', { href: 'https://github.com/andresudi' }, 'GitHub ↗'),
+    element('a', { href: PROFILE.linkedin }, 'LinkedIn ↗'),
+    element('a', { href: PROFILE.github }, 'GitHub ↗'),
   );
-  notice.append(status, retry, links);
+  const noticeActions = element('div', { className: 'notice-actions' });
+  noticeActions.append(retry, noticeTextBtn);
+  notice.append(noticeBrand, status, progress, noticeActions, links);
 
+  // --- Stage 2 thin corner overlay (island variant only) -----------------
+  const overlayTop = element('header', { className: 'island-top', hidden: !isIsland });
+  const overlayIdentity = element('div', { className: 'island-identity' });
+  overlayIdentity.append(
+    element('strong', {}, PROFILE.name),
+    element('span', {}, PROFILE.role),
+  );
+  const overlaySocial = element('div', { className: 'island-social' });
+  const liLink = element('a', { href: PROFILE.linkedin, className: 'social-pill' }, 'in');
+  liLink.setAttribute('aria-label', 'LinkedIn');
+  const ghLink = element('a', { href: PROFILE.github, className: 'social-pill' }, 'gh');
+  ghLink.setAttribute('aria-label', 'GitHub');
+  overlaySocial.append(liLink, ghLink);
+  overlayTop.append(overlayIdentity, overlaySocial);
+
+  // Projects popover menu (grouped into Developer Tools, 3D & Apps, Blockchain)
+  let menuOpen = false;
+  const projectsMenu = element('div', { id: 'projects-menu', className: 'projects-menu', hidden: true });
+  projectsMenu.setAttribute('role', 'region');
+  projectsMenu.setAttribute('aria-label', 'Projects menu');
+
+  function setMenuOpen(next, restoreFocus = false) {
+    if (menuOpen === next) return;
+    menuOpen = next;
+    projectsMenu.hidden = !menuOpen;
+    projectsToggle.setAttribute('aria-expanded', String(menuOpen));
+    if (menuOpen) {
+      projectsMenu.querySelector('button')?.focus();
+    } else if (restoreFocus) {
+      projectsToggle.focus();
+    }
+  }
+
+  for (const group of getProjectsByGroup()) {
+    const section = element('div', { className: 'projects-group' });
+    section.append(element('p', { className: 'projects-group-label' }, group.label));
+    const list = element('div', { className: 'projects-group-list' });
+    for (const project of group.projects) {
+      const item = element('button', { type: 'button', className: 'project-item' }, project.title);
+      item.dataset.project = project.id;
+      item.addEventListener('click', () => {
+        setMenuOpen(false);
+        handlers.onNavigate?.({
+          place: project.place,
+          action: { kind: 'exhibit', target: project.exhibit, projectId: project.id },
+        });
+      });
+      list.append(item);
+    }
+    section.append(list);
+    projectsMenu.append(section);
+  }
+
+  projectsMenu.addEventListener('keydown', (event) => {
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      setMenuOpen(false, true);
+    }
+  });
+
+  const islandNav = element('nav', { className: 'island-nav', hidden: !isIsland });
+  islandNav.setAttribute('aria-label', 'Harbor navigation');
+  const aboutBtn = element('button', { id: 'nav-about', type: 'button', className: 'nav-pill' }, 'About');
+  aboutBtn.addEventListener('click', () => {
+    setMenuOpen(false);
+    handlers.onNavigate?.({ place: 'house', action: { kind: 'panel', target: 'about' } });
+  });
+  const projectsToggle = element('button', { id: 'nav-projects', type: 'button', className: 'nav-pill' }, 'Projects');
+  projectsToggle.setAttribute('aria-expanded', 'false');
+  projectsToggle.setAttribute('aria-controls', 'projects-menu');
+  projectsToggle.addEventListener('click', () => setMenuOpen(!menuOpen));
+  const contactBtn = element('button', { id: 'nav-contact', type: 'button', className: 'nav-pill' }, 'Contact');
+  contactBtn.addEventListener('click', () => {
+    setMenuOpen(false);
+    handlers.onNavigate?.({ place: 'lighthouse', action: { kind: 'panel', target: 'contact' } });
+  });
+  const textLink = element('button', { id: 'nav-text', type: 'button', className: 'nav-text-link' }, 'Text version');
+  textLink.addEventListener('click', () => {
+    setMenuOpen(false);
+    handlers.onShowText?.();
+  });
+  islandNav.append(aboutBtn, projectsToggle, contactBtn, textLink);
+
+  // Close the Projects popover when clicking outside it.
+  document.addEventListener('pointerdown', (event) => {
+    if (!menuOpen) return;
+    if (!projectsMenu.contains(event.target) && event.target !== projectsToggle) {
+      setMenuOpen(false);
+    }
+  });
+
+  // --- Shared sailing / workshop / exhibit HUD ---------------------------
   const button = (id, text, onClick) => {
     const node = element('button', { id, type: 'button', className: 'hud-button' }, text);
     node.addEventListener('click', () => onClick());
@@ -40,19 +156,27 @@ export function createHud(root, handlers) {
   };
 
   const bar = element('div', { className: 'hud-bar' });
+  const barInfo = element('div', { className: 'hud-bar-info' });
   const help = element('p', { id: 'help' }, coarse ? COPY.helpTouch : COPY.helpDesktop);
   const caption = element('p', { id: 'caption' });
   caption.setAttribute('aria-live', 'polite');
+  barInfo.append(help, caption);
+
   const actions = element('div', { className: 'hud-actions' });
+  const dockActions = element('div', { className: 'hud-dock-actions' });
   const enter = button('enter-workshop', 'Enter workshop', handlers.onEnterWorkshop);
   const radio = button('radio', EXAMPLE_TRACE.question, handlers.onPlayRadio);
+  const explore = button('explore', 'Explore the project', handlers.onExplore);
   const back = button('back-to-boat', 'Back to boat', handlers.onBackToBoat);
   back.classList.add('quiet');
-  actions.append(enter, radio, back);
-  bar.append(help, caption, actions);
+  if (isIsland) actions.append(dockActions, radio, explore, back);
+  else actions.append(enter, radio, explore, back);
 
-  const explore = button('explore', 'Explore the project', handlers.onExplore);
-  actions.insertBefore(explore, back);
+  const barBottom = element('div', { className: 'hud-bar-bottom' });
+  if (isIsland) barBottom.append(islandNav, actions);
+  else barBottom.append(actions);
+  if (isIsland) bar.append(barInfo, projectsMenu, barBottom);
+  else bar.append(barInfo, barBottom);
 
   // Workshop: what the scene is, the answer in words, and a name tag on every machine.
   const top = element('div', { className: 'hud-top' });
@@ -64,15 +188,39 @@ export function createHud(root, handlers) {
   const labels = [EXAMPLE_TRACE.sender, ...EXAMPLE_TRACE.receivers].map((service) => {
     const node = element('div', { className: 'hud-label' });
     node.dataset.label = service.id;
-    const caption = element('span', {}, service.caption);
-    node.append(element('strong', {}, service.id), caption);
-    return { id: service.id, node, caption };
+    const labelCaption = element('span', {}, service.caption);
+    node.append(element('strong', {}, service.id), labelCaption);
+    return { id: service.id, node, caption: labelCaption };
   });
 
-  root.replaceChildren(notice, top, ...labels.map((label) => label.node), bar);
+  // Dedicated mount point for Phase C interactive exhibits.
+  const exhibitRoot = element('div', { id: 'exhibit-hud', hidden: true });
+
+  const children = [notice];
+  if (isIsland) children.push(overlayTop);
+  children.push(top, exhibitRoot, ...labels.map((label) => label.node), bar);
+  root.replaceChildren(...children);
 
   const EDGE = 8; // px kept clear between a label and the canvas edge
   let project = null;
+  let renderedPlace = null;
+
+  function renderDockActions(placeId) {
+    if (renderedPlace === placeId) return;
+    renderedPlace = placeId;
+    dockActions.replaceChildren();
+    if (!placeId || !PLACE_DOCKS[placeId]) return;
+    for (const action of PLACE_DOCKS[placeId].actions) {
+      const btn = element('button', {
+        id: action.id,
+        type: 'button',
+        className: 'hud-button',
+      }, action.label);
+      btn.addEventListener('click', () => handlers.onDockAction?.(action));
+      dockActions.append(btn);
+    }
+  }
+
   function placeLabels() {
     if (!project) return;
     for (const { id, node } of labels) {
@@ -81,36 +229,75 @@ export function createHud(root, handlers) {
       const { offsetWidth: width, offsetHeight: height } = node;
       const clamp = (value, max) => Math.max(EDGE, Math.min(value, max - EDGE));
       node.style.left = `${clamp(spot.x - width / 2, root.clientWidth - width)}px`;
-      const top = spot.below ? spot.y + 6 : spot.y - height - 6;
-      node.style.top = `${clamp(top, root.clientHeight - height)}px`;
+      const labelTop = spot.below ? spot.y + 6 : spot.y - height - 6;
+      node.style.top = `${clamp(labelTop, root.clientHeight - height)}px`;
     }
   }
 
+  function autopilotCaption(autopilot) {
+    if (!autopilot) return '';
+    const action = autopilot.action;
+    if (action?.projectId) {
+      const proj = getProject(action.projectId);
+      if (proj) return `Sailing to ${proj.title}… Touch or press any key to steer.`;
+    }
+    return `Sailing to ${PLACE_NAMES[autopilot.place] ?? autopilot.place}… Touch or press any key to steer.`;
+  }
+
   return {
+    exhibitRoot,
     /** Pins each machine's label above it. `projectAnchor(id)` gives the anchor's canvas position. */
     placeLabels(projectAnchor) {
       project = projectAnchor;
       placeLabels();
     },
+    closeMenu() {
+      setMenuOpen(false);
+    },
     render(state) {
       const { mode } = state;
       status.textContent = COPY[mode] ?? '';
       notice.hidden = mode !== 'loading' && mode !== 'failed';
+      progress.hidden = mode !== 'loading';
       retry.hidden = mode !== 'failed';
-      const atPier = mode === 'sailing' && state.nearDock;
-      help.hidden = mode !== 'sailing' || atPier;
+      if (isIsland) noticeTextBtn.hidden = mode !== 'loading' && mode !== 'failed';
+
+      const showOverlay = isIsland && (mode === 'loading' || mode === 'sailing' || mode === 'failed');
+      overlayTop.hidden = !showOverlay;
+      islandNav.hidden = !(isIsland && mode === 'sailing');
+      if (mode !== 'sailing') setMenuOpen(false);
+
+      const atDesk = mode === 'workshop' || (mode === 'panel' && state.panelReturnMode === 'workshop');
+      const inExhibit = mode === 'exhibit' || (mode === 'panel' && state.panelReturnMode === 'exhibit');
+      const atPlace = isIsland && mode === 'sailing' && Boolean(state.nearPlace) && !state.autopilot;
+      const atLegacyPier = !isIsland && mode === 'sailing' && state.nearDock;
+
+      help.hidden = mode !== 'sailing' || atPlace || atLegacyPier || Boolean(state.autopilot);
+
       // Live regions stay rendered while empty (CSS collapses them): a screen reader
       // does not announce text that arrives together with the element that holds it.
-      caption.textContent = atPier ? COPY.atPier : '';
-      enter.hidden = !atPier;
+      if (state.autopilot) {
+        caption.textContent = autopilotCaption(state.autopilot);
+      } else if (atPlace) {
+        caption.textContent = PLACE_DOCKS[state.nearPlace]?.caption ?? '';
+      } else if (atLegacyPier) {
+        caption.textContent = COPY.atPier;
+      } else {
+        caption.textContent = '';
+      }
+
+      enter.hidden = !atLegacyPier;
+      dockActions.hidden = !atPlace;
+      if (atPlace) renderDockActions(state.nearPlace);
+
       // The desk's controls stay in place under the project panel, so focus can return to them.
-      const atDesk = mode === 'workshop' || mode === 'panel';
       const answered = atDesk && state.radio === 'answered';
       radio.hidden = !atDesk;
       radio.textContent = answered ? 'Ask again' : EXAMPLE_TRACE.question;
       explore.hidden = !answered;
-      back.hidden = !atDesk;
+      back.hidden = !atDesk && !inExhibit;
       top.hidden = !atDesk;
+      exhibitRoot.hidden = !inExhibit;
       answer.textContent = answered ? EXAMPLE_TRACE.answer : '';
       for (const label of labels) {
         label.node.hidden = !atDesk;
