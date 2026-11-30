@@ -19,6 +19,9 @@ export { layout };
 export const camera = {
   offset: [0, 26, 34], lookAhead: [0, 4, -26], portraitLookAhead: [0, 0, -20], fov: { landscape: 50, portrait: 62 },
 };
+// Sea haze. It starts beyond the far shores of the bay, so the volcano stands in blue water,
+// and is complete just before the camera stops drawing (400 units out).
+export const HAZE = { color: '#e2dbe9', near: 170, far: 395 };
 // Scaled up so the jung reads against a whole island.
 export const boat = { scale: 1.4, bell: true };
 
@@ -29,12 +32,12 @@ function skyTexture() {
   const context = sky.getContext('2d');
   const gradient = context.createLinearGradient(0, 0, 0, sky.height);
   // The sea ends where the camera stops drawing (400 units out): about 18% from the top of a
-  // landscape screen and 17% of a portrait one. The sky must already be fog-coloured there,
+  // landscape screen and 17% of a portrait one. The sky must already be haze-coloured there,
   // or the end of the sea shows as a line.
   gradient.addColorStop(0, '#b3acd6');
   gradient.addColorStop(0.08, '#c9c2df');
-  gradient.addColorStop(0.14, '#e2dbe9');
-  gradient.addColorStop(1, '#e2dbe9');
+  gradient.addColorStop(0.14, HAZE.color);
+  gradient.addColorStop(1, HAZE.color);
   context.fillStyle = gradient;
   context.fillRect(0, 0, sky.width, sky.height);
   const texture = new CanvasTexture(sky);
@@ -80,7 +83,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   renderer.shadowMap.autoUpdate = false;
   const sky = skyTexture();
   scene.background = sky;
-  scene.fog = new Fog('#e2dbe9', 90, 210);
+  scene.fog = new Fog(HAZE.color, HAZE.near, HAZE.far);
   const sun = addLighting(scene, tier === 'low');
   const plan = planIsland(391);
   const terrain = buildTerrain();
@@ -150,7 +153,8 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       return {
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
-        ...life.coastalSnapshot(), ...life.waterSnapshot(), whales: life.whaleSnapshot(), waterSparkle: water.sparkleEnabled(),
+        ...life.coastalSnapshot(), ...life.waterSnapshot(), whales: life.whaleSnapshot(), volcano: life.volcanoSnapshot(),
+        waterSparkle: water.sparkleEnabled(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
       };

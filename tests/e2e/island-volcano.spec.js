@@ -1,0 +1,88 @@
+// Cross-browser checks and visual craft captures for the volcano on the north-west horizon.
+import { test, expect } from '@playwright/test';
+import { advance, setSail, snap } from './helpers.js';
+import { VOLCANO } from '../../src/game/volcano.js';
+
+const RIM = VOLCANO.height;
+
+test('volcano backdrop renders within triangle and draw-call budgets with zero console errors', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+  await setSail(page, '?quality=high');
+  await advance(page, 100);
+  const s = await snap(page);
+  expect(s.volcano.smokeCount).toBe(VOLCANO.smokeCount);
+  expect(s.volcano.emberPeakY).toBeGreaterThan(RIM);
+  expect(s.triangles).toBeLessThanOrEqual(300000);
+  expect(s.drawCalls).toBeLessThanOrEqual(150);
+  expect(errors).toEqual([]);
+});
+
+test('caldera glow and embers animate continuously while sailing', async ({ page }) => {
+  await setSail(page, '?quality=low');
+  const before = await snap(page);
+  await advance(page, 800);
+  const after = await snap(page);
+  expect(after.volcano.clock).toBeGreaterThan(before.volcano.clock);
+  expect(after.volcano.calderaGlow).not.toBe(before.volcano.calderaGlow);
+});
+
+test('reduced motion holds the volcano steady with visible embers and zero clock drift', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setSail(page, '?quality=low');
+  const before = await snap(page);
+  await advance(page, 1500);
+  const after = await snap(page);
+  expect(after.volcano).toEqual(before.volcano);
+  expect(after.volcano.emberPeakY).toBeGreaterThan(RIM + 1.5);
+});
+
+// Counts pixels of a screenshot region that pass each named test, read back through a 2D canvas.
+async function countPixels(page, clip) {
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    const count = { violet: 0, lava: 0, sea: 0 };
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      if (b - g > 45 && r - g > 12 && b > r) count.violet += 1;
+      if (r > 225 && g > 80 && g < 240 && b < 130) count.lava += 1;
+      if (b > 150 && b - r > 90 && b - g > 35) count.sea += 1;
+    }
+    return count;
+  }, png);
+}
+
+test('from offshore the mountain stands violet in blue water with lava glowing on it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'pixel positions are measured for the 1280x800 desktop view');
+  await setSail(page, '?quality=high');
+  expect(await page.evaluate(() => window.placeBoat(0, 32))).toBe(true);
+  await advance(page, 400);
+  // The upper-left of the view: fully fogged, this region holds no saturated violet at all.
+  const count = await countPixels(page, { x: 0, y: 0, width: 420, height: 230 });
+  expect(count.violet).toBeGreaterThan(6000);
+  expect(count.lava).toBeGreaterThan(150);
+  // The strip of sea just in front of its foot: blue water, not a band of pale haze.
+  const foot = await countPixels(page, { x: 120, y: 224, width: 300, height: 14 });
+  expect(foot.sea).toBeGreaterThan(3000);
+});
+
+test('captures desktop and mobile visual craft shots of the volcano backdrop', async ({ page }, info) => {
+  test.skip(info.project.name === 'iphone', 'visual craft review shots captured on desktop and phone');
+  await setSail(page, '?quality=high');
+  const shots = { start: [4, -4], offshore: [0, 32], west: [-44, -15], farwest: [-74, -8] };
+  for (const [name, [x, z]] of Object.entries(shots)) {
+    expect(await page.evaluate(([px, pz]) => window.placeBoat(px, pz), [x, z])).toBe(true);
+    await advance(page, 400);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.screenshot({ path: `artifacts/volcano-${name}-${info.project.name}.png`, animations: 'disabled' });
+  }
+});

@@ -1,5 +1,6 @@
 import {
-  Color, DataTexture, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, RedFormat,
+  BufferGeometry, Color, DataTexture, Float32BufferAttribute, LinearFilter, Mesh,
+  MeshStandardMaterial, PlaneGeometry, RedFormat,
 } from 'three';
 import { COAST, PIERS, SEA, SEA_STACK } from '../../game/island.js';
 import { shoreDistanceField } from '../../game/shore.js';
@@ -11,6 +12,9 @@ const SIZE = 480;
 const FIELD = { x: 0, z: -36, size: 180, cells: 512 };
 const MAX_DISTANCE = 14;
 const DEEP = '#2f7fd8';
+// The far sea: a floor below the reef mounds under the detailed sea, and beyond it a ring just
+// under the lowest wave trough, out past the end of the haze.
+const FAR = { floor: -2.4, surface: -0.15, reach: 2000, tuck: 1 };
 
 // Shared with the boat shadow and the wakes so they stay just above the passing waves.
 export const waveShader = /* glsl */`
@@ -51,6 +55,31 @@ function shorelineTexture() {
   texture.minFilter = texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
   return texture;
+}
+
+/**
+ * Flat sea in the deep colour wherever the detailed sea is not. Under the detailed sea it is a
+ * floor below the reef mounds, seen only through the lagoon. Beyond it the sea carries on at the
+ * surface: any lower and the join would show from a low angle as a step in the haze.
+ */
+function farSeaGeometry() {
+  const half = SIZE / 2, inner = half - FAR.tuck;
+  const positions = [];
+  const quad = (y, [x0, z0], [x1, z1]) => positions.push(
+    x0, y, z0, x0, y, z1, x1, y, z1,
+    x0, y, z0, x1, y, z1, x1, y, z0,
+  );
+  quad(FAR.floor, [-half, -half], [half, half]);
+  // Four strips around the detailed sea, their inner edge tucked under its rim.
+  quad(FAR.surface, [-FAR.reach, -FAR.reach], [FAR.reach, -inner]);
+  quad(FAR.surface, [-FAR.reach, inner], [FAR.reach, FAR.reach]);
+  quad(FAR.surface, [-FAR.reach, -inner], [-inner, inner]);
+  quad(FAR.surface, [inner, -inner], [FAR.reach, inner]);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(
+    Array.from({ length: positions.length / 3 }, () => [0, 1, 0]).flat(), 3));
+  return geometry;
 }
 
 export function buildWater({ reducedMotion, tier = 'high' }) {
@@ -113,6 +142,10 @@ export function buildWater({ reducedMotion, tier = 'high' }) {
       float patches = smoothstep(0.72, 0.98, sin(vWaterXZ.x * 0.23 + uWaterTime * 0.11)
         * sin(vWaterXZ.y * 0.29 - uWaterTime * 0.07) * 1.4);
       float crest = smoothstep(0.95, 0.995, peak) * patches * openSea * 0.10;
+      // Far off, a crest is thinner than a pixel and would break into a row of dots.
+      #ifdef USE_FOG
+        crest *= 1.0 - smoothstep(110.0, 190.0, vFogDepth);
+      #endif
 
       // Sun glints: rare, tiny flecks that twinkle in and out (high tier only).
       vec2 cell = floor(vWaterXZ * 1.4);
@@ -144,13 +177,11 @@ export function buildWater({ reducedMotion, tier = 'high' }) {
   mesh.receiveShadow = true;
   // Drawn after the opaque reef below it, before the foam that rides on top of it.
   mesh.renderOrder = 1;
-  // Beyond the detailed sea everything is fog, so a flat plane in the deep colour is enough.
-  // It sits below the reef mounds so it never pokes through them.
-  const farGeometry = new PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2);
+  const farGeometry = farSeaGeometry();
   const farMaterial = new MeshStandardMaterial({ color: DEEP, roughness: 0.35, metalness: 0 });
   const far = new Mesh(farGeometry, farMaterial);
   far.name = 'far-sea';
-  far.position.set(SEA.x, -2.4, SEA.z);
+  far.position.set(SEA.x, 0, SEA.z);
 
   function setTier(next) {
     sparkle.value = !reducedMotion && next === 'high' ? 1 : 0;

@@ -7,6 +7,7 @@ import { waveShader } from './water.js';
 import { buildCoastalLife } from './coastalLifeMesh.js';
 import { buildWaterDetails } from './waterDetails.js';
 import { buildWhaleFamily } from './whaleFamilyMesh.js';
+import { buildVolcano } from './volcanoMesh.js';
 
 const GULL_COUNT = 14;
 
@@ -98,7 +99,8 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   const coastal = buildCoastalLife({ reducedMotion });
   const waterDetails = buildWaterDetails({ reducedMotion, time, playerStern: 1.25 * boatScale });
   const whales = buildWhaleFamily({ reducedMotion, time });
-  group.add(boats, gulls, shadow, coastal.group, waterDetails.group, whales.group);
+  const volcano = buildVolcano({ reducedMotion, time });
+  group.add(boats, gulls, shadow, coastal.group, waterDetails.group, whales.group, volcano.group);
 
   const transform = new Object3D();
   const sample = { x: 0, y: 0, z: 0 };
@@ -133,6 +135,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
     coastalSnapshot: () => coastal.snapshot(),
     waterSnapshot: () => waterDetails.snapshot(),
     whaleSnapshot: () => whales.snapshot(),
+    volcanoSnapshot: () => volcano.snapshot(),
     triggerFishermanWave: (clock) => coastal.triggerWave(clock),
     update(clock, boat, dt) {
       if (!reducedMotion && time.value !== clock) {
@@ -144,11 +147,13 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       coastal.update(clock, boat, dt);
       waterDetails.update(boat, coastal.snapshot().fisherman, dt ?? 0);
       whales.update(clock, boat, dt ?? 0);
+      volcano.update(clock, dt ?? 0);
     },
     dispose() {
       coastal.dispose();
       waterDetails.dispose();
       whales.dispose();
+      volcano.dispose();
       shadow.material.map.dispose();
       for (const mesh of [boats, gulls, shadow]) {
         mesh.geometry.dispose();
