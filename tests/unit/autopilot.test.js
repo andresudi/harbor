@@ -52,6 +52,24 @@ test('autopilot sails cleanly between every pair of island docks without getting
   }
 });
 
+test('autopilot gets clear from anywhere within reach of a dock, even tucked behind a pier', () => {
+  const ids = Object.keys(PLACES);
+  const stuck = [];
+  for (const fromId of ids) {
+    const { x: cx, z: cz } = PLACES[fromId].dock;
+    for (let ox = -DOCK_RADIUS; ox <= DOCK_RADIUS; ox += 1) {
+      for (let oz = -DOCK_RADIUS; oz <= DOCK_RADIUS; oz += 1) {
+        const start = { x: cx + ox, z: cz + oz };
+        if (Math.hypot(ox, oz) >= DOCK_RADIUS || !isWater(start.x, start.z)) continue;
+        for (const toId of ids) {
+          if (toId !== fromId && !simulateTrip(start, toId).arrived) stuck.push(`${start.x},${start.z} -> ${toId}`);
+        }
+      }
+    }
+  }
+  expect(stuck).toEqual([]);
+});
+
 test('stepAutopilot reports immediate arrival when already at the dock', () => {
   const dock = PLACES.gate.dock;
   const route = planRoute(dock, 'gate');

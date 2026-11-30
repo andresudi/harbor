@@ -7,6 +7,8 @@ import { PLACES, RING, isWater } from './island.js';
 const SAMPLE_STEP = 0.75;
 const WAYPOINT_REACH = 2.4;
 const DOCK_ARRIVE = 1.6;
+const ESCAPE_REACH = 16;
+const ESCAPE_DIRECTIONS = 32;
 
 /** True when every sample along the straight line from `a` to `b` floats clear of land. */
 export function isSegmentClear(a, b, checkWater = isWater) {
@@ -36,6 +38,27 @@ function nearestRingIndex(point, checkWater) {
     }
   });
   return bestClear >= 0 ? bestClear : bestAny;
+}
+
+function seesRing(point, checkWater) {
+  return RING.some((wp) => isSegmentClear(point, wp, checkWater));
+}
+
+/**
+ * The nearest water point the boat can sail to in a straight line from `point` and from which
+ * some ring waypoint is in clear view: the way out of a pocket behind a pier or an islet.
+ * Null when `point` already sees the ring, or when nothing within reach does.
+ */
+function wayOut(point, checkWater) {
+  if (seesRing(point, checkWater)) return null;
+  for (let r = 1; r <= ESCAPE_REACH; r += 1) {
+    for (let k = 0; k < ESCAPE_DIRECTIONS; k += 1) {
+      const angle = (k / ESCAPE_DIRECTIONS) * Math.PI * 2;
+      const p = [point[0] + Math.cos(angle) * r, point[1] + Math.sin(angle) * r];
+      if (checkWater(p[0], p[1]) && isSegmentClear(point, p, checkWater) && seesRing(p, checkWater)) return p;
+    }
+  }
+  return null;
 }
 
 function ringArc(start, end, step) {
@@ -87,25 +110,32 @@ export function planRoute(from, placeId, checkWater = isWater) {
   const start = [from.x, from.z];
   const goal = [place.dock.x, place.dock.z];
   if (isSegmentClear(start, goal, checkWater)) return [goal];
+  // Tucked behind a pier or an islet, with no ring waypoint in view: get clear first.
+  const out = wayOut(start, checkWater);
+  const origin = out ?? start;
+  if (out && isSegmentClear(out, goal, checkWater)) return [out, goal];
 
-  const entry = nearestRingIndex(start, checkWater);
+  const entry = nearestRingIndex(origin, checkWater);
   const exit = nearestRingIndex(goal, checkWater);
   const cw = ringArc(entry, exit, 1);
   const ccw = ringArc(entry, exit, -1);
-  const arc = pathLength([start, ...cw, goal]) <= pathLength([start, ...ccw, goal]) ? cw : ccw;
-  return simplify(start, [...arc, goal], checkWater);
+  const arc = pathLength([origin, ...cw, goal]) <= pathLength([origin, ...ccw, goal]) ? cw : ccw;
+  const legs = simplify(origin, [...arc, goal], checkWater);
+  return out ? [out, ...legs] : legs;
 }
 
 /**
  * Advances along `route` from `boat` ({ x, z }) and returns the steering vector
- * for `stepBoat` plus whether the final dock has been reached.
+ * for `stepBoat` plus whether the final dock has been reached. A waypoint is passed early only
+ * once the leg after it is clear from where the boat is, so no corner is cut through land.
  */
-export function stepAutopilot(route, boat) {
+export function stepAutopilot(route, boat, checkWater = isWater) {
   if (!route || route.length === 0) return { vector: [0, 0], arrived: true, remaining: [] };
   const remaining = route.slice();
   while (remaining.length > 1) {
     const [wx, wz] = remaining[0];
-    if (Math.hypot(wx - boat.x, wz - boat.z) <= WAYPOINT_REACH) remaining.shift();
+    const near = Math.hypot(wx - boat.x, wz - boat.z) <= WAYPOINT_REACH;
+    if (near && isSegmentClear([boat.x, boat.z], remaining[1], checkWater)) remaining.shift();
     else break;
   }
   const [tx, tz] = remaining[0];
