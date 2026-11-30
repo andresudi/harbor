@@ -1,0 +1,161 @@
+import {
+  ACESFilmicToneMapping, CanvasTexture, DirectionalLight, Fog, HemisphereLight, PCFShadowMap,
+  PointLight, SRGBColorSpace,
+} from 'three';
+import * as layout from '../../game/island.js';
+import { planIsland } from '../../game/islandPlan.js';
+import { nextTier } from '../../game/quality.js';
+import { buildTerrain } from './terrain.js';
+import { buildShack } from './shack.js';
+import { buildLandmark } from './landmarks.js';
+import { buildTree } from './nature.js';
+import { buildProp, buildStairs, buildFences } from './props.js';
+import { buildHeightGrid, mergeIntoChunks, updateChunkFades } from './chunks.js';
+import { buildWater } from './water.js';
+import { buildLife } from './life.js';
+import { createPost } from './post.js';
+
+export { layout };
+export const camera = {
+  offset: [0, 26, 34], lookAhead: [0, 4, -26], portraitLookAhead: [0, 0, -20], fov: { landscape: 50, portrait: 62 },
+};
+// Bigger than in the old harbor so it reads against a whole island, sails trimmed so they show from behind.
+export const boat = { scale: 1.4, sailTrim: 0.5 };
+
+function skyTexture() {
+  const sky = document.createElement('canvas');
+  sky.width = 2;
+  sky.height = 256;
+  const context = sky.getContext('2d');
+  const gradient = context.createLinearGradient(0, 0, 0, sky.height);
+  // The sea ends where the camera stops drawing (400 units out): about 18% from the top of a
+  // landscape screen and 17% of a portrait one. The sky must already be fog-coloured there,
+  // or the end of the sea shows as a line.
+  gradient.addColorStop(0, '#b3acd6');
+  gradient.addColorStop(0.08, '#c9c2df');
+  gradient.addColorStop(0.14, '#e2dbe9');
+  gradient.addColorStop(1, '#e2dbe9');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, sky.width, sky.height);
+  const texture = new CanvasTexture(sky);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+function addLighting(scene, low) {
+  scene.add(new HemisphereLight('#d9d2f2', '#c8743f', 1.1));
+  const sun = new DirectionalLight('#ffe2b8', 2.8);
+  sun.position.set(-45, 70, layout.SEA.z + 35);
+  sun.target.position.set(0, 0, layout.SEA.z);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 220 });
+  sun.shadow.camera.updateProjectionMatrix();
+  const size = low ? 1024 : 2048;
+  sun.shadow.mapSize.set(size, size);
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.05;
+  // A warm pool in front of the workshop window, not a hot spot on its wall.
+  const lamp = new PointLight('#ffb566', 8, 9);
+  lamp.position.set(-6.5, 2.8, -23.8);
+  scene.add(sun, sun.target, lamp);
+  return sun;
+}
+
+function countTriangles(scene) {
+  let sum = 0;
+  scene.traverse((object) => {
+    if (!object.isMesh) return;
+    const { index, attributes } = object.geometry;
+    sum += (index?.count ?? attributes.position.count) / 3 * (object.isInstancedMesh ? object.count : 1);
+  });
+  return sum;
+}
+
+export function setup({ renderer, scene, camera: viewCamera, reducedMotion, quality }) {
+  const forced = ['high', 'low'].includes(quality) ? quality : null;
+  let tier = forced ?? 'high';
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const sky = skyTexture();
+  scene.background = sky;
+  scene.fog = new Fog('#e2dbe9', 90, 210);
+  const sun = addLighting(scene, tier === 'low');
+  const plan = planIsland(391);
+  const terrain = buildTerrain();
+  const places = [...Object.keys(layout.PLACES), 'arch'];
+  const chunks = mergeIntoChunks([
+    ...terrain, ...places.map(buildLandmark), ...plan.houses.map(buildShack),
+    ...plan.trees.map(buildTree), ...plan.stairs.map(buildStairs),
+    ...plan.props.filter(p => p.kind !== 'rowboat').map(buildProp), ...buildFences(plan),
+  ]);
+  for (const chunk of chunks) {
+    scene.add(chunk.solid);
+    if (chunk.glow) scene.add(chunk.glow);
+  }
+  const water = buildWater({ reducedMotion });
+  const life = buildLife({ reducedMotion, plan });
+  scene.add(water.mesh, water.far, life.group);
+  life.group.getObjectByName('boat-contact-shadow').scale.setScalar(boat.scale);
+  renderer.shadowMap.needsUpdate = true;
+  let post = null, initialized = false, triangles = 0, fading = [];
+  const grid = buildHeightGrid(chunks);
+  const samples = [];
+  let sampledFrames = 0;
+
+  return {
+    names: [...new Set(terrain.map(p => p.name)), ...places],
+    update(_dt, { clock, boat }) {
+      water.update(clock);
+      life.update(clock, boat);
+    },
+    beforeRender({ camera, boat, dt, snap }) {
+      fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
+    },
+    render() {
+      if (!initialized) {
+        triangles = countTriangles(scene);
+        initialized = true;
+      }
+      if (post) post.render();
+      else renderer.render(scene, viewCamera);
+    },
+    pixelRatioLimit: () => tier === 'low' ? 1.5 : 2,
+    setSize(width, height) {
+      if (tier !== 'high') return;
+      if (post) post.setSize(width, height);
+      else post = createPost({ renderer, scene, camera: viewCamera, width, height });
+    },
+    resetSamples() { samples.length = 0; sampledFrames = 0; },
+    sampleFrame(ms) {
+      if (forced || tier === 'low' || sampledFrames >= 300 || document.hidden) return false;
+      samples.push(ms);
+      sampledFrames += 1;
+      if (sampledFrames % 30 || nextTier(tier, samples) !== 'low') return false;
+      tier = 'low';
+      post?.dispose();
+      post = null;
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.set(1024, 1024);
+      renderer.shadowMap.needsUpdate = true;
+      return true;
+    },
+    snapshot() {
+      return {
+        houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
+        animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
+        fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
+        antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
+      };
+    },
+    dispose() {
+      post?.dispose();
+      water.dispose();
+      life.dispose();
+      sky.dispose();
+      sun.shadow.dispose();
+    },
+  };
+}

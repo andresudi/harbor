@@ -6,6 +6,9 @@ const setSailButton = document.querySelector('#set-sail');
 const harbor = document.querySelector('#harbor');
 const sea = () => harbor.querySelector('#sea');
 
+const query = new URLSearchParams(location.search);
+const variant = query.get('island') === '1' ? 'island' : 'harbor';
+document.body.dataset.variant = variant;
 let state = initial;
 // `world` exists exactly while `state.loaded` is true. Everything that creates or
 // drops it goes through loadWorld() and discardWorld(), so the two cannot disagree.
@@ -56,6 +59,8 @@ function loadWorld() {
   pending ??= import('./world/index.js')
     .then(({ createWorld }) => createWorld({
       canvas: sea(),
+      variant,
+      quality: query.get('quality'),
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       startedAt,
       onDock: (near) => dispatch({ type: 'dock', near }),
@@ -144,17 +149,18 @@ window.render_game_to_text = () => JSON.stringify({
   radio: state.radio,
   ...world?.snapshot(),
 });
+window.placeBoat = (x, z) => world?.placeBoat(x, z) ?? false;
 window.advanceTime = (ms) => world?.advance(ms);
 
 // ?stats=1 shows how long the world took to appear and how smoothly it runs,
 // for reading the numbers off a real phone.
 const stats = Object.assign(document.createElement('p'), { id: 'stats', hidden: true });
 document.querySelector('#hud').append(stats);
-if (new URLSearchParams(location.search).get('stats') === '1') {
+if (query.get('stats') === '1') {
   setInterval(() => {
     const numbers = world?.snapshot();
     stats.hidden = !numbers || numbers.loadMs === null;
-    if (!stats.hidden) stats.textContent = `load ${numbers.loadMs} ms · ${numbers.fps} fps`;
+    if (!stats.hidden) stats.textContent = `load ${numbers.loadMs} ms · ${numbers.fps} fps${numbers.tier ? ` · ${numbers.tier}` : ''}`;
   }, 500);
 }
 

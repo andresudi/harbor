@@ -7,8 +7,8 @@ export const snap = (page) => page.evaluate(() => JSON.parse(window.render_game_
 /** Runs the simulation forward deterministically, without waiting for real frames. */
 export const advance = (page, ms) => page.evaluate((t) => window.advanceTime(t), ms);
 
-export async function setSail(page) {
-  await page.goto('/');
+export async function setSail(page, query = '') {
+  await page.goto('/' + query);
   await page.getByRole('button', { name: 'Set sail' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 }
@@ -28,4 +28,14 @@ export async function enterWorkshop(page) {
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'workshop');
   // The key that opened the door must not also press the radio.
   expect((await snap(page)).radio).toBe('idle');
+}
+
+export async function sailToIslandDock(page) {
+  await page.keyboard.down('KeyW');
+  await advance(page, 1300);
+  await page.keyboard.up('KeyW');
+  await page.keyboard.down('KeyA');
+  await advance(page, 450);
+  await page.keyboard.up('KeyA');
+  await expect(page.getByRole('button', { name: 'Enter workshop' })).toBeVisible();
 }
