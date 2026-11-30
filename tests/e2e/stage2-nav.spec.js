@@ -25,9 +25,18 @@ test('default route / opens directly into 3D with LinkedIn and GitHub reachable 
 
 test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', async ({ page }) => {
   await setSail(page, '?quality=low');
+  const navBox = await page.locator('.island-nav').boundingBox();
+  const vp = page.viewportSize();
+  // Top-centered header navigation on both desktop and phone.
+  expect(navBox.y).toBeLessThan(120);
+  expect(Math.abs((navBox.x + navBox.width / 2) - vp.width / 2)).toBeLessThan(8);
+
   await page.locator('#nav-projects').click();
   const menu = page.locator('#projects-menu');
   await expect(menu).toBeVisible();
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  const menuBox = await menu.boundingBox();
+  expect(menuBox.y).toBeGreaterThanOrEqual(navBox.y + navBox.height);
   await expect(menu.locator('.projects-group-label')).toHaveText(['Developer Tools', '3D & Apps', 'Blockchain']);
   await expect(menu.locator('.project-item')).toHaveCount(7);
 

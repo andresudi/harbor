@@ -69,7 +69,6 @@ export function createHud(root, handlers) {
   const ghLink = element('a', { href: PROFILE.github, className: 'social-pill' }, 'gh');
   ghLink.setAttribute('aria-label', 'GitHub');
   overlaySocial.append(liLink, ghLink);
-  overlayTop.append(overlayIdentity, overlaySocial);
 
   // Projects popover menu (grouped into Developer Tools, 3D & Apps, Blockchain)
   let menuOpen = false;
@@ -134,6 +133,10 @@ export function createHud(root, handlers) {
   });
   islandNav.append(aboutBtn, projectsToggle, contactBtn);
 
+  const navWrap = element('div', { className: 'island-nav-wrap' });
+  navWrap.append(islandNav, projectsMenu);
+  overlayTop.append(overlayIdentity, navWrap, overlaySocial);
+
   // Close the Projects popover when clicking outside it.
   document.addEventListener('pointerdown', (event) => {
     if (!menuOpen) return;
@@ -172,9 +175,7 @@ export function createHud(root, handlers) {
   back.classList.add('quiet');
   actions.append(dockActions, ringBellBtn, radio, sketchbookBtn, explore, back);
 
-  const barBottom = element('div', { className: 'hud-bar-bottom' });
-  barBottom.append(islandNav, actions);
-  bar.append(barInfo, projectsMenu, barBottom);
+  bar.append(barInfo, actions);
 
   // Workshop: what the scene is, the answer in words, and a name tag on every machine.
   const top = element('div', { className: 'hud-top' });
@@ -275,6 +276,7 @@ export function createHud(root, handlers) {
 
       const showOverlay = mode === 'loading' || mode === 'sailing' || mode === 'failed';
       overlayTop.hidden = !showOverlay;
+      navWrap.hidden = mode !== 'sailing';
       islandNav.hidden = mode !== 'sailing';
       if (mode !== 'sailing') {
         setMenuOpen(false);
