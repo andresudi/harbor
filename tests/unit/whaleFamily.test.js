@@ -6,6 +6,7 @@ import {
   WHALE_DIVE_DURATION, WHALE_POD, WHALE_REARM_RADIUS, WHALE_TRIGGER_RADIUS,
   createWhaleFamily, stepWhaleFamily,
 } from '../../src/game/whaleFamily.js';
+import { buildWhaleFamily } from '../../src/world/island/whaleFamilyMesh.js';
 
 describe('whale family placement & clearance', () => {
   test('all three whales sit in deep open water clear of coast, shoals, and the fisherman loop', () => {
@@ -74,5 +75,36 @@ describe('whale family dive & breathing rules', () => {
     expect(res.members.every((m) => m.yOffset === 0 && m.pitch === 0)).toBe(true);
     expect(res.members[0].spoutScale).toBeGreaterThan(0.5);
     expect(res.diveRipples.every((r) => !r.active)).toBe(true);
+  });
+});
+
+describe('whaleFamilyMesh procedural sculpture', () => {
+  test('builds all 3 whales, spout, and wave-riding rings within triangle budget and disposes cleanly', () => {
+    const wf = buildWhaleFamily({ reducedMotion: false, time: { value: 0 } });
+    const mother = wf.group.getObjectByName('whale-mother');
+    expect(mother).toBeTruthy();
+    expect(wf.group.getObjectByName('whale-calf-back')).toBeTruthy();
+    expect(wf.group.getObjectByName('whale-calf-front')).toBeTruthy();
+    expect(wf.group.getObjectByName('whale-spout')).toBeTruthy();
+    const rings = wf.group.getObjectByName('whale-rings');
+    expect(rings?.children.length).toBeGreaterThanOrEqual(4);
+    expect(rings.children.every((r) => r.renderOrder === 2)).toBe(true);
+
+    let tris = 0;
+    let meshes = 0;
+    wf.group.traverse((obj) => {
+      if (!obj.isMesh) return;
+      meshes += 1;
+      const { index, attributes } = obj.geometry;
+      tris += (index?.count ?? attributes.position.count) / 3;
+    });
+    expect(tris).toBeGreaterThan(400);
+    expect(tris).toBeLessThanOrEqual(3200);
+    expect(meshes).toBeLessThanOrEqual(12);
+
+    const anchor = WHALE_POD[0];
+    wf.update(1.0, { x: anchor.x + 4, z: anchor.z }, 0.5);
+    expect(wf.snapshot()).toMatchObject({ state: 'diving', dives: 1 });
+    wf.dispose();
   });
 });
