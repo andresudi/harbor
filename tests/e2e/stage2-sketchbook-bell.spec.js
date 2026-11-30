@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { advance, setSail, snap } from './helpers.js';
 
-test('workshop sketchbook opens Why I built this after radio answer and returns focus on Escape', async ({ page }, info) => {
+test('workshop opens Behind the Build after the radio answer and returns focus on Escape', async ({ page }, info) => {
   await setSail(page, '?quality=low');
   expect(await page.evaluate(() => window.placeBoat(-1, -22))).toBe(true);
   await page.locator('#enter-workshop').click();
@@ -19,19 +19,41 @@ test('workshop sketchbook opens Why I built this after radio answer and returns 
   await page.locator('#open-sketchbook').click();
   const dialog = page.locator('#sketchbook-panel');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Why I built this');
+  await expect(dialog.getByRole('heading', { name: 'Behind the Build' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Trade-off' })).toBeVisible();
   await expect(dialog.locator('svg')).toBeVisible();
-  expect((await snap(page)).radio).toBe('answered');
-
+  const sourceLink = dialog.getByRole('link', { name: 'View source' });
+  await expect(sourceLink).toHaveAttribute('href', 'https://github.com/andresudi/repo-qa-mcp');
+  const closeBook = dialog.getByRole('button', { name: 'Back to workshop' });
+  await expect(closeBook).toBeInViewport();
+  const title = dialog.getByRole('heading', { name: 'Behind the Build' });
+  await expect(title).toBeInViewport();
   if (info.project.name !== 'iphone') {
     await page.screenshot({ path: `artifacts/exhibit-sketchbook-${info.project.name}.png`, animations: 'disabled' });
   }
+
+  await sourceLink.scrollIntoViewIfNeeded();
+  await expect(closeBook).toBeInViewport();
+  await expect(sourceLink).toBeInViewport();
 
   // Closing via Escape returns focus to Open sketchbook and keeps the radio answer intact.
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page.locator('#open-sketchbook')).toBeFocused();
   expect((await snap(page)).radio).toBe('answered');
+
+  if (info.project.name === 'phone') {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.locator('#open-sketchbook').click();
+    await expect(title).toBeInViewport();
+    await page.screenshot({ path: 'artifacts/exhibit-sketchbook-phone-320.png', animations: 'disabled' });
+    await sourceLink.scrollIntoViewIfNeeded();
+    await expect(closeBook).toBeInViewport();
+    await expect(sourceLink).toBeInViewport();
+    await closeBook.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#open-sketchbook')).toBeFocused();
+  }
 });
 
 test('boat bell rings far away without dragging, greets the western fisherman nearby, and limits spam', async ({ page }) => {

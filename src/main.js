@@ -162,8 +162,9 @@ function playRadio() {
 }
 
 function openSketchbook() {
-  if (state.mode !== 'workshop' || state.radio !== 'answered') return;
-  if (!sketchbookDialog.open) sketchbookDialog.showModal();
+  if (state.mode !== 'workshop' || state.radio !== 'answered' || sketchbookDialog.open) return;
+  sketchbookDialog.showModal();
+  sketchbookDialog.querySelector('.sketchbook-reading').scrollTop = 0;
 }
 
 function triggerBell() {

@@ -292,21 +292,133 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
 .hud-label strong { display: block; font: 600 12px/1.4 var(--mono); }
 .hud-label span { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
 
-#project-panel, #sketchbook-panel {
+#project-panel {
   width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto;
   padding: clamp(20px, 4vw, 32px); border: 1px solid var(--ink); border-radius: 10px;
   background: var(--paper); color: var(--ink);
 }
-#project-panel::backdrop, #sketchbook-panel::backdrop { background: #1c302a99; }
-#project-panel h2, #sketchbook-panel h2 { margin: 10px 0 14px; font: normal clamp(30px, 5vw, 42px)/1.1 var(--serif); letter-spacing: -0.04em; }
-#project-panel p, #sketchbook-panel p { margin: 0 0 12px; }
-#project-panel .note, #sketchbook-panel .note { color: var(--muted); font-size: 14px; }
-#project-panel a, #sketchbook-panel a { font-weight: 600; }
-#sketchbook-panel code { font: 600 13px/1.4 var(--mono); background: #1c302a12; padding: 1px 5px; border-radius: 4px; }
-.sketch-diagram {
-  margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fffdf6;
+#project-panel::backdrop { background: #1c302a99; }
+#project-panel h2 { margin: 10px 0 14px; font: normal clamp(30px, 5vw, 42px)/1.1 var(--serif); letter-spacing: -0.04em; }
+#project-panel p { margin: 0 0 12px; }
+#project-panel .note { color: var(--muted); font-size: 14px; }
+#project-panel a { font-weight: 600; }
+
+#sketchbook-panel {
+  width: min(1112px, calc(100vw - 36px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 3px 0 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
 }
+#sketchbook-panel[open] { display: flex; flex-direction: column; }
+#sketchbook-panel::backdrop { background: #3526291f; }
+#harbor:has(#sketchbook-panel[open]) { overflow: hidden; }
+#harbor:has(#sketchbook-panel[open]) #hud { opacity: 0; }
+#harbor:has(#sketchbook-panel[open]) #sea {
+  transform: scale(1.54);
+  transform-origin: 50% 64%;
+}
+.sketchbook-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+  padding: 5px 8px 12px;
+}
+#sketchbook-close { border-radius: 8px; }
+.sketchbook-reading {
+  min-height: 0;
+  padding: 0 3px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sketchbook-spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: min(550px, 72dvh);
+  border: 7px solid #936b75;
+  border-radius: 22px;
+  box-shadow: 0 4px 0 #754e5a, 0 8px 0 #523943, 0 10px 20px #26192050;
+}
+.sketchbook-page {
+  min-width: 0;
+  padding: clamp(26px, 4.5vw, 63px);
+  border: 1px solid #dacbb5;
+}
+.sketchbook-page:first-child {
+  background: linear-gradient(90deg, #f4ebd8, #fdf7e8 11%, #faf4e6 88%, #eaddc8);
+  border-radius: 14px 4px 4px 14px;
+}
+.sketchbook-page:last-child {
+  padding-top: clamp(44px, 6vw, 83px);
+  background: linear-gradient(90deg, #e9ddc9, #fbf4e6 12%, #fdf8eb 92%, #f2e7d2);
+  border-radius: 4px 14px 14px 4px;
+}
+.sketchbook-project {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 5px 11px;
+  border: 1px solid #a7ab96;
+  border-radius: 5px;
+  font: 700 13px/1.3 var(--mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+#sketchbook-title {
+  margin: 0 0 30px;
+  font: 800 clamp(32px, 4.25vw, 58px)/1.04 "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.045em;
+}
+#sketchbook-title::after {
+  content: "";
+  display: block;
+  width: 90px;
+  height: 5px;
+  margin-top: 18px;
+  background: #936174;
+}
+.sketchbook-page h3 { margin: 0 0 8px; font-size: clamp(20px, 2.1vw, 28px); line-height: 1.2; }
+.sketchbook-page p:not(.sketchbook-project) { margin: 0 0 18px; }
+.sketchbook-page h3:not(:first-child) { margin-top: 24px; }
+.sketchbook-page .note { color: var(--muted); font-size: 14px; }
+#sketchbook-panel code {
+  font: 600 0.86em/1.4 var(--mono);
+  background: #1c302a12;
+  padding: 1px 4px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.sketch-diagram { margin: 24px 0 0; }
 .sketch-diagram svg { display: block; width: 100%; height: auto; }
+.sketchbook-source {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 3px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+@media (max-width: 700px) {
+  #sketchbook-panel {
+    width: calc(100vw - 22px);
+    max-height: calc(100dvh - 18px);
+  }
+  .sketchbook-spread {
+    grid-template-columns: minmax(0, 1fr);
+    border-width: 5px;
+    border-radius: 14px;
+  }
+  .sketchbook-page:first-child, .sketchbook-page:last-child {
+    padding: 22px 18px;
+    background: #faf4e6;
+  }
+  .sketchbook-page:first-child { border-radius: 9px 9px 0 0; border-bottom: 0; }
+  .sketchbook-page:last-child { padding-top: 13px; border-radius: 0 0 9px 9px; border-top: 0; }
+  #sketchbook-title { margin-bottom: 22px; }
+  .sketchbook-page h3:not(:first-child) { margin-top: 20px; }
+}
+
 .panel-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
 .panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 #stats {
