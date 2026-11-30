@@ -1,28 +1,40 @@
 <!-- Classification: PUBLIC -->
 # Harbor
 
-A portfolio you can sail. The page opens as a plain profile; **Set sail** loads a small 3D harbor where each featured project is a place to visit.
+A portfolio you can sail. The site opens straight into a procedural 3D terraced island built with Three.js, where every featured project is an interactive place to visit — paired with a thin overlay menu, autopilot sailing, and a full HTML text version.
 
 **Live:** https://andresudi.github.io/harbor/
 
-![The harbor from the starting position: a boat, a lit workshop on an islet, a house and a bridge across the water](.github/preview.png)
+![Harbor: a dense terraced coastal island of painted plank houses, red-and-white lighthouse, candi bentar summit gate, rock arch, and a sailboat in the bay](.github/preview.png)
 
 ## What is in it
 
-- A profile page in static HTML. Profile, projects, contact and social links work without JavaScript, while the harbor is loading, and if it fails to load.
-- A harbor to sail freely, with a camera that follows the boat and never turns.
-- One playable project so far: the workshop for [Repo Q&A MCP](https://github.com/andresudi/repo-qa-mcp). A radio asks which service receives an event, a pulse travels a cable between miniature servers, and a panel explains the project. The services in that scene are made up.
+- **Direct 3D island entry with thin overlay:** Opens into the 3D harbor with always-reachable LinkedIn and GitHub links, an **About / Projects / Contact** menu (autopilot sails the boat around the island to each destination), and a **Text version** fallback that works without JavaScript or WebGL.
+- **Living coast:** Graded shallow-to-deep water with soft shadows and adaptive quality tiers (`high` with GTAO + tilt-shift + FXAA; `low` with vertex-baked contact shade), circling gulls, moored rowboats, a western outrigger fisherman who waves when you ring the boat bell, and an eastern silver fish school that splits as you approach the rock arch.
+- **7 interactive projects across 5 island destinations:**
+
+| Category | Project | Destination & interaction | Source / Demo |
+| --- | --- | --- | --- |
+| Developer Tools | **Repo Q&A MCP** | Workshop — ask the radio which service consumes an event, watch the pulse trace across miniature servers, and open the **Why I built this** sketchbook | [GitHub](https://github.com/andresudi/repo-qa-mcp) |
+| Developer Tools | **MySQL MCP Go** | Workshop dock — run a read-only query in the **Cargo ledger** to highlight waiting crate `C-07` vs loaded crate `C-12` | [GitHub](https://github.com/andresudi/mysql-mcp-go) |
+| 3D & Apps | **Palembang 3D** | Ampera pier — pull the lever / tap **Raise the span** to lift the miniature Ampera Bridge and let a pinisi sail through | [Live demo](https://andresudi.github.io/palembang-3d/) · [GitHub](https://github.com/andresudi/palembang-3d) |
+| 3D & Apps | **Wilwatikta** | Summit gate — light the oil lamps and step through the red-brick *candi bentar* into a miniature Majapahit courtyard | [GitHub](https://github.com/andresudi/wilwatikta) |
+| 3D & Apps | **Yoga Fieldbook** | Andre’s terrace — rotate a wooden *Warrior II* figure on its turntable and open the pose library | [Live demo](https://yoga-fieldbook.netlify.app/poses) · [GitHub](https://github.com/andresudi/your-practice) |
+| Blockchain | **Voting Smart Contract** | Lighthouse cape — cast a vote in a simulated contract ballot box; the first vote locks the address and blocks a second vote | [GitHub](https://github.com/andresudi/Voting-Smart-Contract) |
+| Blockchain | **DIndieMusicStreaming** | Lighthouse cape — pay 10 tokens into a simulated jukebox chute that splits 90% to the Artist jar and 10% to the Platform jar | [GitHub](https://github.com/andresudi/DIndieMusicStreaming) |
+
+All interactive demos run locally in the browser with example data (made-up services in the radio trace, read-only cargo records, and simulated smart contracts with no wallet connection).
 
 ## Controls
 
 | | |
 | --- | --- |
-| Phone | Touch the water, slide and hold to steer. Lift to stop. |
-| Desktop | Drag and hold, or use WASD or the arrow keys. |
-| At the pier | **Enter workshop**, or press Enter. |
-| In the workshop | Tap the scene or press Enter to ask the radio. |
+| Phone | Touch the water, slide and hold to steer; lift to stop. Tap **Ring bell** to greet the western fisherman. |
+| Desktop | Drag and hold, or use WASD / arrow keys. Press `B` or click **Ring bell**. |
+| At any dock | Select a dock action button, or press `Enter` for the primary action. |
+| Quick jump | Use **About**, **Projects**, or **Contact** in the bottom bar to sail automatically (any touch or key cancels autopilot). |
 
-The whole journey can be completed with a keyboard alone, and it respects `prefers-reduced-motion`.
+The entire journey works with a keyboard alone, respects `prefers-reduced-motion` (instant jumps, calm water/clouds, static bell/wave states, and immediate demo outcomes), and exposes every link in the **Text version** without JavaScript.
 
 ## Run it
 
@@ -33,32 +45,32 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-To try it on a phone on the same Wi-Fi, serve the production build and open the `Network:` address it prints:
+To try the production bundle on a phone on the same Wi-Fi, open the `Network:` address printed by Vite:
 
 ```bash
 npm run build
 npx vite preview --host
 ```
 
-Add `?stats=1` to the address to see the load time and frame rate.
+Query flags for inspection:
+- `?stats=1` shows load time, frame rate, and active quality tier.
+- `?quality=low` or `?quality=high` forces the rendering tier.
 
 ## Tests
 
 ```bash
-npm test           # unit tests for the game rules
-npm run test:e2e   # builds, then runs the browser tests in headless Chromium
+npm test           # Vitest unit tests for pure game, autopilot, coastal life, bell & exhibit rules
+npm run test:e2e   # Builds and runs Playwright E2E across desktop Chromium, phone Chromium, and iPhone WebKit
 ```
 
 ## How it is put together
 
 ```text
 src/
-├── game/     # the rules, with no Three.js: harbor layout, steering, boat movement, journey state, the radio script
-├── world/    # draws what game/ decides: renderer and loop, scenery, workshop desk, camera
-├── ui/       # HTML over the canvas: buttons, captions, name tags, the project dialog
-└── main.js   # owns the journey state and the 3D world's lifetime
+├── game/          # Pure rules with no Three.js: island layout, autopilot, boat, input, journey, catalog, coastalLife, bell, contracts, exhibits/
+├── world/         # Draws what game/ decides: renderer & exhibit registry, camera rig, boatMesh, workshopScene, island/, exhibits/
+├── ui/            # HTML over the canvas: thin overlay, 7-project menu, dock controls, machine labels, modal dialogs
+└── main.js        # Owns the journey state, autopilot coordination, and the 3D world's lifetime
 ```
 
-Three.js is downloaded only when **Set sail** is pressed, so the profile page stays light and a 3D failure cannot take the links down. Everything the visitor reads or presses is HTML laid over the canvas. All geometry is built in code from Three.js primitives; there are no model or texture files.
-
-`prototype/index.html` is the earlier 2D prototype, kept as the reference for how steering should feel.
+All 3D geometry is built procedurally in code from Three.js primitives (with small runtime canvas textures where needed) — there are no external model, texture, font, or audio files. `prototype/index.html` is the earlier 2D prototype kept as a steering feel reference.

@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test';
 import { snap, advance, setSail, sailToDock, enterWorkshop } from './helpers.js';
 
 test('Enter workshop appears only at the pier', async ({ page }) => {
-  await setSail(page);
-  await expect(page.locator('#enter-workshop')).toBeHidden();
+  await setSail(page, '?quality=low');
+  await expect(page.locator('#enter-workshop')).toHaveCount(0);
   await sailToDock(page);
-  await expect(page.locator('#caption')).toHaveText('Workshop pier. Enter to see Repo Q&A MCP at work.');
-  await page.keyboard.down('KeyA');
-  await advance(page, 1500);
-  await page.keyboard.up('KeyA');
+  await expect(page.locator('#caption')).toHaveText('Workshop pier. Enter the workshop or check the cargo ledger.');
+  await page.keyboard.down('KeyS');
+  await advance(page, 1200);
+  await page.keyboard.up('KeyS');
   await expect(page.locator('#enter-workshop')).toBeHidden();
 });
 
@@ -52,22 +52,8 @@ test('a held Enter does not walk back into the workshop', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 });
 
-test('leaving the workshop through the header puts the visitor back on the boat', async ({ page }) => {
-  await enterWorkshop(page);
-  await page.locator('nav a[href="#projects"]').click();
-  await page.getByRole('button', { name: 'Set sail' }).click();
-  const s = await snap(page);
-  expect(s).toMatchObject({ mode: 'sailing', view: 'harbor', nearDock: true });
-  await expect(page.getByRole('button', { name: 'Enter workshop' })).toBeVisible();
-  await expect(page.locator('#radio')).toBeHidden();
-  await page.keyboard.down('KeyA');
-  await advance(page, 300);
-  await page.keyboard.up('KeyA');
-  expect((await snap(page)).boat.x).toBeLessThan(s.boat.x - 2);
-});
-
 test('the pier caption is a live region that exists before it speaks', async ({ page }) => {
-  await setSail(page);
+  await setSail(page, '?quality=low');
   // A region revealed in the same tick as its text is not announced; it has to be rendered first.
   await expect(page.locator('#caption')).toHaveText('');
   expect(await page.locator('#caption').evaluate((node) => getComputedStyle(node).display)).not.toBe('none');

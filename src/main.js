@@ -3,22 +3,20 @@ import { initial, transition } from './game/journey.js';
 import { createHud } from './ui/hud.js';
 import { createProjectPanel } from './ui/projectPanel.js';
 
-const setSailButton = document.querySelector('#set-sail');
 const returnHarborButton = document.querySelector('#return-harbor');
 const sketchbookDialog = document.querySelector('#sketchbook-panel');
 const harbor = document.querySelector('#harbor');
 const sea = () => harbor.querySelector('#sea');
 
 const query = new URLSearchParams(location.search);
-const variant = query.get('island') === '1' ? 'island' : 'harbor';
-const isIsland = variant === 'island';
+const variant = 'island';
 document.body.dataset.variant = variant;
 
 let state = initial;
 // `world` exists exactly while `state.loaded` is true. Everything that creates or
 // drops it goes through loadWorld() and discardWorld(), so the two cannot disagree.
 let world = null;
-let pending = null; // the load in flight, shared by every Set sail that arrives meanwhile
+let pending = null; // the load in flight, shared by every retry that arrives meanwhile
 
 const hud = createHud(document.querySelector('#hud'), {
   onRetry: setSail,
@@ -33,7 +31,7 @@ const hud = createHud(document.querySelector('#hud'), {
   onExplore: () => {
     if (dispatch({ type: 'exploreProject' })) panel.open('repo-qa-mcp');
   },
-}, { variant });
+});
 
 const panel = createProjectPanel(document.querySelector('#project-panel'), {
   onClose: () => dispatch({ type: 'closePanel' }),
@@ -72,7 +70,6 @@ function loadWorld() {
     .then(({ createWorld }) => createWorld({
       canvas: sea(),
       exhibitContainer: hud.exhibitRoot,
-      variant,
       quality: query.get('quality'),
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       startedAt,
@@ -106,7 +103,7 @@ async function setSail() {
     dispatch({ type: 'loaded' });
   }
 
-  // The visitor may have switched to the profile or text view while loading. Keep it waiting.
+  // The visitor may have switched to the text view while loading. Keep it waiting.
   if (state.mode !== 'sailing') return;
   world.resume();
   focusSea();
@@ -140,12 +137,11 @@ function runDockAction(action) {
     }
     return;
   }
-  // Exhibits whose 3D close-up scenes are scheduled for Phase C open their full project panel directly.
   openInfoPanel(action.projectId ?? action.target);
 }
 
 function navigateTo({ place, action }) {
-  if (!isIsland || !world) return;
+  if (!world) return;
   if (state.mode === 'workshop' || state.mode === 'exhibit' || state.mode === 'panel') {
     backToBoat();
   }
@@ -169,7 +165,7 @@ function openSketchbook() {
 }
 
 function triggerBell() {
-  if (!isIsland || state.mode !== 'sailing') return;
+  if (state.mode !== 'sailing') return;
   const result = world?.ringBell();
   if (result?.rung) hud.announceBell(result.greeted);
 }
@@ -203,54 +199,39 @@ function closeTextVersion() {
   if (state.mode === 'sailing') {
     world?.resume();
     focusSea();
+  } else if (state.mode === 'loading') {
+    // Re-trigger load if the world was lost while reading the text version.
+    if (!pending && !world) {
+      state = { ...state, mode: 'failed', loaded: false };
+      setSail();
+    }
   } else if (state.mode === 'failed') {
     setSail();
   }
 }
 
-setSailButton.addEventListener('click', setSail);
 returnHarborButton.addEventListener('click', closeTextVersion);
 
-// Enter on the water ties up at the pier; KeyB rings the boat bell on the island.
+// Enter on the water opens the primary dock action; KeyB rings the boat bell.
 harbor.addEventListener('keydown', (event) => {
   if (event.repeat || event.target !== sea()) return;
-  if (isIsland && event.code === 'KeyB' && state.mode === 'sailing') {
+  if (event.code === 'KeyB' && state.mode === 'sailing') {
     event.preventDefault();
     triggerBell();
     return;
   }
-  // A held key repeats; without this check, holding Enter on Back to boat walks straight back in.
   if (event.code !== 'Enter') return;
-  if (isIsland) {
-    if (!state.nearPlace || state.autopilot) return;
-    const primary = PLACE_DOCKS[state.nearPlace]?.actions[0];
-    if (!primary) return;
-    event.preventDefault();
-    runDockAction(primary);
-    return;
-  }
-  // The radio takes focus next. Left alone, this same key press would click it as well.
+  if (!state.nearPlace || state.autopilot) return;
+  const primary = PLACE_DOCKS[state.nearPlace]?.actions[0];
+  if (!primary) return;
   event.preventDefault();
-  enterWorkshop();
+  runDockAction(primary);
 });
 
 // One touch anywhere on the desk asks the radio's question.
 harbor.addEventListener('click', (event) => {
   if (event.target === sea() && state.mode === 'workshop') playRadio();
 });
-
-// Header links always lead back to the page. No preventDefault: the browser's
-// own jump to the section runs after this handler has put the page back.
-for (const link of document.querySelectorAll('.site-header a')) {
-  link.addEventListener('click', () => {
-    if (state.mode === 'profile' || state.mode === 'text') return;
-    // Leaving from the desk steps back onto the boat first, so the world's view
-    // and the journey agree when the visitor sets sail again.
-    if (state.mode === 'workshop' || state.mode === 'exhibit' || state.mode === 'panel') backToBoat();
-    world?.pause();
-    dispatch({ type: isIsland ? 'showText' : 'showProfile' });
-  });
-}
 
 // Hooks for automated checks: a readable state dump and a deterministic clock.
 window.render_game_to_text = () => JSON.stringify({
@@ -280,10 +261,5 @@ if (query.get('stats') === '1') {
 
 document.body.dataset.mode = state.mode;
 hud.render(state);
-if (isIsland) {
-  // Stage 2 opens directly into the 3D harbor (no front profile page).
-  setSail();
-} else {
-  setSailButton.hidden = false;
-  document.querySelector('#sail-hint').hidden = false;
-}
+// Open directly into the 3D harbor (the HTML text page remains intact for no-JS and Text version).
+setSail();

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { advance, setSail, snap } from './helpers.js';
 
 test('western fisherman moves while player is still, and eastern fish split once per visit', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
   const start = await snap(page);
   await advance(page, 6000);
   const later = await snap(page);
@@ -29,7 +29,7 @@ test('western fisherman moves while player is still, and eastern fish split once
 });
 
 test('MySQL cargo ledger and Yoga Warrior II pose study work cleanly from their docks', async ({ page }, info) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
 
   // MySQL MCP Go at workshop dock
   expect(await page.evaluate(() => window.placeBoat(-1, -22))).toBe(true);
@@ -68,7 +68,7 @@ test('MySQL cargo ledger and Yoga Warrior II pose study work cleanly from their 
 });
 
 test('Palembang 3D Ampera lift and Wilwatikta candi bentar exhibits run full cycles', async ({ page }, info) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
 
   // Palembang 3D at Ampera pier
   expect(await page.evaluate(() => window.placeBoat(6, -16))).toBe(true);
@@ -100,7 +100,7 @@ test('Palembang 3D Ampera lift and Wilwatikta candi bentar exhibits run full cyc
 });
 
 test('Blockchain lighthouse exhibits enforce 1-vote guard and 90/10 token split', async ({ page }, info) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
   expect(await page.evaluate(() => window.placeBoat(-44, -15))).toBe(true);
 
   // Voting Smart Contract

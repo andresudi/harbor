@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { advance, setSail, snap } from './helpers.js';
 
 test('workshop sketchbook opens Why I built this after radio answer and returns focus on Escape', async ({ page }, info) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
   expect(await page.evaluate(() => window.placeBoat(-1, -22))).toBe(true);
   await page.locator('#enter-workshop').click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'workshop');
@@ -35,7 +35,7 @@ test('workshop sketchbook opens Why I built this after radio answer and returns 
 });
 
 test('boat bell rings far away without dragging, greets the western fisherman nearby, and limits spam', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
 
   // Ring far away at spawn: rings bell only, boat stays put (no accidental drag steering).
   const startBoat = (await snap(page)).boat;
@@ -73,7 +73,7 @@ test('boat bell rings far away without dragging, greets the western fisherman ne
 
 test('boat bell works cleanly under reduced motion near the stationary fisherman', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
   expect(await page.evaluate(() => window.placeBoat(-44, -15))).toBe(true);
   await page.locator('#ring-bell').click();
   const s = await snap(page);

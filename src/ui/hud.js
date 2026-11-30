@@ -26,13 +26,12 @@ function element(tag, attributes, text = '') {
   return node;
 }
 
-export function createHud(root, handlers, { variant = 'harbor' } = {}) {
-  const isIsland = variant === 'island';
+export function createHud(root, handlers) {
   const coarse = matchMedia('(pointer: coarse)').matches;
 
   // --- Loading / fallback screen -----------------------------------------
   const notice = element('div', { className: 'hud-notice' });
-  const noticeBrand = element('div', { className: 'notice-brand', hidden: !isIsland });
+  const noticeBrand = element('div', { className: 'notice-brand' });
   noticeBrand.append(
     element('p', { className: 'notice-name' }, PROFILE.name),
     element('p', { className: 'notice-role' }, PROFILE.role),
@@ -44,7 +43,7 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
   const retry = element('button', { id: 'retry', type: 'button', className: 'hud-button' }, 'Try again');
   retry.addEventListener('click', () => handlers.onRetry());
   const noticeTextBtn = element('button', {
-    id: 'notice-text', type: 'button', className: 'hud-button quiet', hidden: !isIsland,
+    id: 'notice-text', type: 'button', className: 'hud-button quiet',
   }, 'Text version');
   noticeTextBtn.addEventListener('click', () => handlers.onShowText?.());
   // With the page hidden behind the harbor, these are the only way to LinkedIn and GitHub in one tap.
@@ -57,8 +56,8 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
   noticeActions.append(retry, noticeTextBtn);
   notice.append(noticeBrand, status, progress, noticeActions, links);
 
-  // --- Stage 2 thin corner overlay (island variant only) -----------------
-  const overlayTop = element('header', { className: 'island-top', hidden: !isIsland });
+  // --- Thin corner overlay -----------------------------------------------
+  const overlayTop = element('header', { className: 'island-top' });
   const overlayIdentity = element('div', { className: 'island-identity' });
   overlayIdentity.append(
     element('strong', {}, PROFILE.name),
@@ -117,7 +116,7 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
     }
   });
 
-  const islandNav = element('nav', { className: 'island-nav', hidden: !isIsland });
+  const islandNav = element('nav', { className: 'island-nav' });
   islandNav.setAttribute('aria-label', 'Harbor navigation');
   const aboutBtn = element('button', { id: 'nav-about', type: 'button', className: 'nav-pill' }, 'About');
   aboutBtn.addEventListener('click', () => {
@@ -170,21 +169,17 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
   // Stop pointerdown from bubbling so one-thumb bell taps never start water drag steering.
   ringBellBtn.addEventListener('pointerdown', (event) => event.stopPropagation());
   ringBellBtn.addEventListener('click', () => handlers.onRingBell?.());
-  const enter = button('enter-workshop', 'Enter workshop', handlers.onEnterWorkshop);
   const radio = button('radio', EXAMPLE_TRACE.question, handlers.onPlayRadio);
   const sketchbookBtn = button('open-sketchbook', 'Open sketchbook', () => handlers.onOpenSketchbook?.());
   sketchbookBtn.classList.add('quiet');
   const explore = button('explore', 'Explore the project', handlers.onExplore);
   const back = button('back-to-boat', 'Back to boat', handlers.onBackToBoat);
   back.classList.add('quiet');
-  if (isIsland) actions.append(dockActions, ringBellBtn, radio, sketchbookBtn, explore, back);
-  else actions.append(enter, radio, explore, back);
+  actions.append(dockActions, ringBellBtn, radio, sketchbookBtn, explore, back);
 
   const barBottom = element('div', { className: 'hud-bar-bottom' });
-  if (isIsland) barBottom.append(islandNav, actions);
-  else barBottom.append(actions);
-  if (isIsland) bar.append(barInfo, projectsMenu, barBottom);
-  else bar.append(barInfo, barBottom);
+  barBottom.append(islandNav, actions);
+  bar.append(barInfo, projectsMenu, barBottom);
 
   // Workshop: what the scene is, the answer in words, and a name tag on every machine.
   const top = element('div', { className: 'hud-top' });
@@ -204,10 +199,14 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
   // Dedicated mount point for Phase C interactive exhibits.
   const exhibitRoot = element('div', { id: 'exhibit-hud', hidden: true });
 
-  const children = [notice];
-  if (isIsland) children.push(overlayTop);
-  children.push(top, exhibitRoot, ...labels.map((label) => label.node), bar);
-  root.replaceChildren(...children);
+  root.replaceChildren(
+    notice,
+    overlayTop,
+    top,
+    exhibitRoot,
+    ...labels.map((label) => label.node),
+    bar,
+  );
 
   const EDGE = 8; // px kept clear between a label and the canvas edge
   let project = null;
@@ -275,13 +274,13 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
       const { mode } = state;
       status.textContent = COPY[mode] ?? '';
       notice.hidden = mode !== 'loading' && mode !== 'failed';
-      progress.hidden = mode === 'loading' ? false : true;
+      progress.hidden = mode !== 'loading';
       retry.hidden = mode !== 'failed';
-      if (isIsland) noticeTextBtn.hidden = mode !== 'loading' && mode !== 'failed';
+      noticeTextBtn.hidden = mode !== 'loading' && mode !== 'failed';
 
-      const showOverlay = isIsland && (mode === 'loading' || mode === 'sailing' || mode === 'failed');
+      const showOverlay = mode === 'loading' || mode === 'sailing' || mode === 'failed';
       overlayTop.hidden = !showOverlay;
-      islandNav.hidden = !(isIsland && mode === 'sailing');
+      islandNav.hidden = mode !== 'sailing';
       if (mode !== 'sailing') {
         setMenuOpen(false);
         bellNote.textContent = '';
@@ -289,10 +288,9 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
 
       const atDesk = mode === 'workshop' || (mode === 'panel' && state.panelReturnMode === 'workshop');
       const inExhibit = mode === 'exhibit' || (mode === 'panel' && state.panelReturnMode === 'exhibit');
-      const atPlace = isIsland && mode === 'sailing' && Boolean(state.nearPlace) && !state.autopilot;
-      const atLegacyPier = !isIsland && mode === 'sailing' && state.nearDock;
+      const atPlace = mode === 'sailing' && Boolean(state.nearPlace) && !state.autopilot;
 
-      help.hidden = mode !== 'sailing' || atPlace || atLegacyPier || Boolean(state.autopilot);
+      help.hidden = mode !== 'sailing' || atPlace || Boolean(state.autopilot);
 
       // Live regions stay rendered while empty (CSS collapses them): a screen reader
       // does not announce text that arrives together with the element that holds it.
@@ -300,22 +298,19 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
         caption.textContent = autopilotCaption(state.autopilot);
       } else if (atPlace) {
         caption.textContent = PLACE_DOCKS[state.nearPlace]?.caption ?? '';
-      } else if (atLegacyPier) {
-        caption.textContent = COPY.atPier;
       } else {
         caption.textContent = '';
       }
 
-      enter.hidden = !atLegacyPier;
       dockActions.hidden = !atPlace;
-      ringBellBtn.hidden = !(isIsland && mode === 'sailing');
+      ringBellBtn.hidden = mode !== 'sailing';
       if (atPlace) renderDockActions(state.nearPlace);
 
       // The desk's controls stay in place under the project panel, so focus can return to them.
       const answered = atDesk && state.radio === 'answered';
       radio.hidden = !atDesk;
       radio.textContent = answered ? 'Ask again' : EXAMPLE_TRACE.question;
-      sketchbookBtn.hidden = !(isIsland && answered);
+      sketchbookBtn.hidden = !answered;
       explore.hidden = !answered;
       back.hidden = !atDesk && !inExhibit;
       top.hidden = !atDesk;

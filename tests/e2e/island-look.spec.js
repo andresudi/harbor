@@ -4,18 +4,18 @@ import { advance, setSail } from './helpers.js';
 
 for (const tier of ['high', 'low']) {
   test(`island start view, ${tier}`, async ({ page }, info) => {
-    await setSail(page, `?island=1&quality=${tier}`);
+    await setSail(page, `?quality=${tier}`);
     await advance(page, 200);
     await page.screenshot({ path: `artifacts/island-${info.project.name}-${tier}-start.png` });
   });
   test(`island from the back of the bay, ${tier}`, async ({ page }, info) => {
-    await setSail(page, `?island=1&quality=${tier}`);
+    await setSail(page, `?quality=${tier}`);
     await page.evaluate(() => window.placeBoat(3, -30));
     await advance(page, 600);
     await page.screenshot({ path: `artifacts/island-${info.project.name}-${tier}-bay.png` });
   });
   test(`island from the east, ${tier}`, async ({ page }, info) => {
-    await setSail(page, `?island=1&quality=${tier}`);
+    await setSail(page, `?quality=${tier}`);
     await page.evaluate(() => window.placeBoat(44, -20));
     await advance(page, 600);
     await page.screenshot({ path: `artifacts/island-${info.project.name}-${tier}-east.png` });
