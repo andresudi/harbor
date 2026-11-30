@@ -81,7 +81,7 @@ test('reduced motion jumps straight to a destination without sailing animation',
   await expect(page.locator('#panel-title')).toHaveText('Palembang 3D');
 });
 
-test('shared docks show distinct actions and Text version exposes all 7 projects', async ({ page }) => {
+test('shared docks show distinct actions and About opens the Software Engineer summary', async ({ page }) => {
   await setSail(page, '?quality=low');
 
   // Lighthouse dock: Contact + 2 blockchain demos.
@@ -94,16 +94,14 @@ test('shared docks show distinct actions and Text version exposes all 7 projects
   expect(await page.evaluate(() => window.placeBoat(3, -29))).toBe(true);
   await expect(page.locator('#open-about')).toBeVisible();
   await expect(page.locator('#pose-study')).toBeVisible();
+  await page.locator('#open-about').click();
+  await expect(page.locator('#project-panel')).toContainText('Software Engineer');
+  await expect(page.locator('#project-panel')).toContainText('7+ years');
+  await page.locator('#panel-close').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 
   // Workshop dock: Enter workshop + Cargo ledger.
   expect(await page.evaluate(() => window.placeBoat(-1, -22))).toBe(true);
   await expect(page.locator('#enter-workshop')).toBeVisible();
   await expect(page.locator('#cargo-ledger')).toBeVisible();
-
-  // Text version shows all 7 projects and returns cleanly to sailing.
-  await page.locator('#nav-text').click();
-  await expect(page.locator('body')).toHaveAttribute('data-mode', 'text');
-  await expect(page.locator('#projects a[href^="https://github.com/andresudi/"]')).toHaveCount(7);
-  await page.locator('#return-harbor').click();
-  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 });

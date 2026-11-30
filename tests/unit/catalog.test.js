@@ -28,7 +28,11 @@ test('every island place has at least one dock action and caption', () => {
 });
 
 test('getPanelContent resolves about, contact, and every project with verified links', () => {
-  expect(getPanelContent('about')).toMatchObject({ kicker: 'About', title: 'About Andre' });
+  expect(PROFILE.role).toBe('Software engineer · Jakarta');
+  const about = getPanelContent('about');
+  expect(about).toMatchObject({ kicker: 'About', title: 'About Andre' });
+  expect(about.paragraphs.join(' ')).toContain('Software Engineer');
+  expect(about.paragraphs.join(' ')).toContain('7+ years');
   expect(getPanelContent('contact').links.map((l) => l.href)).toEqual([PROFILE.linkedin, PROFILE.github]);
   expect(getPanelContent('palembang-3d').links.map((l) => l.href)).toEqual([
     'https://andresudi.github.io/palembang-3d/',

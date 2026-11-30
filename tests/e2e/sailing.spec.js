@@ -67,21 +67,6 @@ test('rotating the screen keeps the canvas crisp and the journey running', async
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 });
 
-test('Text version leaves the harbor, and Return to harbor returns to the same spot', async ({ page }) => {
-  await setSail(page, '?quality=low');
-  await page.keyboard.down('KeyD');
-  await advance(page, 500);
-  await page.keyboard.up('KeyD');
-  const a = (await snap(page)).boat;
-  await page.locator('#nav-text').click();
-  await expect(page.locator('body')).toHaveAttribute('data-mode', 'text');
-  await expect(page.locator('#projects')).toBeVisible();
-  await page.locator('#return-harbor').click();
-  const b = await snap(page);
-  expect(b.boat.x).toBeCloseTo(a.x, 5);
-  expect(b.worlds).toBe(1);
-});
-
 /** LinkedIn and GitHub must be one tap away even when 3D is loading or failed. */
 async function expectSocialLinks(page) {
   await expect(page.locator('.hud-notice a[href="https://www.linkedin.com/in/andresudi/"]')).toBeVisible();
@@ -98,7 +83,7 @@ async function expectFallback(page) {
   await expect(page.locator('#contact')).toBeVisible();
 }
 
-test('a failed 3D download keeps the text version and links usable', async ({ page }) => {
+test('a failed 3D download keeps the fallback page and links usable', async ({ page }) => {
   await page.route('**/assets/vendor-three-*.js', (r) => r.abort());
   await page.goto('/');
   await expectFallback(page);
@@ -140,26 +125,23 @@ test('Try again after a lost context builds a harbor that sails', async ({ page 
   expect((await snap(page)).worlds).toBe(2);
 });
 
-test('a context lost while reading Text version is rebuilt on Return to harbor', async ({ page }) => {
+test('returning from the fallback page after a lost context rebuilds a sailable harbor', async ({ page }) => {
   await setSail(page, '?quality=low');
-  await page.locator('#nav-text').click();
   await page.locator('#sea').dispatchEvent('webglcontextlost');
+  await page.locator('#notice-text').click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'text');
   await page.locator('#return-harbor').click();
   await expectSailable(page);
 });
 
-test('switching to Text version and returning during a slow load makes one working world', async ({ page }) => {
+test('slow 3D download keeps social links reachable and builds one working world', async ({ page }) => {
   await page.route('**/assets/vendor-three-*.js', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 900));
     await route.continue();
   });
   await page.goto('/?quality=low');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'loading');
   await expectSocialLinks(page);
-  await page.locator('#notice-text').click();
-  await expect(page.locator('body')).toHaveAttribute('data-mode', 'text');
-  await page.locator('#return-harbor').click();
   await expectSailable(page);
   expect((await snap(page)).worlds).toBe(1);
 });
