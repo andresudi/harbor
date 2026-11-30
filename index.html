@@ -17,6 +17,7 @@
         <a href="#profile">Profile</a>
         <a href="#projects">Projects</a>
         <a href="#contact">Contact</a>
+        <button id="return-harbor" class="return-button" type="button" hidden>Return to harbor</button>
       </nav>
     </div>
   </header>
@@ -41,22 +42,64 @@
 
     <section class="block" id="projects" aria-labelledby="projects-title">
       <h2 id="projects-title">Selected projects</h2>
-      <div class="projectlist">
-        <article>
-          <h3>Repo Q&amp;A MCP</h3>
-          <p>A local tool that helps developers trace questions across repositories.</p>
-          <a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a>
-        </article>
-        <article>
-          <h3>Palembang 3D</h3>
-          <p>Explore the city through a satellite map and a miniature diorama.</p>
-          <a href="https://github.com/andresudi/palembang-3d">View source ↗</a>
-        </article>
-        <article>
-          <h3>Wilwatikta</h3>
-          <p>Walk through a fictional East Javanese village inspired by the Majapahit era.</p>
-          <a href="https://github.com/andresudi/wilwatikta">View source ↗</a>
-        </article>
+
+      <div class="project-group">
+        <h3 class="group-title">Developer Tools</h3>
+        <div class="projectlist">
+          <article>
+            <h4>Repo Q&amp;A MCP</h4>
+            <p>A local tool that helps developers trace questions across repositories.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
+          </article>
+          <article>
+            <h4>MySQL MCP Go</h4>
+            <p>A read-only Model Context Protocol server in Go for querying MySQL safely.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/mysql-mcp-go">View source ↗</a></p>
+          </article>
+        </div>
+      </div>
+
+      <div class="project-group">
+        <h3 class="group-title">3D &amp; Apps</h3>
+        <div class="projectlist">
+          <article>
+            <h4>Palembang 3D</h4>
+            <p>Explore Palembang through a satellite map and a miniature 3D diorama.</p>
+            <p class="project-links">
+              <a href="https://andresudi.github.io/palembang-3d/">Explore Palembang 3D ↗</a>
+              <a href="https://github.com/andresudi/palembang-3d">View source ↗</a>
+            </p>
+          </article>
+          <article>
+            <h4>Wilwatikta</h4>
+            <p>Walk through a fictional East Javanese village inspired by the Majapahit era.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/wilwatikta">View source ↗</a></p>
+          </article>
+          <article>
+            <h4>Yoga Fieldbook</h4>
+            <p>An interactive visual fieldbook for studying yoga poses and alignment.</p>
+            <p class="project-links">
+              <a href="https://yoga-fieldbook.netlify.app/poses">Open Fieldbook ↗</a>
+              <a href="https://github.com/andresudi/your-practice">View source ↗</a>
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <div class="project-group">
+        <h3 class="group-title">Blockchain</h3>
+        <div class="projectlist">
+          <article>
+            <h4>Voting Smart Contract</h4>
+            <p>A Solidity smart contract for transparent electronic elections with one vote per address.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/Voting-Smart-Contract">View source ↗</a></p>
+          </article>
+          <article>
+            <h4>DIndieMusicStreaming</h4>
+            <p>An ERC20 smart contract for peer-to-peer indie music streaming with 90/10 artist payouts.</p>
+            <p class="project-links"><a href="https://github.com/andresudi/DIndieMusicStreaming">View source ↗</a></p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -79,12 +122,14 @@
     <canvas id="sea" tabindex="0" aria-label="Harbor sailing game" aria-describedby="help"></canvas>
     <div id="hud"></div>
     <dialog id="project-panel" aria-labelledby="panel-title">
-      <p class="kicker">Project</p>
+      <p class="kicker" id="panel-kicker">Project</p>
       <h2 id="panel-title">Repo Q&amp;A MCP</h2>
-      <p>A local tool that helps developers trace questions across repositories.</p>
-      <p>New engineers ask “Where is this handled?”, “Who owns this?” and “Which service consumes this event?” again and again. Repo Q&amp;A MCP lets an AI client such as Claude or Cursor answer them straight from your code, across several repositories at once.</p>
-      <p class="note">The radio scene is an example trace with made-up services.</p>
-      <p><a id="view-source" href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
+      <div id="panel-body">
+        <p>A local tool that helps developers trace questions across repositories.</p>
+        <p>New engineers ask “Where is this handled?”, “Who owns this?” and “Which service consumes this event?” again and again. Repo Q&amp;A MCP lets an AI client such as Claude or Cursor answer them straight from your code, across several repositories at once.</p>
+      </div>
+      <p class="note" id="panel-note">The radio scene is an example trace with made-up services.</p>
+      <p class="panel-links" id="panel-links"><a id="view-source" href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
       <div class="panel-actions">
         <button id="panel-close" type="button" class="hud-button quiet">Close</button>
         <button id="panel-back" type="button" class="hud-button">Back to boat</button>

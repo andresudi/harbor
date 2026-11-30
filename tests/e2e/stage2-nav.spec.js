@@ -1,0 +1,106 @@
+// tests/e2e/stage2-nav.spec.js — Stage 2 direct entry, thin overlay, 7-project menu, autopilot & text version
+import { test, expect } from '@playwright/test';
+import { advance, setSail, snap } from './helpers.js';
+
+test('?island=1 opens directly into 3D with LinkedIn and GitHub reachable while loading', async ({ page }) => {
+  let releaseThree;
+  const held = new Promise((resolve) => { releaseThree = resolve; });
+  await page.route('**/vendor-three*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await page.goto('/?island=1');
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'loading');
+  await expect(page.locator('.site-header')).toBeHidden();
+  await expect(page.locator('.island-social a[aria-label="LinkedIn"]')).toBeVisible();
+  await expect(page.locator('.island-social a[aria-label="GitHub"]')).toBeVisible();
+
+  releaseThree();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+  await expect(page.locator('#nav-about')).toBeVisible();
+  await expect(page.locator('#nav-projects')).toBeVisible();
+  await expect(page.locator('#nav-contact')).toBeVisible();
+});
+
+test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', async ({ page }) => {
+  await setSail(page, '?island=1&quality=low');
+  await page.locator('#nav-projects').click();
+  const menu = page.locator('#projects-menu');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('.projects-group-label')).toHaveText(['Developer Tools', '3D & Apps', 'Blockchain']);
+  await expect(menu.locator('.project-item')).toHaveCount(7);
+
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#nav-projects')).toBeFocused();
+});
+
+test('autopilot sails to Contact, cancels on manual input, and opens Repo Q&A MCP at the radio', async ({ page }) => {
+  await setSail(page, '?island=1&quality=low');
+
+  // Start autopilot to the far lighthouse, then cancel mid-way with a steering key.
+  await page.locator('#nav-contact').click();
+  expect((await snap(page)).autopilot).toBe('lighthouse');
+  await advance(page, 600);
+  await page.locator('#sea').focus();
+  await page.keyboard.down('KeyD');
+  await advance(page, 100);
+  await page.keyboard.up('KeyD');
+  expect((await snap(page)).autopilot).toBeNull();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+
+  // Now let autopilot finish to Contact and open the Contact panel.
+  await page.locator('#nav-contact').click();
+  await advance(page, 12000);
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'panel');
+  await expect(page.locator('#panel-title')).toHaveText('Get in touch');
+  await page.getByRole('button', { name: 'Back to boat' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+
+  // Choosing Repo Q&A MCP sails to the workshop and lands on the radio (not straight in the panel).
+  await page.locator('#nav-projects').click();
+  await page.locator('#projects-menu button[data-project="repo-qa-mcp"]').click();
+  await advance(page, 12000);
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'workshop');
+  await expect(page.locator('#radio')).toBeFocused();
+});
+
+test('reduced motion jumps straight to a destination without sailing animation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setSail(page, '?island=1&quality=low');
+
+  await page.locator('#nav-projects').click();
+  await page.locator('#projects-menu button[data-project="palembang-3d"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'panel');
+  await expect(page.locator('#panel-title')).toHaveText('Palembang 3D');
+  await expect(page.locator('#open-demo')).toHaveAttribute('href', 'https://andresudi.github.io/palembang-3d/');
+  await expect(page.locator('#view-source')).toHaveAttribute('href', 'https://github.com/andresudi/palembang-3d');
+});
+
+test('shared docks show distinct actions and Text version exposes all 7 projects', async ({ page }) => {
+  await setSail(page, '?island=1&quality=low');
+
+  // Lighthouse dock: Contact + 2 blockchain demos.
+  expect(await page.evaluate(() => window.placeBoat(-44, -15))).toBe(true);
+  await expect(page.locator('#open-contact')).toBeVisible();
+  await expect(page.locator('#voting-contract')).toBeVisible();
+  await expect(page.locator('#music-stream')).toBeVisible();
+
+  // House dock: About + Yoga Fieldbook pose study.
+  expect(await page.evaluate(() => window.placeBoat(3, -29))).toBe(true);
+  await expect(page.locator('#open-about')).toBeVisible();
+  await expect(page.locator('#pose-study')).toBeVisible();
+
+  // Workshop dock: Enter workshop + Cargo ledger.
+  expect(await page.evaluate(() => window.placeBoat(-1, -22))).toBe(true);
+  await expect(page.locator('#enter-workshop')).toBeVisible();
+  await expect(page.locator('#cargo-ledger')).toBeVisible();
+
+  // Text version shows all 7 projects and returns cleanly to sailing.
+  await page.locator('#nav-text').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'text');
+  await expect(page.locator('#projects a[href^="https://github.com/andresudi/"]')).toHaveCount(7);
+  await page.locator('#return-harbor').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+});

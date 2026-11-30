@@ -9,7 +9,9 @@ export const advance = (page, ms) => page.evaluate((t) => window.advanceTime(t),
 
 export async function setSail(page, query = '') {
   await page.goto('/' + query);
-  await page.getByRole('button', { name: 'Set sail' }).click();
+  if (!query.includes('island=1')) {
+    await page.getByRole('button', { name: 'Set sail' }).click();
+  }
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
 }
 

@@ -7,7 +7,7 @@ async function expectDirectPath(page) {
     await page.locator(`nav a[href="#${id}"]`).click();
     await expect(page.locator(`#${id}`)).toBeInViewport();
   }
-  await expect(page.locator('#projects a[href^="https://github.com/andresudi/"]')).toHaveCount(3);
+  await expect(page.locator('#projects a[href^="https://github.com/andresudi/"]')).toHaveCount(7);
   await expect(page.locator('a[href="https://www.linkedin.com/in/andresudi/"]').first()).toBeVisible();
   await expect(page.locator('a[href="https://github.com/andresudi"]').first()).toBeVisible();
 }

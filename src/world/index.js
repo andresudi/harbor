@@ -2,6 +2,7 @@ import {
   Scene, Vector3, WebGLRenderer,
 } from 'three';
 import * as harborKit from './harborKit.js';
+import { planRoute, stepAutopilot } from '../game/autopilot.js';
 import { stepBoat } from '../game/boat.js';
 import { createSteering } from '../game/input.js';
 import { EXAMPLE_TRACE, pulseProgress } from '../game/trace.js';
@@ -18,10 +19,20 @@ let worlds = 0;
  * browser cannot give us a WebGL context.
  */
 export async function createWorld({
-  canvas, reducedMotion, startedAt, onDock, onRadioDone, onContextLost, onResize, variant = 'harbor', quality,
+  canvas,
+  reducedMotion,
+  startedAt,
+  onDock,
+  onRadioDone,
+  onAutopilotArrive,
+  onAutopilotCancel,
+  onContextLost,
+  onResize,
+  variant = 'harbor',
+  quality,
 }) {
   const kit = variant === 'island' ? await import('./island/kit.js') : harborKit;
-  const { BOAT_START, DOCK, inDockRange, isWater } = kit.layout;
+  const { BOAT_START, DOCK, PLACES, inDockRange, isWater, nearestPlace } = kit.layout;
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -41,20 +52,66 @@ export async function createWorld({
   scene.add(boatMesh);
 
   // The workshop interior is its own scene: entering it is a cut, not a flight through the wall.
-  const workshop = buildWorkshop(EXAMPLE_TRACE);
+  const workshop = buildWorkshop(EXAMPLE_TRACE, { toneMapped: variant === 'island' });
   const point = new Vector3();
+
+  // Extensible exhibit registry: Phase C scenes register themselves here on the same view lifecycle.
+  const exhibits = new Map([
+    ['workshop', {
+      scene: workshop.scene,
+      enter() {
+        pulseMs = null;
+        workshop.setPulse(0, false);
+      },
+      exit() {
+        pulseMs = null;
+        workshop.setPulse(0, false);
+      },
+      render() {
+        rig.desk();
+        renderer.render(workshop.scene, rig.camera);
+      },
+    }],
+  ]);
 
   const boat = { ...BOAT_START };
   const steering = createSteering();
 
   let view = 'harbor';
   let near = false;
+  let nearPlace = null;
+  let autopilot = null; // { place, route }
   let pulseMs = null; // how long the radio's pulse has been travelling; null when it is not
   let clock = 0; // simulated seconds
   let raf = 0;
   let previous = 0;
   let loadMs = null;
   const frameTimes = [];
+
+  function syncDock() {
+    if (nearestPlace) {
+      const nextPlace = nearestPlace(boat.x, boat.z);
+      const nextNear = Boolean(nextPlace);
+      if (nextNear !== near || nextPlace !== nearPlace) {
+        near = nextNear;
+        nearPlace = nextPlace;
+        onDock?.({ near, place: nearPlace });
+      }
+      return;
+    }
+    const nowNear = inDockRange(boat.x, boat.z);
+    if (nowNear !== near) {
+      near = nowNear;
+      nearPlace = nowNear ? 'workshop' : null;
+      onDock?.({ near, place: nearPlace });
+    }
+  }
+
+  function cancelAutopilot() {
+    if (!autopilot) return;
+    autopilot = null;
+    onAutopilotCancel?.();
+  }
 
   function simulate(dt) {
     clock += dt;
@@ -71,19 +128,37 @@ export async function createWorld({
       onRadioDone?.();
       return;
     }
-    harbor.update(dt, { boat, clock });
-    stepBoat(boat, steering.vector(), dt, isWater);
-    const nowNear = inDockRange(boat.x, boat.z);
-    if (nowNear !== near) {
-      near = nowNear;
-      onDock?.(near);
+    if (view !== 'harbor') {
+      exhibits.get(view)?.update?.(dt, clock);
+      return;
     }
+    harbor.update(dt, { boat, clock });
+
+    const manual = steering.vector();
+    if (manual[0] || manual[1]) {
+      cancelAutopilot();
+      stepBoat(boat, manual, dt, isWater);
+    } else if (autopilot) {
+      const step = stepAutopilot(autopilot.route, boat);
+      autopilot.route = step.remaining;
+      if (step.arrived) {
+        const targetPlace = autopilot.place;
+        autopilot = null;
+        syncDock();
+        onAutopilotArrive?.(targetPlace);
+        return;
+      }
+      stepBoat(boat, step.vector, dt, isWater);
+    }
+
+    syncDock();
   }
 
   function draw(dt, snap) {
-    if (view === 'workshop') {
-      rig.desk();
-      renderer.render(workshop.scene, rig.camera);
+    if (view !== 'harbor') {
+      const exhibit = exhibits.get(view);
+      if (exhibit?.render) exhibit.render(renderer, rig.camera);
+      else if (exhibit?.scene) renderer.render(exhibit.scene, rig.camera);
       return;
     }
     const bob = reducedMotion ? 0 : Math.sin(clock * 1.9) * 0.08;
@@ -117,6 +192,7 @@ export async function createWorld({
     renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
     rig.setAspect(width / height);
     harbor.setSize?.(canvas.width, canvas.height);
+    for (const exhibit of exhibits.values()) exhibit.resize?.(width, height, rig.camera);
     draw(0, true);
     onResize?.();
   }
@@ -127,6 +203,7 @@ export async function createWorld({
     [canvas, 'pointerdown', (e) => {
       if (!e.isPrimary || e.button !== 0 || view !== 'harbor') return;
       e.preventDefault();
+      cancelAutopilot();
       canvas.focus({ preventScroll: true });
       // Synthetic pointers (tests) have no active pointer to capture.
       try { canvas.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
@@ -138,7 +215,10 @@ export async function createWorld({
     [canvas, 'lostpointercapture', (e) => steering.pointerUp(e.pointerId)],
     [canvas, 'contextmenu', (e) => e.preventDefault()],
     [canvas, 'keydown', (e) => {
-      if (view === 'harbor' && steering.keyDown(e.code)) e.preventDefault();
+      if (view === 'harbor' && steering.keyDown(e.code)) {
+        cancelAutopilot();
+        e.preventDefault();
+      }
     }],
     [canvas, 'keyup', (e) => {
       if (steering.keyUp(e.code)) e.preventDefault();
@@ -164,12 +244,20 @@ export async function createWorld({
   resize();
 
   function cut(nextView) {
+    if (view !== 'harbor' && view !== nextView) {
+      exhibits.get(view)?.exit?.();
+    }
     view = nextView;
     steering.release();
-    pulseMs = null;
-    workshop.setPulse(0, false);
+    autopilot = null;
+    if (view !== 'harbor') {
+      exhibits.get(view)?.enter?.();
+    } else {
+      pulseMs = null;
+      workshop.setPulse(0, false);
+    }
     if (!reducedMotion) {
-      // Restart the fade so the cut between harbor and desk is not a hard flash.
+      // Restart the fade so the cut between harbor and an exhibit is not a hard flash.
       canvas.classList.remove('fade-in');
       void canvas.offsetWidth;
       canvas.classList.add('fade-in');
@@ -192,16 +280,56 @@ export async function createWorld({
   }
 
   return {
+    registerExhibit(id, exhibit) {
+      exhibits.set(id, exhibit);
+    },
+    hasExhibit(id) {
+      return exhibits.has(id);
+    },
     enterWorkshop: () => cut('workshop'),
+    enterExhibit: (id) => {
+      if (!exhibits.has(id)) return false;
+      cut(id);
+      return true;
+    },
     backToBoat: () => cut('harbor'),
     /** Sends the event down the wire. The caller decides whether a replay is allowed. */
     playRadio() {
       workshop.setPulse(0, false);
       pulseMs = 0;
     },
+    /** Sails the boat to `PLACES[placeId].dock`, or jumps immediately under reduced motion. */
+    startAutopilot(placeId) {
+      if (variant !== 'island' || !PLACES?.[placeId]) return false;
+      if (view !== 'harbor') cut('harbor');
+      steering.release();
+      if (reducedMotion) {
+        const place = PLACES[placeId];
+        boat.x = place.dock.x;
+        boat.z = place.dock.z;
+        boat.heading = Math.atan2(place.z - place.dock.z, place.x - place.dock.x);
+        autopilot = null;
+        syncDock();
+        draw(0, true);
+        onAutopilotArrive?.(placeId);
+        return true;
+      }
+      const route = planRoute(boat, placeId, isWater);
+      if (!route) return false;
+      autopilot = { place: placeId, route };
+      // Already within arrival range: finish right away instead of spinning a frame.
+      if (stepAutopilot(route, boat).arrived) {
+        autopilot = null;
+        syncDock();
+        onAutopilotArrive?.(placeId);
+      }
+      return true;
+    },
+    cancelAutopilot,
     project,
     placeBoat(x, z) {
       if (variant !== 'island' || !Number.isFinite(x) || !Number.isFinite(z) || !isWater(x, z)) return false;
+      autopilot = null;
       Object.assign(boat, { x, z });
       simulate(0);
       draw(0, true);
@@ -232,6 +360,9 @@ export async function createWorld({
           : {},
         boat: { x: boat.x, z: boat.z, heading: boat.heading },
         dock: { x: DOCK.x, z: DOCK.z },
+        nearPlace,
+        autopilot: autopilot?.place ?? null,
+        exhibits: [...exhibits.keys()],
         coordinates: 'x east, z south',
         landmarks: harbor.names,
         variant,
@@ -250,9 +381,11 @@ export async function createWorld({
       observer.disconnect();
       for (const [target, type, handler] of listeners) target.removeEventListener(type, handler);
       harbor.dispose?.();
+      for (const exhibit of exhibits.values()) exhibit.dispose?.();
       // Drop resources also when context loss takes the visitor back to the profile.
       const geometries = new Set(), materials = new Set();
-      for (const root of [scene, workshop.scene]) root.traverse((obj) => {
+      const roots = [scene, ...[...exhibits.values()].map((e) => e.scene).filter(Boolean)];
+      for (const root of roots) root.traverse((obj) => {
         if (obj.geometry) geometries.add(obj.geometry);
         for (const material of [obj.material].flat()) if (material) materials.add(material);
       });

@@ -42,12 +42,18 @@ function cable(scene, from, to) {
 /**
  * The workshop desk: a radio that asks the question, one sending machine and
  * the candidate receivers, joined by cables. `trace` decides who is wired to whom.
+ * When `toneMapped` is true (ACESFilmicToneMapping on the island variant), light
+ * intensities are balanced so wood and lamp glow stay warm instead of washing out.
  */
-export function buildWorkshop(trace) {
+export function buildWorkshop(trace, { toneMapped = false } = {}) {
   const scene = new Scene();
-  scene.background = new Color('#3b2f27');
-  scene.add(new HemisphereLight('#fff1dc', '#4a3b30', 1.15));
-  const lamp = new PointLight(PALETTE.glow, 140, 40);
+  scene.background = new Color(toneMapped ? '#2e241d' : '#3b2f27');
+  scene.add(new HemisphereLight(
+    toneMapped ? '#ffefd4' : '#fff1dc',
+    toneMapped ? '#5a4232' : '#4a3b30',
+    toneMapped ? 1.45 : 1.15,
+  ));
+  const lamp = new PointLight(toneMapped ? '#ffc278' : PALETTE.glow, toneMapped ? 62 : 140, toneMapped ? 36 : 40);
   lamp.position.set(0, 6, 3);
   scene.add(lamp);
 
