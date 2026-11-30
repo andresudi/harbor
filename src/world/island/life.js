@@ -9,6 +9,10 @@ import { buildWaterDetails } from './waterDetails.js';
 import { buildWhaleFamily } from './whaleFamilyMesh.js';
 import { buildVolcano } from './volcanoMesh.js';
 import { buildCliffs } from './cliffsMesh.js';
+import { buildNara } from './naraMesh.js';
+import { buildBottle } from './bottleMesh.js';
+import { createNaraState, stepNara } from '../../game/nara.js';
+import { BOTTLE, bottlePose } from '../../game/bottle.js';
 
 const GULL_COUNT = 14;
 
@@ -102,7 +106,24 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   const whales = buildWhaleFamily({ reducedMotion, time });
   const volcano = buildVolcano({ reducedMotion, time });
   const cliffs = buildCliffs({ reducedMotion, time });
-  group.add(boats, gulls, shadow, coastal.group, waterDetails.group, whales.group, volcano.group, cliffs.group);
+  const nara = buildNara({ reducedMotion });
+  // The same soft shadow as the visitor's boat, stretched to her length.
+  const naraShadow = new Mesh(shadow.geometry, shadow.material);
+  naraShadow.name = 'nara-contact-shadow';
+  naraShadow.renderOrder = 2;
+  naraShadow.scale.setScalar(1.45);
+  const naraState = createNaraState();
+  let naraPose = stepNara(naraState, { reducedMotion });
+  nara.apply(naraPose, 0);
+  const placeNaraShadow = () => {
+    naraShadow.position.set(naraPose.x, 0.06, naraPose.z);
+    naraShadow.rotation.y = -naraPose.heading;
+  };
+  placeNaraShadow();
+  const bottle = buildBottle({ reducedMotion, time });
+  bottle.apply(bottlePose(0, { reducedMotion }), 0);
+  group.add(boats, gulls, shadow, coastal.group, waterDetails.group, whales.group, volcano.group, cliffs.group,
+    nara.group, naraShadow, bottle.group);
 
   const transform = new Object3D();
   const sample = { x: 0, y: 0, z: 0 };
@@ -139,6 +160,11 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
     whaleSnapshot: () => whales.snapshot(),
     volcanoSnapshot: () => volcano.snapshot(),
     cliffsSnapshot: () => cliffs.snapshot(),
+    naraSnapshot: () => ({
+      x: Number(naraPose.x.toFixed(3)), z: Number(naraPose.z.toFixed(3)), heading: Number(naraPose.heading.toFixed(3)),
+      phase: naraPose.phase, held: naraPose.held,
+    }),
+    bottleSnapshot: () => ({ x: BOTTLE.x, z: BOTTLE.z }),
     triggerFishermanWave: (clock) => coastal.triggerWave(clock),
     update(clock, boat, dt) {
       if (!reducedMotion && time.value !== clock) {
@@ -148,7 +174,11 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       shadow.position.set(boat.x, 0.06, boat.z);
       shadow.rotation.y = -boat.heading;
       coastal.update(clock, boat, dt);
-      waterDetails.update(boat, coastal.snapshot().fisherman, dt ?? 0);
+      naraPose = stepNara(naraState, { dt: dt ?? 0, boat, reducedMotion });
+      nara.apply(naraPose, clock);
+      placeNaraShadow();
+      bottle.apply(bottlePose(clock, { reducedMotion }), clock);
+      waterDetails.update(boat, coastal.snapshot().fisherman, dt ?? 0, naraPose);
       whales.update(clock, boat, dt ?? 0);
       volcano.update(clock, dt ?? 0);
       cliffs.update(clock, dt ?? 0);
@@ -159,6 +189,8 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       whales.dispose();
       volcano.dispose();
       cliffs.dispose();
+      nara.dispose();
+      bottle.dispose();
       shadow.material.map.dispose();
       for (const mesh of [boats, gulls, shadow]) {
         mesh.geometry.dispose();

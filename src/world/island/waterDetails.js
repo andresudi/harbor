@@ -137,7 +137,7 @@ function buildWake(name, time, maxPoints, freshBoost = 0) {
   return { mesh, draw, dispose() { geometry.dispose(); material.dispose(); } };
 }
 
-export function buildWaterDetails({ reducedMotion = false, time, playerStern = 1.9, fishermanStern = 1.7 }) {
+export function buildWaterDetails({ reducedMotion = false, time, playerStern = 1.9, fishermanStern = 1.7, naraStern = 2.4 }) {
   const group = new Group();
   group.name = 'water-details';
   const waveTime = time ?? { value: 0 };
@@ -156,7 +156,9 @@ export function buildWaterDetails({ reducedMotion = false, time, playerStern = 1
   const fishermanTrail = createWakeTrail({ maxPoints });
   const playerWake = buildWake('player-wake', waveTime, maxPoints, 0.15);
   const fishermanWake = buildWake('fisherman-wake', waveTime, maxPoints);
-  group.add(playerWake.mesh, fishermanWake.mesh);
+  const naraTrail = createWakeTrail({ maxPoints });
+  const naraWake = buildWake('nara-wake', waveTime, maxPoints);
+  group.add(playerWake.mesh, fishermanWake.mesh, naraWake.mesh);
 
   const rippleGeometry = new RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2);
   const rippleMaterial = new MeshBasicMaterial({
@@ -181,13 +183,17 @@ export function buildWaterDetails({ reducedMotion = false, time, playerStern = 1
 
   return {
     group,
-    update(player, fisherman, dt) {
+    update(player, fisherman, dt, nara = null) {
       playerResult = stepWakeTrail(playerTrail, { ...player, dt, sternOffset: playerStern, reducedMotion });
       playerWake.draw(withHead(playerResult, player, playerStern));
       if (fisherman) {
         fishermanResult = stepWakeTrail(fishermanTrail,
           { ...fisherman, dt, sternOffset: fishermanStern, reducedMotion });
         fishermanWake.draw(withHead(fishermanResult, fisherman, fishermanStern));
+      }
+      if (nara) {
+        const naraResult = stepWakeTrail(naraTrail, { ...nara, dt, sternOffset: naraStern, reducedMotion });
+        naraWake.draw(withHead(naraResult, nara, naraStern));
       }
       ripple.visible = playerResult.idleAlpha > 0.005;
       if (ripple.visible) {
@@ -204,6 +210,7 @@ export function buildWaterDetails({ reducedMotion = false, time, playerStern = 1
         submergedMounds: SUBMERGED_MOUNDS.length,
         playerWakePoints: playerTrail.points.length,
         fishermanWakePoints: fishermanTrail.points.length,
+        naraWakePoints: naraTrail.points.length,
       };
     },
     dispose() {
@@ -211,6 +218,7 @@ export function buildWaterDetails({ reducedMotion = false, time, playerStern = 1
       reefMaterial.dispose();
       playerWake.dispose();
       fishermanWake.dispose();
+      naraWake.dispose();
       rippleGeometry.dispose();
       rippleMaterial.dispose();
     },
