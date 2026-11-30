@@ -9,6 +9,7 @@ import { stepBoat } from '../game/boat.js';
 import { createSteering } from '../game/input.js';
 import { EXAMPLE_TRACE, pulseProgress } from '../game/trace.js';
 import { buildBoat } from './boatMesh.js';
+import { createBoatPose, stepBoatPose } from '../game/boatPose.js';
 import { buildWorkshop } from './workshopScene.js';
 import { createCameraRig } from './cameraRig.js';
 
@@ -53,6 +54,8 @@ export async function createWorld({
   const boatMesh = buildBoat(kit.boat);
   boatMesh.scale.setScalar(kit.boat?.scale ?? 1);
   const boatBell = boatMesh.getObjectByName('boat-bell');
+  const boatSails = ['boat-sail-main', 'boat-sail-fore'].map((name) => boatMesh.getObjectByName(name));
+  boatMesh.rotation.order = 'YXZ'; // turn to the heading first, then lean about the boat's own length
   scene.add(boatMesh);
 
   // The workshop interior is its own scene: entering it is a cut, not a flight through the wall.
@@ -96,6 +99,7 @@ export async function createWorld({
   let nearPlace = null;
   let autopilot = null; // { place, route }
   let bellState = createBellState();
+  const boatPose = createBoatPose(boat.heading);
   let audioCtx = null;
   let pulseMs = null; // how long the radio's pulse has been travelling; null when it is not
 
@@ -181,6 +185,7 @@ export async function createWorld({
       }
       stepBoat(boat, step.vector, dt, isWater);
     }
+    stepBoatPose(boatPose, { ...boat, dt, reducedMotion });
 
     syncDock();
   }
@@ -195,6 +200,8 @@ export async function createWorld({
     const bob = reducedMotion ? 0 : Math.sin(clock * 1.9) * 0.08;
     boatMesh.position.set(boat.x, bob, boat.z);
     boatMesh.rotation.y = -boat.heading;
+    boatMesh.rotation.x = boatPose.heel;
+    for (const sail of boatSails) sail.scale.z = boatPose.fill;
     if (boatBell) boatBell.rotation.z = bellPose(bellState, clock, reducedMotion).angle;
     rig.follow(boat, dt, snap || reducedMotion);
     harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap });
@@ -406,6 +413,7 @@ export async function createWorld({
           ? Object.fromEntries(Object.keys(workshop.anchors).map((id) => [id, project(id)]))
           : {},
         boat: { x: boat.x, z: boat.z, heading: boat.heading },
+        boatLook: { sailFill: boatPose.fill, heel: boatPose.heel },
         dock: { x: DOCK.x, z: DOCK.z },
         nearPlace,
         autopilot: autopilot?.place ?? null,
