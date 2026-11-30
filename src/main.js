@@ -67,12 +67,14 @@ function loadWorld() {
   pending ??= import('./world/index.js')
     .then(({ createWorld }) => createWorld({
       canvas: sea(),
+      exhibitContainer: hud.exhibitRoot,
       variant,
       quality: query.get('quality'),
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
       startedAt,
       onDock: (info) => dispatch({ type: 'dock', near: info.near, place: info.place }),
       onRadioDone: () => dispatch({ type: 'radioDone' }),
+      onOpenProject: (projectId) => openInfoPanel(projectId),
       onAutopilotArrive: handleAutopilotArrive,
       onAutopilotCancel: () => dispatch({ type: 'cancelAutopilot' }),
       onResize: () => hud.placeLabels(world?.project),

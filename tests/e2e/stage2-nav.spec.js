@@ -72,10 +72,13 @@ test('reduced motion jumps straight to a destination without sailing animation',
 
   await page.locator('#nav-projects').click();
   await page.locator('#projects-menu button[data-project="palembang-3d"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'exhibit');
+  expect((await snap(page)).activeExhibit).toBe('ampera');
+  await expect(page.locator('#exhibit-hud a[href="https://andresudi.github.io/palembang-3d/"]')).toBeVisible();
+  await expect(page.locator('#exhibit-hud a[href="https://github.com/andresudi/palembang-3d"]')).toBeVisible();
+  await page.locator('#exhibit-hud').getByRole('button', { name: 'Explore the project' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'panel');
   await expect(page.locator('#panel-title')).toHaveText('Palembang 3D');
-  await expect(page.locator('#open-demo')).toHaveAttribute('href', 'https://andresudi.github.io/palembang-3d/');
-  await expect(page.locator('#view-source')).toHaveAttribute('href', 'https://github.com/andresudi/palembang-3d');
 });
 
 test('shared docks show distinct actions and Text version exposes all 7 projects', async ({ page }) => {
