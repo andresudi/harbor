@@ -608,11 +608,12 @@ function buildWilwatiktaScene() {
 
     group.add(outer, inner, halo);
     scene.add(group);
-    return { group, halo, phaseOffset };
+    return { group, halo, phaseOffset, inCourtyard: lz < 0 };
   });
 
-  function setLampsLit(lit, clock = 0, animate = true) {
+  function setLampsLit(outerLit, innerLit, clock, animate) {
     for (const flame of flames) {
+      const lit = flame.inCourtyard ? innerLit : outerLit;
       flame.group.visible = lit;
       if (!lit) continue;
       if (animate) {
@@ -625,14 +626,9 @@ function buildWilwatiktaScene() {
         flame.halo.scale.setScalar(1);
       }
     }
-    if (!lit) {
-      outerLampLight.intensity = 0;
-      innerLampLight.intensity = 0;
-      return;
-    }
     const pulse = animate ? Math.sin(clock * 9.5) * 1.2 + Math.sin(clock * 17.1) * 0.6 : 0;
-    outerLampLight.intensity = 14 + pulse;
-    innerLampLight.intensity = 14 - pulse * 0.8;
+    outerLampLight.intensity = outerLit ? 14 + pulse : 0;
+    innerLampLight.intensity = innerLit ? 14 - pulse * 0.8 : 0;
   }
 
   function dispose() {
@@ -798,8 +794,7 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
     // Under reduced motion, Replay steps back outside so the visitor can revisit both views.
     if (state.phase === 'courtyard' && reducedMotion) {
       state = resetGate();
-      announcement = 'Returned to the outer stone steps. Both oil lamps are unlit.';
-      setLampsLit(false, lastClock, false);
+      announcement = 'Returned to the outer stone steps. The oil lamps are unlit.';
       syncUi();
       return;
     }
@@ -809,11 +804,10 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
     state = next;
 
     if (state.phase === 'courtyard') {
-      announcement = 'Both oil lamps are lit. You are inside the Majapahit village courtyard facing the pendopo.';
+      announcement = 'The entrance and courtyard lamps are lit. You are inside the Majapahit village courtyard facing the pendopo.';
     } else {
-      announcement = 'Both oil lamps ignite. Stepping through the candi bentar into the village courtyard…';
+      announcement = 'The entrance lamps ignite. Stepping through the candi bentar into the village courtyard…';
     }
-    setLampsLit(state.lampsLit, lastClock, !reducedMotion);
     syncUi();
   }
 
@@ -908,7 +902,6 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
     active = true;
     state = resetGate();
     announcement = '';
-    setLampsLit(false, lastClock, false);
     syncUi();
   }
 
@@ -917,7 +910,6 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
     if (state.phase === 'walking') {
       state = resetGate();
       announcement = '';
-      setLampsLit(false, lastClock, false);
       syncUi();
     }
   }
@@ -930,13 +922,9 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
     if (state.phase === 'walking') {
       state = stepGate(state, dt);
       if (prevPhase !== 'courtyard' && state.phase === 'courtyard') {
-        announcement = 'Both oil lamps are lit. You are inside the Majapahit village courtyard facing the pendopo.';
+        announcement = 'The entrance and courtyard lamps are lit. You are inside the Majapahit village courtyard facing the pendopo.';
         syncUi();
       }
-    }
-
-    if (state.lampsLit) {
-      setLampsLit(true, clock, !reducedMotion);
     }
   }
 
@@ -946,15 +934,15 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
     const tanHalfH = Math.max(0.22, aspect * Math.tan(fovRad / 2));
 
     // Outside framing: step back on portrait screens so both red-brick towers and both lamps fit cleanly.
-    const startZ = Math.min(19.5, Math.max(12.2, 4.55 / tanHalfH));
-    const startY = aspect < 1 ? 3.8 : 3.55;
-    const startLookY = aspect < 1 ? 3.45 : 3.55;
+    const startZ = Math.min(19.5, Math.max(14.6, 4.75 / tanHalfH));
+    const startY = aspect < 1 ? 4.25 : 4.1;
+    const startLookY = 4.35;
     const startLookZ = -2.0;
 
     // Courtyard framing: glide forward between the brick inner walls to reveal glowing lamps & pendopo.
-    const endZ = aspect < 1 ? 1.55 : 0.85;
+    const endZ = -1.85;
     const endY = aspect < 1 ? 2.75 : 2.55;
-    const endLookY = aspect < 1 ? 2.75 : 2.65;
+    const endLookY = aspect < 1 ? 3.35 : 2.85;
     const endLookZ = -12.6;
 
     const p = state.walkProgress;
@@ -970,6 +958,8 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
       startLookY + (endLookY - startLookY) * p,
       startLookZ + (endLookZ - startLookZ) * p,
     );
+    // The courtyard lamps ignite as the eye crosses the center of the gate.
+    setLampsLit(state.lampsLit, state.lampsLit && camera.position.z <= 0, lastClock, !reducedMotion);
     renderer.render(scene, camera);
   }
 
