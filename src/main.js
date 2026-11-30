@@ -79,6 +79,8 @@ function loadWorld() {
       onAutopilotArrive: handleAutopilotArrive,
       onAutopilotCancel: () => dispatch({ type: 'cancelAutopilot' }),
       onResize: () => hud.placeLabels(world?.project),
+      onBoatFrame: hud.placeSteeringHint,
+      onFirstTouchSteer: hud.completeSteeringHint,
       onContextLost: () => {
         discardWorld();
         dispatch({ type: 'loadFailed' });

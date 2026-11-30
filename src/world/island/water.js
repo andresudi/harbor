@@ -110,9 +110,9 @@ export function buildWater({ reducedMotion, tier = 'high' }) {
       float openSea = smoothstep(0.35, 0.8, d);
       float bend = 0.9 * sin(dot(vWaterXZ, vec2(0.13, -0.21)) + uWaterTime * 0.2);
       float peak = sin(dot(vWaterXZ, vec2(0.55, 0.36)) + bend - uWaterTime * 1.1);
-      float patches = smoothstep(0.45, 0.85, sin(vWaterXZ.x * 0.23 + uWaterTime * 0.11)
+      float patches = smoothstep(0.72, 0.98, sin(vWaterXZ.x * 0.23 + uWaterTime * 0.11)
         * sin(vWaterXZ.y * 0.29 - uWaterTime * 0.07) * 1.4);
-      float crest = smoothstep(0.93, 0.99, peak) * patches * openSea * 0.45;
+      float crest = smoothstep(0.95, 0.995, peak) * patches * openSea * 0.10;
 
       // Sun glints: rare, tiny flecks that twinkle in and out (high tier only).
       vec2 cell = floor(vWaterXZ * 1.4);

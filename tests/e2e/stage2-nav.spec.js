@@ -51,6 +51,54 @@ test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', 
   await expect(page.locator('#nav-projects')).toBeFocused();
 });
 
+test('the first touch hint waits for movement and stays dismissed after a project visit', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'touch onboarding');
+  await setSail(page, '?quality=low');
+  const hint = page.getByText('Slide and hold to steer', { exact: true });
+  await expect(hint).toBeVisible();
+  await expect(hint).toBeInViewport({ ratio: 1 });
+
+  const sea = page.locator('#sea');
+  const touch = (type, clientY) => sea.dispatchEvent(type, {
+    pointerId: 42, pointerType: 'touch', isPrimary: true, button: 0, clientX: 185, clientY,
+  });
+  await touch('pointerdown', 630);
+  await advance(page, 100);
+  await touch('pointermove', 629);
+  await advance(page, 100);
+  await touch('pointerup', 629);
+  await expect(hint).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ring bell' }).tap();
+  await expect(page.locator('#bell-note')).toContainText('Bell rung');
+  await expect(hint).toBeVisible();
+
+  await page.locator('#nav-projects').tap();
+  await expect(hint).toBeHidden();
+  await page.locator('#projects-menu button[data-project="palembang-3d"]').tap();
+  await expect(hint).toBeHidden();
+  await advance(page, 12000);
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'exhibit');
+  await page.getByRole('button', { name: 'Back to boat' }).tap();
+  // Leave the dock so the initial sailing hint is eligible again.
+  expect(await page.evaluate(() => window.placeBoat(4, -4))).toBe(true);
+  await expect(hint).toBeVisible();
+
+  const before = (await snap(page)).boat;
+  await touch('pointerdown', 630);
+  await touch('pointermove', 570);
+  await advance(page, 350);
+  await touch('pointerup', 570);
+  expect((await snap(page)).boat.z).toBeLessThan(before.z);
+  await expect(hint).toBeHidden();
+  await page.locator('#nav-projects').tap();
+  await page.locator('#projects-menu button[data-project="palembang-3d"]').tap();
+  await advance(page, 12000);
+  await page.getByRole('button', { name: 'Back to boat' }).tap();
+  expect(await page.evaluate(() => window.placeBoat(4, -4))).toBe(true);
+  await expect(hint).toBeHidden();
+});
+
 test('autopilot sails to Contact, cancels on manual input, and opens Repo Q&A MCP at the radio', async ({ page }) => {
   await setSail(page, '?quality=low');
 
@@ -81,9 +129,14 @@ test('autopilot sails to Contact, cancels on manual input, and opens Repo Q&A MC
   await expect(page.locator('#radio')).toBeFocused();
 });
 
-test('reduced motion jumps straight to a destination without sailing animation', async ({ page }) => {
+test('reduced motion jumps straight to a destination without sailing animation', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setSail(page, '?quality=low');
+  if (isMobile) {
+    const hint = page.getByText('Slide and hold to steer', { exact: true });
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveCSS('animation-name', 'none');
+  }
 
   await page.locator('#nav-projects').click();
   await page.locator('#projects-menu button[data-project="palembang-3d"]').click();

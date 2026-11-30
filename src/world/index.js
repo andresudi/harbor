@@ -33,6 +33,8 @@ export async function createWorld({
   onAutopilotCancel,
   onContextLost,
   onResize,
+  onBoatFrame,
+  onFirstTouchSteer,
   quality,
 }) {
   const variant = 'island';
@@ -93,6 +95,7 @@ export async function createWorld({
 
   const boat = { ...BOAT_START };
   const steering = createSteering();
+  let hasTouchSteered = false;
 
   let view = 'harbor';
   let near = false;
@@ -172,7 +175,12 @@ export async function createWorld({
     const manual = steering.vector();
     if (manual[0] || manual[1]) {
       cancelAutopilot();
+      const { x, z } = boat;
       stepBoat(boat, manual, dt, isWater);
+      if (!hasTouchSteered && steering.isTouchDrag() && (boat.x !== x || boat.z !== z)) {
+        hasTouchSteered = true;
+        onFirstTouchSteer?.();
+      }
     } else if (autopilot) {
       const step = stepAutopilot(autopilot.route, boat);
       autopilot.route = step.remaining;
@@ -207,6 +215,7 @@ export async function createWorld({
     harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap });
     if (harbor.render) harbor.render();
     else renderer.render(scene, rig.camera);
+    onBoatFrame?.(projectBoat);
     if (loadMs === null && startedAt) loadMs = Math.round(performance.now() - startedAt);
   }
 
@@ -246,7 +255,7 @@ export async function createWorld({
       canvas.focus({ preventScroll: true });
       // Synthetic pointers (tests) have no active pointer to capture.
       try { canvas.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
-      steering.pointerDown(e.pointerId, e.clientX, e.clientY);
+      steering.pointerDown(e.pointerId, e.clientX, e.clientY, e.pointerType);
     }],
     [canvas, 'pointermove', (e) => steering.pointerMove(e.pointerId, e.clientX, e.clientY)],
     [canvas, 'pointerup', (e) => steering.pointerUp(e.pointerId)],
@@ -308,18 +317,25 @@ export async function createWorld({
     draw(0, true);
   }
 
+  function projectPoint(anchor) {
+    point.copy(anchor).project(rig.camera);
+    return {
+      x: (point.x * 0.5 + 0.5) * canvas.clientWidth,
+      y: (-point.y * 0.5 + 0.5) * canvas.clientHeight,
+    };
+  }
+
+  function projectBoat() {
+    return projectPoint(boatMesh.position);
+  }
+
   /** Where a machine's name tag belongs: CSS px from the canvas's top-left, and which side of the point. */
   function project(id) {
     const anchor = workshop.anchors[id];
     if (!anchor) return null;
     rig.desk();
     rig.camera.updateMatrixWorld();
-    point.copy(anchor.point).project(rig.camera);
-    return {
-      x: (point.x * 0.5 + 0.5) * canvas.clientWidth,
-      y: (-point.y * 0.5 + 0.5) * canvas.clientHeight,
-      below: anchor.below,
-    };
+    return { ...projectPoint(anchor.point), below: anchor.below };
   }
 
   return {
