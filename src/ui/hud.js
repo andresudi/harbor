@@ -33,7 +33,7 @@ export function createHud(root, handlers) {
   const notice = element('div', { className: 'hud-notice' });
   const noticeBrand = element('div', { className: 'notice-brand' });
   noticeBrand.append(
-    element('p', { className: 'notice-name' }, PROFILE.name),
+    element('p', { className: 'notice-name' }, PROFILE.fullName),
     element('p', { className: 'notice-role' }, PROFILE.role),
   );
   const status = element('p', { id: 'status' });
@@ -60,7 +60,7 @@ export function createHud(root, handlers) {
   const overlayTop = element('header', { className: 'island-top' });
   const overlayIdentity = element('div', { className: 'island-identity' });
   overlayIdentity.append(
-    element('strong', {}, PROFILE.name),
+    element('strong', {}, PROFILE.fullName),
     element('span', {}, PROFILE.role),
   );
   const overlaySocial = element('div', { className: 'island-social' });

@@ -15,6 +15,7 @@ async function expectStaticPage(page) {
 test('default route opens into the 3D harbor without a Text version button in the bottom bar', async ({ page }) => {
   await page.goto('/?quality=low');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
+  await expect(page.locator('.island-identity strong')).toHaveText('Andre Sudi Yudatama');
   await expect(page.locator('.island-identity span')).toHaveText('Software engineer');
   await expect(page.locator('.island-social a[aria-label="LinkedIn"]')).toBeVisible();
   await expect(page.locator('.island-social a[aria-label="GitHub"]')).toBeVisible();
