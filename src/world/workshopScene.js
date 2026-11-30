@@ -86,6 +86,16 @@ export function buildWorkshop(trace, { toneMapped = false } = {}) {
   antenna.rotation.z = -0.25;
   scene.add(antenna);
 
+  // Open sketchbook beside the radio: cream pages, terracotta cover and ribbon bookmark.
+  const bookX = -1.15, bookZ = 1.25;
+  scene.add(box(1.5, 0.05, 0.95, '#9d4a35', bookX, DESK_TOP + 0.025, bookZ));
+  scene.add(box(0.68, 0.06, 0.86, '#faf2dc', bookX - 0.35, DESK_TOP + 0.06, bookZ));
+  scene.add(box(0.68, 0.06, 0.86, '#f6ebd0', bookX + 0.35, DESK_TOP + 0.06, bookZ));
+  scene.add(box(0.08, 0.02, 0.35, '#c8423a', bookX - 0.04, DESK_TOP + 0.095, bookZ + 0.32));
+  for (const [ox, oz, w] of [[-0.36, -0.15, 0.42], [-0.36, 0.02, 0.34], [0.34, -0.1, 0.4], [0.34, 0.08, 0.32]]) {
+    scene.add(box(w, 0.015, 0.05, PALETTE.ink, bookX + ox, DESK_TOP + 0.098, bookZ + oz));
+  }
+
   // Machines and cables
   // The receivers sit one behind the other, offset sideways so the back one is not hidden.
   // Its name tag goes above it and the front one's below, so the two tags can never collide.

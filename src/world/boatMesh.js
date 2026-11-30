@@ -16,7 +16,7 @@ function triangle(points, color) {
  * `sailTrim` swings both sails about the mast (radians), so a camera behind the boat
  * sees sailcloth rather than an edge-on line.
  */
-export function buildBoat({ sailTrim = 0 } = {}) {
+export function buildBoat({ sailTrim = 0, bell = false } = {}) {
   const boat = new Group();
   boat.name = 'boat';
 
@@ -44,5 +44,23 @@ export function buildBoat({ sailTrim = 0 } = {}) {
     rig.add(sail);
   }
   boat.add(rig);
+
+  if (bell) {
+    const post = new Mesh(new CylinderGeometry(0.035, 0.04, 0.56, 6), flat(PALETTE.wood));
+    post.position.set(0.82, 0.68, 0);
+    const arm = new Mesh(new CylinderGeometry(0.025, 0.025, 0.24, 6), flat(PALETTE.wood));
+    arm.rotation.z = Math.PI / 2;
+    arm.position.set(0.92, 0.94, 0);
+    const pivot = new Group();
+    pivot.name = 'boat-bell';
+    pivot.position.set(1.0, 0.92, 0);
+    const cone = new Mesh(new CylinderGeometry(0.045, 0.12, 0.18, 8), flat('#e0b34c'));
+    cone.position.y = -0.09;
+    const clapper = new Mesh(new CylinderGeometry(0.025, 0.025, 0.06, 6), flat('#8f651f'));
+    clapper.position.y = -0.19;
+    pivot.add(cone, clapper);
+    boat.add(post, arm, pivot);
+  }
+
   return boat;
 }

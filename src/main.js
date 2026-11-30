@@ -5,6 +5,7 @@ import { createProjectPanel } from './ui/projectPanel.js';
 
 const setSailButton = document.querySelector('#set-sail');
 const returnHarborButton = document.querySelector('#return-harbor');
+const sketchbookDialog = document.querySelector('#sketchbook-panel');
 const harbor = document.querySelector('#harbor');
 const sea = () => harbor.querySelector('#sea');
 
@@ -27,6 +28,8 @@ const hud = createHud(document.querySelector('#hud'), {
   onShowText: showTextVersion,
   onBackToBoat: backToBoat,
   onPlayRadio: playRadio,
+  onOpenSketchbook: openSketchbook,
+  onRingBell: triggerBell,
   onExplore: () => {
     if (dispatch({ type: 'exploreProject' })) panel.open('repo-qa-mcp');
   },
@@ -46,6 +49,7 @@ function dispatch(event) {
   returnHarborButton.hidden = state.mode !== 'text';
   hud.render(state);
   if (state.mode !== 'panel') panel.close(); // e.g. the world failed while the panel was open
+  if (state.mode !== 'workshop' && sketchbookDialog.open) sketchbookDialog.close();
   return true;
 }
 
@@ -159,6 +163,26 @@ function playRadio() {
   if (dispatch({ type: 'playRadio' })) world.playRadio();
 }
 
+function openSketchbook() {
+  if (state.mode !== 'workshop' || state.radio !== 'answered') return;
+  if (!sketchbookDialog.open) sketchbookDialog.showModal();
+}
+
+function triggerBell() {
+  if (!isIsland || state.mode !== 'sailing') return;
+  const result = world?.ringBell();
+  if (result?.rung) hud.announceBell(result.greeted);
+}
+
+sketchbookDialog.querySelector('#sketchbook-close').addEventListener('click', () => {
+  sketchbookDialog.close();
+});
+// WebKit/iOS does not focus a button on click before opening a modal dialog, so
+// explicitly restore focus to Open sketchbook when closing while still in the workshop.
+sketchbookDialog.addEventListener('close', () => {
+  if (state.mode === 'workshop') document.querySelector('#open-sketchbook')?.focus();
+});
+
 function backToBoat() {
   if (!dispatch({ type: 'backToBoat' })) return;
   world.backToBoat();
@@ -187,10 +211,16 @@ function closeTextVersion() {
 setSailButton.addEventListener('click', setSail);
 returnHarborButton.addEventListener('click', closeTextVersion);
 
-// Enter on the water ties up at the pier. Listening on the container survives a canvas swap.
+// Enter on the water ties up at the pier; KeyB rings the boat bell on the island.
 harbor.addEventListener('keydown', (event) => {
+  if (event.repeat || event.target !== sea()) return;
+  if (isIsland && event.code === 'KeyB' && state.mode === 'sailing') {
+    event.preventDefault();
+    triggerBell();
+    return;
+  }
   // A held key repeats; without this check, holding Enter on Back to boat walks straight back in.
-  if (event.code !== 'Enter' || event.repeat || event.target !== sea()) return;
+  if (event.code !== 'Enter') return;
   if (isIsland) {
     if (!state.nearPlace || state.autopilot) return;
     const primary = PLACE_DOCKS[state.nearPlace]?.actions[0];

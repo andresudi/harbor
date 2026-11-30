@@ -3,6 +3,7 @@ import {
 } from 'three';
 import * as harborKit from './harborKit.js';
 import { planRoute, stepAutopilot } from '../game/autopilot.js';
+import { bellPose, createBellState, ringBell as applyRingBell } from '../game/bell.js';
 import { stepBoat } from '../game/boat.js';
 import { createSteering } from '../game/input.js';
 import { EXAMPLE_TRACE, pulseProgress } from '../game/trace.js';
@@ -53,6 +54,7 @@ export async function createWorld({
 
   const boatMesh = buildBoat(kit.boat);
   boatMesh.scale.setScalar(kit.boat?.scale ?? 1);
+  const boatBell = boatMesh.getObjectByName('boat-bell');
   scene.add(boatMesh);
 
   // The workshop interior is its own scene: entering it is a cut, not a flight through the wall.
@@ -97,7 +99,33 @@ export async function createWorld({
   let near = false;
   let nearPlace = null;
   let autopilot = null; // { place, route }
+  let bellState = createBellState();
+  let audioCtx = null;
   let pulseMs = null; // how long the radio's pulse has been travelling; null when it is not
+
+  function playBellChime() {
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      audioCtx ??= new AudioCtor();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const now = audioCtx.currentTime;
+      for (const [freq, gainPeak, duration] of [[880, 0.12, 0.42], [1760, 0.05, 0.25]]) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainPeak, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+    } catch {
+      // Muted or unavailable Web Audio still gets full visual bell and fisherman feedback.
+    }
+  }
   let clock = 0; // simulated seconds
   let raf = 0;
   let previous = 0;
@@ -180,6 +208,7 @@ export async function createWorld({
     const bob = reducedMotion ? 0 : Math.sin(clock * 1.9) * 0.08;
     boatMesh.position.set(boat.x, bob, boat.z);
     boatMesh.rotation.y = -boat.heading;
+    if (boatBell) boatBell.rotation.z = bellPose(bellState, clock, reducedMotion).angle;
     rig.follow(boat, dt, snap || reducedMotion);
     harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap });
     if (harbor.render) harbor.render();
@@ -318,6 +347,17 @@ export async function createWorld({
       workshop.setPulse(0, false);
       pulseMs = 0;
     },
+    ringBell() {
+      if (variant !== 'island' || view !== 'harbor') return { rung: false, greeted: false };
+      const fisherman = harbor.snapshot?.().fisherman ?? null;
+      const result = applyRingBell(bellState, { clock, boat, fisherman });
+      if (!result.rung) return { rung: false, greeted: false };
+      bellState = result.state;
+      if (result.greeted) harbor.triggerFishermanWave?.(clock);
+      playBellChime();
+      draw(0, true);
+      return { rung: true, greeted: result.greeted };
+    },
     /** Sails the boat to `PLACES[placeId].dock`, or jumps immediately under reduced motion. */
     startAutopilot(placeId) {
       if (variant !== 'island' || !PLACES?.[placeId]) return false;
@@ -382,6 +422,11 @@ export async function createWorld({
         dock: { x: DOCK.x, z: DOCK.z },
         nearPlace,
         autopilot: autopilot?.place ?? null,
+        bell: {
+          rings: bellState.rings,
+          greetings: bellState.greetings,
+          ...bellPose(bellState, clock, reducedMotion),
+        },
         exhibits: [...new Set([...exhibits.keys(), ...exhibitFactories.keys()])],
         exhibit: view !== 'harbor' ? (exhibits.get(view)?.snapshot?.() ?? null) : null,
         coordinates: 'x east, z south',
@@ -406,6 +451,7 @@ export async function createWorld({
         exhibit.unmount?.();
         exhibit.dispose?.();
       }
+      audioCtx?.close?.().catch(() => {});
       // Drop resources also when context loss takes the visitor back to the profile.
       const geometries = new Set(), materials = new Set();
       const roots = [scene, ...[...exhibits.values()].map((e) => e.scene).filter(Boolean)];

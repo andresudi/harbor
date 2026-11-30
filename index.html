@@ -135,6 +135,39 @@
         <button id="panel-back" type="button" class="hud-button">Back to boat</button>
       </div>
     </dialog>
+
+    <dialog id="sketchbook-panel" aria-labelledby="sketchbook-title">
+      <p class="kicker">Workshop sketchbook</p>
+      <h2 id="sketchbook-title">Why I built this</h2>
+      <figure class="sketch-diagram">
+        <svg viewBox="0 0 360 116" role="img" aria-label="Ink diagram showing a workspace folder with multiple repositories linked by an event arrow to repo-qa-mcp over stdio">
+          <rect x="8" y="10" width="212" height="96" rx="8" fill="none" stroke="#1c302a" stroke-width="2" stroke-dasharray="5 4"/>
+          <text x="20" y="27" font-family="monospace" font-size="11" fill="#a73d25" font-weight="700">workspace/</text>
+          <rect x="20" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
+          <text x="58" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo A</text>
+          <line x1="32" y1="74" x2="84" y2="74" stroke="#1c302a" stroke-width="1.5"/>
+          <line x1="32" y1="82" x2="72" y2="82" stroke="#1c302a" stroke-width="1.5"/>
+          <path d="M98 66 L128 66" stroke="#a73d25" stroke-width="2.2" fill="none"/>
+          <path d="M123 61 L130 66 L123 71" stroke="#a73d25" stroke-width="2.2" fill="none"/>
+          <text x="114" y="57" text-anchor="middle" font-family="monospace" font-size="9" fill="#a73d25">event</text>
+          <rect x="132" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
+          <text x="170" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo B</text>
+          <line x1="144" y1="74" x2="196" y2="74" stroke="#1c302a" stroke-width="1.5"/>
+          <line x1="144" y1="82" x2="184" y2="82" stroke="#1c302a" stroke-width="1.5"/>
+          <path d="M222 66 L246 66" stroke="#1c302a" stroke-width="2" fill="none"/>
+          <path d="M241 61 L248 66 L241 71" stroke="#1c302a" stroke-width="2" fill="none"/>
+          <rect x="252" y="34" width="100" height="62" rx="8" fill="#1c302a"/>
+          <text x="302" y="59" text-anchor="middle" font-family="monospace" font-size="11" fill="#faf7ef" font-weight="700">repo-qa-mcp</text>
+          <text x="302" y="77" text-anchor="middle" font-family="monospace" font-size="10" fill="#e6dab8">Go · stdio</text>
+        </svg>
+      </figure>
+      <p><strong>The problem:</strong> New engineers ask “Where is this handled?”, “Who owns this?”, and “Which service consumes this event?” dozens of times in their first weeks — especially across a microservices workspace where one flow spans several repositories.</p>
+      <p><strong>The choice:</strong> A single local Go binary over stdio using plain regex and <code>git</code> — no embeddings, no API keys, and no indexing step. Point it at a folder of repos and it works right away. Search stays lexical rather than semantic, so fast cross-repo lookups are paired with <code>read_source</code> to verify the exact lines.</p>
+      <p class="note">The services on the desk (<code>checkout-api</code>, <code>invoice-worker</code>, <code>email-worker</code>) are made-up examples.</p>
+      <div class="panel-actions">
+        <button id="sketchbook-close" type="button" class="hud-button">Close</button>
+      </div>
+    </dialog>
   </section>
 
   <script type="module" src="./src/main.js"></script>

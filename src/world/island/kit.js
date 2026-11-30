@@ -20,7 +20,7 @@ export const camera = {
   offset: [0, 26, 34], lookAhead: [0, 4, -26], portraitLookAhead: [0, 0, -20], fov: { landscape: 50, portrait: 62 },
 };
 // Bigger than in the old harbor so it reads against a whole island, sails trimmed so they show from behind.
-export const boat = { scale: 1.4, sailTrim: 0.5 };
+export const boat = { scale: 1.4, sailTrim: 0.5, bell: true };
 
 function skyTexture() {
   const sky = document.createElement('canvas');
