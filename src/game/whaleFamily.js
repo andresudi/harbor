@@ -3,20 +3,20 @@
 // and expanding surface ripples. Zero Three.js imports; nothing here blocks boat sailing.
 
 export const WHALE_POD = [
-  { id: 'mother', x: -23.5, z: 17.5, heading: 0.28, scale: 1.12, diveDelay: 0 },
-  { id: 'calf-back', x: -16.8, z: 14.8, heading: Math.PI - 0.62, scale: 0.54, diveDelay: 0.45 },
-  { id: 'calf-front', x: -15.8, z: 21.2, heading: 0.36, scale: 0.60, diveDelay: 0.85 },
+  { id: 'mother', x: -24.5, z: 18.5, heading: 0.16, scale: 1.40, diveDelay: 0 },
+  { id: 'calf-back', x: -17.0, z: 15.2, heading: Math.PI - 0.62, scale: 0.56, diveDelay: 0.45 },
+  { id: 'calf-front', x: -16.2, z: 21.4, heading: 0.30, scale: 0.56, diveDelay: 0.85 },
 ];
 
-export const WHALE_TRIGGER_RADIUS = 12;
-export const WHALE_REARM_RADIUS = 20;
+export const WHALE_TRIGGER_RADIUS = 13;
+export const WHALE_REARM_RADIUS = 22;
 export const WHALE_DIVE_DURATION = 5.4;
 
 const INDIVIDUAL_DIVE_WINDOW = 4.0;
 const SPOUT_CYCLE = 5.5;
 const DIVE_RIPPLE_ANCHORS = [
-  { x: -24.2, z: 21.0, delay: 0.15 },
-  { x: -20.5, z: 18.4, delay: 0.65 },
+  { x: -25.5, z: 22.8, delay: 0.15 },
+  { x: -21.2, z: 20.0, delay: 0.65 },
 ];
 
 function smoothstep(x) {
@@ -36,7 +36,7 @@ function restingMembers() {
     spoutScale: desc.id === 'mother' ? 0.85 : 0,
     spoutOpacity: desc.id === 'mother' ? 0.85 : 0,
     ringScale: 1,
-    ringOpacity: 0.72,
+    ringOpacity: 0.66,
   }));
 }
 
@@ -153,15 +153,15 @@ export function stepWhaleFamily(pod, { boat = null, dt = 0, reducedMotion = fals
       member.spoutScale = 0;
       member.spoutOpacity = 0;
       const submerged = Math.max(0, Math.min(1, -pose.yOffset / (1.8 * desc.scale)));
-      member.ringScale = 1 + 0.32 * submerged;
-      member.ringOpacity = 0.72 * (1 - 0.75 * submerged);
+      member.ringScale = 1 + 0.30 * submerged;
+      member.ringOpacity = 0.66 * (1 - 0.75 * submerged);
     } else {
       member.yOffset = idleBob;
       member.pitch = idlePitch;
       member.spoutScale = desc.id === 'mother' ? 0.55 + 0.45 * spoutWave : 0;
-      member.spoutOpacity = desc.id === 'mother' ? 0.62 + 0.33 * spoutWave : 0;
-      member.ringScale = 1 + 0.04 * Math.sin(pod.clock * 1.5 + i * 1.7);
-      member.ringOpacity = 0.72;
+      member.spoutOpacity = desc.id === 'mother' ? 0.68 + 0.28 * spoutWave : 0;
+      member.ringScale = 1 + 0.035 * Math.sin(pod.clock * 1.5 + i * 1.7);
+      member.ringOpacity = 0.66;
     }
   }
 

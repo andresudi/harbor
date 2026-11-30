@@ -115,37 +115,40 @@ describe('whaleFamilyMesh procedural sculpture', () => {
     // Plan global constraint: whale family <= 6 draw calls / meshes.
     expect(meshes).toBeLessThanOrEqual(6);
 
-    // Body uses FrontSide with outward-facing normals (no DoubleSide hiding inside-out faces)
-    // and no oversized belly box protruding past the tapered rear tail.
+    // Body and baleen both use FrontSide with outward-facing normals (no DoubleSide masking)
+    // and no wide belly overhang past the tapered rear tail.
     const bodyMesh = wf.group.getObjectByName('whale-bodies');
+    const baleenMesh = wf.group.getObjectByName('whale-baleen');
     expect(bodyMesh).toBeTruthy();
+    expect(baleenMesh).toBeTruthy();
     expect(bodyMesh.material.side).toBe(FrontSide);
-    const pos = bodyMesh.geometry.getAttribute('position');
+    expect(baleenMesh.material.side).toBe(FrontSide);
     let inwardCount = 0;
-    for (let i = 0; i < pos.count; i += 3) {
-      const ax = pos.getX(i), ay = pos.getY(i), az = pos.getZ(i);
-      const bx = pos.getX(i + 1), by = pos.getY(i + 1), bz = pos.getZ(i + 1);
-      const cx = pos.getX(i + 2), cy = pos.getY(i + 2), cz = pos.getZ(i + 2);
-      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
-      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
-      const nx = e1y * e2z - e1z * e2y;
-      const ny = e1z * e2x - e1x * e2z;
-      const nz = e1x * e2y - e1y * e2x;
-      // Centroid relative to whale interior spine [0, 0.25, 0]
-      const mx = (ax + bx + cx) / 3;
-      const my = (ay + by + cy) / 3 - 0.25;
-      const mz = (az + bz + cz) / 3;
-      // Exclude the intentionally downward-facing underside ledge of the overhanging upper lip.
-      const isLipUnderside = my > 0.65 && ny < 0 && Math.abs(ny) > Math.hypot(nx, nz) * 1.5;
-      if (!isLipUnderside && nx * mx + ny * my + nz * mz < -0.05) inwardCount += 1;
-      // Tapered tail aft of x = -2.45 must not be wider than 1.15 units (no wide belly box overhang).
-      for (const [vx, vz] of [[ax, az], [bx, bz], [cx, cz]]) {
-        if (vx < -2.45) expect(Math.abs(vz), `tail overhang at x=${vx.toFixed(2)}`).toBeLessThanOrEqual(1.15);
+    for (const mesh of [bodyMesh, baleenMesh]) {
+      const pos = mesh.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i += 3) {
+        const ax = pos.getX(i), ay = pos.getY(i), az = pos.getZ(i);
+        const bx = pos.getX(i + 1), by = pos.getY(i + 1), bz = pos.getZ(i + 1);
+        const cx = pos.getX(i + 2), cy = pos.getY(i + 2), cz = pos.getZ(i + 2);
+        const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+        const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+        const nx = e1y * e2z - e1z * e2y;
+        const ny = e1z * e2x - e1x * e2z;
+        const nz = e1x * e2y - e1y * e2x;
+        // Relative to geometric body center [-0.5, 0.25, 0] (body spans x = -4.25..+3.34).
+        const mx = (ax + bx + cx) / 3 + 0.5;
+        const my = (ay + by + cy) / 3 - 0.25;
+        const mz = (az + bz + cz) / 3;
+        const isLipUnderside = my > 0.55 && ny < 0 && Math.abs(ny) > Math.hypot(nx, nz) * 1.5;
+        if (!isLipUnderside && nx * mx + ny * my + nz * mz < -0.05) inwardCount += 1;
+        for (const [vx, vz] of [[ax, az], [bx, bz], [cx, cz]]) {
+          if (vx < -3.15) expect(Math.abs(vz), `tail overhang at x=${vx.toFixed(2)}`).toBeLessThanOrEqual(0.95);
+        }
       }
     }
     expect(inwardCount).toBe(0);
 
-    // Eyes sit cleanly outside cheek width (|z| >= 1.79) and both catchlights sit strictly in front of the pupil along the eye plane normal.
+    // Eyes sit cleanly outside the sleek cheek (|z| >= 1.34) and catchlight sits strictly in front of the pupil.
     const eyeMesh = wf.group.getObjectByName('whale-eyes');
     expect(eyeMesh).toBeTruthy();
     const eyePos = eyeMesh.geometry.getAttribute('position');
@@ -157,14 +160,12 @@ describe('whaleFamilyMesh procedural sculpture', () => {
       const vx = eyePos.getX(i), vy = eyePos.getY(i), vz = eyePos.getZ(i);
       const side = Math.sign(vz);
       minAbsZ = Math.min(minAbsZ, Math.abs(vz));
-      // Signed projection along the eye plane's outward normal (0.03, 0.20, 0.979 * side).
-      const proj = vx * 0.03 + vy * 0.20 + vz * 0.979 * side;
+      const proj = vx * 0.03 + vy * 0.24 + vz * 0.970 * side;
       const r = eyeCol.getX(i), g = eyeCol.getY(i), b = eyeCol.getZ(i);
       if (r < 0.05 && g < 0.05 && b < 0.05) maxPupilProj = Math.max(maxPupilProj, proj);
-      // Glints have lift 0.032 (proj > base + 0.025) vs outer white ring (lift 0).
-      if (r > 0.7 && g > 0.8 && b > 0.9 && proj > 2.025) minGlintProj = Math.min(minGlintProj, proj);
+      if (r > 0.95 && g > 0.95 && b > 0.95 && proj > 1.64) minGlintProj = Math.min(minGlintProj, proj);
     }
-    expect(minAbsZ).toBeGreaterThanOrEqual(1.79);
+    expect(minAbsZ).toBeGreaterThanOrEqual(1.34);
     expect(minGlintProj).toBeLessThan(Infinity);
     expect(minGlintProj).toBeGreaterThan(maxPupilProj + 0.01);
 

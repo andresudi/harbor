@@ -6,16 +6,16 @@ import { WHALE_POD, createWhaleFamily, stepWhaleFamily } from '../../game/whaleF
 import { Builder } from './primitives.js';
 import { waveShader } from './water.js';
 
-// Palette sampled directly from the target artwork (docs/concepts/offshore-master-target.jpg).
-const CROWN_TONES = ['#96a8ce', '#889bc2', '#7e91b9', '#90a2c8'];
-const FLANK_TONES = ['#7487ae', '#6b7ea5', '#7b8eb5', '#65779d'];
-const LOWER_TONES = ['#5b6d91', '#526386', '#627498', '#4d5e80'];
-const LIP_DARK = '#243042';
-const LIP_EDGE = '#324258';
-const BALEEN_TOP = '#fff8ea';
-const BALEEN_MID = '#f7ebd4';
-const BALEEN_LOW = '#ebd8ba';
-const BALEEN_GROOVE = '#413a3d';
+// Cool periwinkle-slate body with luminous warm-ivory baleen and pale-aqua water accents.
+const CROWN_TONES = ['#9bb0d8', '#8ea3cc', '#8499c4', '#94a8d1'];
+const FLANK_TONES = ['#778cb5', '#6e83ac', '#7f94bd', '#687ca4'];
+const LOWER_TONES = ['#5a6d94', '#52658a', '#61749b', '#4c5e82'];
+const LIP_DARK = '#27364c';
+const LIP_EDGE = '#344761';
+const BALEEN_TOP = '#fffdf5';
+const BALEEN_MID = '#f7ebd5';
+const BALEEN_LOW = '#e2cca8';
+const BALEEN_GROOVE = '#4c464a';
 
 /**
  * Attaches wave height displacement + per-instance opacity so all waterline rings ride
@@ -44,39 +44,64 @@ function rideWavesInstanced(material, time, lift = 0.05) {
 }
 
 /**
- * Arched mouth seam height yMouth(u) along the lower-front jaw for u in [0, 1]
- * (u = 0 at back mouth corner x = 0.25 under the eye, u = 1 at front snout x = 3.16).
+ * Sweeping arched smile curve yMouth(u) along the jaw for u in [0, 1]
+ * (u = 0 at back mouth corner x = -0.05 beneath the eye, u = 1 at snout front x = 3.22).
  */
 function mouthCurveY(u) {
-  return 0.12 + 1.18 * Math.sin(u * Math.PI * 0.52) ** 0.82;
+  return 0.02 + 0.94 * (Math.sin(u * Math.PI * 0.5) ** 0.74);
 }
 
 /**
- * Watertight low-poly whale body (+X forward snout, +Y up, waterline at y = 0).
- * Every triangle is wound outward (FrontSide, zero DoubleSide masking):
- * faceted periwinkle-slate dome, crisp overhanging dark upper lip, recessed warm cream
- * pleated baleen jaw with carved vertical grooves, and tapered keel closure.
+ * Shared U-shaped jaw profile from port corner (t = -1, -Z) around front snout (t = 0, +X)
+ * to starboard corner (t = +1, +Z). Slopes smoothly inward from the overhanging upper lip
+ * down to the submerged chin so the baleen curves like a gentle whale jaw, not a vertical fence.
+ */
+function jawProfile(t) {
+  const angle = t * (Math.PI * 0.5);
+  const cosA = Math.cos(angle);
+  const sinA = Math.sin(angle);
+  const xOuter = -0.05 + 3.29 * (cosA ** 0.72);
+  const zOuter = 1.40 * Math.sign(sinA) * (Math.abs(sinA) ** 0.80);
+  const u = Math.min(1, Math.max(0, (xOuter + 0.05) / (3.24 + 0.05)));
+  const lip = mouthCurveY(u);
+  const yLipTop = lip + 0.09;
+  const yLipBot = lip - 0.10;
+  // Curve smoothly inward from upper lip -> mid baleen crease -> submerged throat.
+  const xTop = -0.05 + 3.16 * (cosA ** 0.72);
+  const zTop = 1.32 * Math.sign(sinA) * (Math.abs(sinA) ** 0.80);
+  const xMid = -0.05 + 3.04 * (cosA ** 0.72);
+  const zMid = 1.25 * Math.sign(sinA) * (Math.abs(sinA) ** 0.80);
+  const xBot = -0.05 + 2.74 * (cosA ** 0.72);
+  const zBot = 1.10 * Math.sign(sinA) * (Math.abs(sinA) ** 0.80);
+  const yMid = Math.max(-0.10, yLipBot * 0.40);
+  const yBot = -0.68;
+  return { xOuter, zOuter, yLipTop, yLipBot, xTop, zTop, xMid, zMid, xBot, zBot, yMid, yBot };
+}
+
+/**
+ * Sleek elongated low-poly whale dorsal body + overhanging dark upper lip (+X forward snout,
+ * +Y up, waterline at y = 0). Length ~7.5 u, beam ~2.8 u for a graceful arched silhouette.
+ * Every triangle is wound strictly outward (FrontSide).
  */
 function buildWhaleBodyGeometry() {
   const b = new Builder();
 
-  // 1. Rear body loft (tail stock x = -3.45 forward to mouth corner x = 0.25).
-  // Each station: [x, halfWidth, yTop, yBase]
+  // Rear sloping back loft (tail entry x = -4.25 up to mouth corner x = -0.05).
+  // Station: [x, halfWidth, yTop, yEdge]
   const rearStations = [
-    [-3.45, 0.52, -0.05, -0.72],
-    [-2.45, 1.12, 0.72, -0.82],
-    [-1.30, 1.54, 1.44, -0.86],
-    [-0.05, 1.80, 1.94, -0.86],
-    [0.25, 1.80, 1.99, -0.84],
+    [-4.25, 0.42, -0.08, -0.66],
+    [-3.15, 0.86, 0.60, -0.76],
+    [-1.95, 1.18, 1.28, -0.82],
+    [-0.85, 1.36, 1.78, -0.84],
+    [-0.05, 1.39, 2.02, -0.84],
   ];
-  // Front dome stations (mouth corner x = 0.25 forward to blunt snout tip x = 3.16).
-  // Lower rim tracks mouthCurveY(u) cleanly so the rear cheek never slices across baleen plates.
+  // Front forehead-to-snout dome loft (mouth corner x = -0.05 forward to blunt rounded snout x = 3.22).
   const frontStations = [
-    [0.25, 1.80, 1.99, mouthCurveY(0)],
-    [1.15, 1.80, 2.04, mouthCurveY((1.15 - 0.25) / (3.16 - 0.25))],
-    [2.15, 1.56, 1.82, mouthCurveY((2.15 - 0.25) / (3.16 - 0.25))],
-    [2.85, 1.08, 1.62, mouthCurveY((2.85 - 0.25) / (3.16 - 0.25))],
-    [3.16, 0.52, 1.46, mouthCurveY(1)],
+    [-0.05, 1.39, 2.02, mouthCurveY(0)],
+    [0.95, 1.40, 2.12, mouthCurveY((0.95 + 0.05) / (3.22 + 0.05))],
+    [1.95, 1.27, 1.92, mouthCurveY((1.95 + 0.05) / (3.22 + 0.05))],
+    [2.78, 0.94, 1.56, mouthCurveY((2.78 + 0.05) / (3.22 + 0.05))],
+    [3.22, 0.48, 1.24, mouthCurveY(1)],
   ];
 
   const radialSteps = 8;
@@ -86,15 +111,15 @@ function buildWhaleBodyGeometry() {
       const a = (j / radialSteps) * Math.PI; // 0 = starboard (+Z), PI/2 = crown (+Y), PI = port (-Z)
       const sinA = Math.sin(a);
       const cosA = Math.cos(a);
-      const shoulder = 1 + 0.08 * Math.sin(a * 2) * Math.sin(a);
+      const shoulder = 1 + 0.06 * Math.sin(a * 2) * Math.sin(a);
       const z = cosA * w * shoulder;
-      const y = yEdge + (yTop - yEdge) * (sinA ** 0.88);
+      const y = yEdge + (yTop - yEdge) * (sinA ** 0.84);
       pts.push([x, y, z]);
     }
     return pts;
   }
 
-  function loftSection(stationList, indexOffset) {
+  function loftSection(stationList, offset) {
     const rings = stationList.map(ringPoints);
     for (let i = 0; i < rings.length - 1; i++) {
       const r0 = rings[i];
@@ -102,8 +127,8 @@ function buildWhaleBodyGeometry() {
       for (let j = 0; j < radialSteps; j++) {
         const midAngle = ((j + 0.5) / radialSteps) * Math.PI;
         const heightBand = Math.sin(midAngle);
-        const palette = heightBand > 0.78 ? CROWN_TONES : (heightBand > 0.42 ? FLANK_TONES : LOWER_TONES);
-        const color = palette[((i + indexOffset) * 3 + j) % palette.length];
+        const palette = heightBand > 0.75 ? CROWN_TONES : (heightBand > 0.38 ? FLANK_TONES : LOWER_TONES);
+        const color = palette[((i + offset) * 3 + j) % palette.length];
         b.quad(r0[j], r1[j], r1[j + 1], r0[j + 1], color);
       }
     }
@@ -113,65 +138,39 @@ function buildWhaleBodyGeometry() {
   const rearRings = loftSection(rearStations, 0);
   const frontRings = loftSection(frontStations, rearStations.length);
 
-  // Close the rear mouth-corner vertical step (x = 0.25, from yBase -0.84 up to mouthCurveY(0)) on both sides.
+  // Close the mouth-corner vertical step (x = -0.05) on starboard & port.
   const cornerRear = rearRings[rearRings.length - 1];
   const cornerFront = frontRings[0];
-  // Starboard (+Z, j = 0): outward normal +X
-  b.tri(cornerRear[0], [0.25, -0.84, 0], cornerFront[0], LIP_DARK);
-  // Port (-Z, j = radialSteps): outward normal +X
-  b.tri(cornerFront[radialSteps], [0.25, -0.84, 0], cornerRear[radialSteps], LIP_DARK);
+  b.tri(cornerRear[0], [-0.05, -0.84, 0], cornerFront[0], LIP_DARK);
+  b.tri(cornerFront[radialSteps], [-0.05, -0.84, 0], cornerRear[radialSteps], LIP_DARK);
 
-  // Cap blunt front nose dome cleanly above the upper lip (outward +X winding).
+  // Cap blunt front nose dome above upper lip (outward +X winding).
   const frontRing = frontRings[frontRings.length - 1];
-  const noseTip = [3.28, frontStations[frontStations.length - 1][3] + 0.04, 0];
+  const noseTip = [3.34, mouthCurveY(1) + 0.08, 0];
   for (let j = 0; j < radialSteps; j++) {
     const color = j >= 2 && j <= 5 ? CROWN_TONES[j % CROWN_TONES.length] : FLANK_TONES[j % FLANK_TONES.length];
     b.tri(frontRing[j], noseTip, frontRing[j + 1], color);
   }
 
-  // Cap submerged rear tail stock cleanly (outward -X winding).
+  // Cap submerged rear tail entry (outward -X winding).
   const backRing = rearRings[0];
-  const tailCenter = [-3.65, -0.38, 0];
+  const tailCenter = [-4.45, -0.36, 0];
   for (let j = 0; j < radialSteps; j++) {
     b.tri(backRing[j + 1], tailCenter, backRing[j], LOWER_TONES[0]);
   }
 
-  // Tapered bottom keel closure along the rear stations (outward -Y winding, zero side overhang).
+  // Tapered bottom keel closure along rear stations (outward -Y winding, zero side overhang).
   for (let i = 0; i < rearRings.length - 1; i++) {
     const r0 = rearRings[i];
     const r1 = rearRings[i + 1];
     b.quad(r0[0], r0[radialSteps], r1[radialSteps], r1[0], LOWER_TONES[1]);
   }
 
-  // 2. Crisp dark overhanging upper lip band & recessed warm cream pleated baleen jaw.
-  // Sweep along a continuous U-shaped arch from port corner (t = -1, -Z) around snout front (t = 0, +X) to starboard (t = +1, +Z).
-  // All quads use outward winding (aTop -> cTop -> cBot -> aBot) for FrontSide shading and accurate shadow bias.
-  const plates = 12;
-  const jawProfile = (t) => {
-    const angle = t * (Math.PI * 0.5);
-    const cosA = Math.cos(angle);
-    const sinA = Math.sin(angle);
-    const xOuter = 0.25 + 2.95 * (cosA ** 0.78);
-    const zOuter = 1.81 * Math.sign(sinA) * (Math.abs(sinA) ** 0.82);
-    const u = Math.min(1, Math.max(0, (xOuter - 0.25) / (3.16 - 0.25)));
-    const yLipTop = mouthCurveY(u) + 0.10; // tucks cleanly behind upper dome rim
-    const yLipBot = mouthCurveY(u) - 0.11;
-    const xInner = 0.25 + 2.82 * (cosA ** 0.78);
-    const zInner = 1.69 * Math.sign(sinA) * (Math.abs(sinA) ** 0.82);
-    const yMid = Math.max(-0.04, yLipBot * 0.44);
-    const yBot = -0.66;
-    return { xOuter, zOuter, yLipTop, yLipBot, xInner, zInner, yMid, yBot };
-  };
-
-  const jawFloorCenter = [1.35, -0.66, 0];
-
-  for (let p = 0; p < plates; p++) {
-    const t0 = -1 + (p / plates) * 2;
-    const t1 = -1 + ((p + 1) / plates) * 2;
-    const a = jawProfile(t0);
-    const c = jawProfile(t1);
-
-    // Overhanging dark upper lip front face (outward winding).
+  // Crisp dark navy overhanging upper lip band framing the ivory baleen smile.
+  const segments = 10;
+  for (let p = 0; p < segments; p++) {
+    const a = jawProfile(-1 + (p / segments) * 2);
+    const c = jawProfile(-1 + ((p + 1) / segments) * 2);
     b.quad(
       [a.xOuter, a.yLipTop, a.zOuter],
       [c.xOuter, c.yLipTop, c.zOuter],
@@ -179,62 +178,12 @@ function buildWhaleBodyGeometry() {
       [a.xOuter * 0.994, a.yLipBot, a.zOuter * 0.994],
       LIP_EDGE,
     );
-    // Overhanging upper lip underside shadow ledge (outward -Y winding).
     b.quad(
       [a.xOuter * 0.994, a.yLipBot, a.zOuter * 0.994],
       [c.xOuter * 0.994, c.yLipBot, c.zOuter * 0.994],
-      [c.xInner * 0.96, c.yLipBot - 0.02, c.zInner * 0.96],
-      [a.xInner * 0.96, a.yLipBot - 0.02, a.zInner * 0.96],
+      [c.xTop * 0.97, c.yLipBot - 0.02, c.zTop * 0.97],
+      [a.xTop * 0.97, a.yLipBot - 0.02, a.zTop * 0.97],
       LIP_DARK,
-    );
-
-    // Split each baleen plate into warm cream plate body + narrow crisp dark vertical groove.
-    const grooveFrac = 0.13;
-    const tPlateEnd = t1 - (t1 - t0) * grooveFrac;
-    const g = jawProfile(tPlateEnd);
-    const bulge = 1.022;
-
-    // Upper cream baleen row (tucked behind overhanging lip, outward winding).
-    b.quad(
-      [a.xInner, a.yLipBot + 0.04, a.zInner],
-      [g.xInner, g.yLipBot + 0.04, g.zInner],
-      [g.xInner * bulge, g.yMid, g.zInner * bulge],
-      [a.xInner * bulge, a.yMid, a.zInner * bulge],
-      p % 2 === 0 ? BALEEN_TOP : BALEEN_MID,
-    );
-    // Lower cream baleen row curving smoothly into the water (outward winding).
-    b.quad(
-      [a.xInner * bulge, a.yMid, a.zInner * bulge],
-      [g.xInner * bulge, g.yMid, g.zInner * bulge],
-      [g.xInner * 0.96, g.yBot, g.zInner * 0.96],
-      [a.xInner * 0.96, a.yBot, a.zInner * 0.96],
-      p % 2 === 0 ? BALEEN_MID : BALEEN_LOW,
-    );
-
-    // Crisp dark vertical baleen groove separating adjacent cream plates (outward winding).
-    if (p < plates - 1) {
-      b.quad(
-        [g.xInner * 0.99, g.yLipBot + 0.03, g.zInner * 0.99],
-        [c.xInner * 0.99, c.yLipBot + 0.03, c.zInner * 0.99],
-        [c.xInner * 1.008, c.yMid, c.zInner * 1.008],
-        [g.xInner * 1.008, g.yMid, g.zInner * 1.008],
-        BALEEN_GROOVE,
-      );
-      b.quad(
-        [g.xInner * 1.008, g.yMid, g.zInner * 1.008],
-        [c.xInner * 1.008, c.yMid, c.zInner * 1.008],
-        [c.xInner * 0.955, c.yBot, c.zInner * 0.955],
-        [g.xInner * 0.955, g.yBot, g.zInner * 0.955],
-        BALEEN_GROOVE,
-      );
-    }
-
-    // Bottom jaw floor fan closing beneath the baleen plates (outward -Y winding).
-    b.tri(
-      [a.xInner * 0.96, a.yBot, a.zInner * 0.96],
-      [c.xInner * 0.96, c.yBot, c.zInner * 0.96],
-      jawFloorCenter,
-      LOWER_TONES[1],
     );
   }
 
@@ -242,26 +191,84 @@ function buildWhaleBodyGeometry() {
 }
 
 /**
- * Unlit high-contrast storybook eyes (both sides): crisp white circular outline ring,
- * glossy jet-black pupil, and two white specular catchlights strictly offset along the
- * cheek outward normal so zero vertices clip into the hull or sit behind the pupil.
+ * Separate luminous warm-ivory curved baleen jaw mesh (10 broad faceted ivory plates
+ * separated by delicate warm-taupe hairlines) so the smile stays bright cream even on the
+ * sun-shaded south-east side of the whale. Every triangle wound outward (FrontSide).
+ */
+function buildWhaleBaleenGeometry() {
+  const b = new Builder();
+  const plates = 9;
+  const floorCenter = [1.2, -0.68, 0];
+
+  for (let p = 0; p < plates; p++) {
+    const t0 = -1 + (p / plates) * 2;
+    const t1 = -1 + ((p + 1) / plates) * 2;
+    const a = jawProfile(t0);
+    const c = jawProfile(t1);
+    const grooveFrac = 0.075; // crisp warm-charcoal plate seam without bulky gaps
+    const g = jawProfile(t1 - (t1 - t0) * grooveFrac);
+
+    // Upper ivory baleen row (tucked behind overhanging lip, sloping gently inward)
+    b.quad(
+      [a.xTop, a.yLipBot + 0.05, a.zTop],
+      [g.xTop, g.yLipBot + 0.05, g.zTop],
+      [g.xMid, g.yMid, g.zMid],
+      [a.xMid, a.yMid, a.zMid],
+      p % 2 === 0 ? BALEEN_TOP : BALEEN_MID,
+    );
+    // Lower ivory baleen row curving smoothly inward beneath the waterline
+    b.quad(
+      [a.xMid, a.yMid, a.zMid],
+      [g.xMid, g.yMid, g.zMid],
+      [g.xBot, g.yBot, g.zBot],
+      [a.xBot, a.yBot, a.zBot],
+      p % 2 === 0 ? BALEEN_MID : BALEEN_LOW,
+    );
+
+    // Delicate warm-grey baleen pleat line
+    if (p < plates - 1) {
+      b.quad(
+        [g.xTop * 0.996, g.yLipBot + 0.04, g.zTop * 0.996],
+        [c.xTop * 0.996, c.yLipBot + 0.04, c.zTop * 0.996],
+        [c.xMid * 0.996, c.yMid, c.zMid * 0.996],
+        [g.xMid * 0.996, g.yMid, g.zMid * 0.996],
+        BALEEN_GROOVE,
+      );
+      b.quad(
+        [g.xMid * 0.996, g.yMid, g.zMid * 0.996],
+        [c.xMid * 0.996, c.yMid, c.zMid * 0.996],
+        [c.xBot * 0.996, c.yBot, c.zBot * 0.996],
+        [g.xBot * 0.996, g.yBot, g.zBot * 0.996],
+        BALEEN_GROOVE,
+      );
+    }
+
+    // Closed chin underside (outward -Y winding)
+    b.tri([a.xBot, a.yBot, a.zBot], [c.xBot, c.yBot, c.zBot], floorCenter, BALEEN_LOW);
+  }
+
+  return b.finish();
+}
+
+/**
+ * Cute glossy black bead eyes (both sides) with a razor-thin subtle white outline rim
+ * and a single crisp white specular catchlight dot, placed flush outside the sleek cheek.
  */
 function buildWhaleEyesGeometry() {
   const b = new Builder();
 
   for (const side of [-1, 1]) {
-    // Cheek surface outward normal at (x = 0.62, y = 0.88) where halfWidth = 1.80 is flat in X.
     const nx = 0.03;
-    const ny = 0.20;
-    const nz = 0.979 * side;
-    const ux = 0.999;
+    const ny = 0.24;
+    const nz = 0.970 * side;
+    const ux = 0.9995;
     const uy = 0;
     const uz = -0.031 * side;
-    const vx = 0;
-    const vy = 0.980;
-    const vz = -0.200 * side;
+    const vx = -0.007;
+    const vy = 0.971;
+    const vz = -0.240 * side;
 
-    const addDisc = (baseX, baseY, baseZ, lift, uOff, vOff, radius, color, sides = 12) => {
+    const addDisc = (baseX, baseY, baseZ, lift, uOff, vOff, radius, color, sides = 14) => {
       const cx = baseX + nx * lift + ux * uOff + vx * vOff;
       const cy = baseY + ny * lift + uy * uOff + vy * vOff;
       const cz = baseZ + nz * lift + uz * uOff + vz * vOff;
@@ -285,42 +292,42 @@ function buildWhaleEyesGeometry() {
       }
     };
 
-    const r = 0.29;
-    const bx = 0.62;
-    const by = 0.88;
-    const bz = side * 1.85;
-    addDisc(bx, by, bz, 0.000, 0, 0, r, '#ffffff', 12);
-    addDisc(bx, by, bz, 0.016, 0, 0, r * 0.78, '#131922', 12);
-    addDisc(bx, by, bz, 0.032, 0.062, 0.072, r * 0.26, '#ffffff', 8);
-    addDisc(bx, by, bz, 0.032, -0.048, -0.056, r * 0.11, '#dceaf8', 6);
+    const r = 0.27;
+    const bx = 0.52;
+    const by = 0.96;
+    const bz = side * 1.42;
+    // Crisp white crescent outline -> glossy jet-black bead pupil -> bright upper-left catchlight.
+    addDisc(bx, by, bz, 0.000, 0, 0, r, '#ffffff', 14);
+    addDisc(bx, by, bz, 0.015, 0.014, -0.012, r * 0.86, '#111622', 14);
+    addDisc(bx, by, bz, 0.030, -0.055, 0.064, r * 0.23, '#ffffff', 8);
   }
 
   return b.finish();
 }
 
 /**
- * Sculpted faceted water spout (mother whale): curved translucent aqua-white jet stem,
- * chunky 3-lobe faceted low-poly cloud crown, and 3 floating splash droplet beads.
+ * Luminous ice-blue-to-white flared water spout (mother whale): curving cyan jet stem
+ * blossoming into a puffy 4-lobe sculpted cloud crown + 3 bright aqua-white droplets.
  */
 function buildSpoutGeometry() {
   const b = new Builder();
-  b.beam([0, 0, 0], [-0.05, 0.92, 0], 0.13, 0.20, '#c8f4fc', 7);
-  b.beam([-0.05, 0.92, 0], [-0.10, 1.82, 0], 0.20, 0.44, '#e6fbff', 7);
+  b.beam([0, 0, 0], [-0.05, 0.88, 0], 0.12, 0.22, '#7fdcf8', 7);
+  b.beam([-0.05, 0.88, 0], [-0.10, 1.78, 0], 0.22, 0.50, '#bceeff', 7);
 
-  b.rock(-0.62, 2.12, 0.08, 0.60, 0.44, 0.50, '#dcf7fe', 0.3);
-  b.rock(0.08, 2.58, -0.02, 0.74, 0.60, 0.60, '#f7feff', 0.8);
-  b.rock(0.60, 2.02, -0.08, 0.52, 0.40, 0.48, '#cff3fc', 1.4);
-  b.rock(-0.08, 1.98, 0.20, 0.44, 0.34, 0.40, '#eefcff', 0.5);
+  b.rock(-0.62, 2.04, 0.06, 0.58, 0.44, 0.48, '#b8efff', 0.3);
+  b.rock(0.06, 2.52, -0.02, 0.74, 0.58, 0.58, '#eefcff', 0.8);
+  b.rock(0.58, 1.96, -0.06, 0.50, 0.38, 0.44, '#a6e8fd', 1.4);
+  b.rock(-0.08, 1.92, 0.18, 0.42, 0.32, 0.38, '#dcf7ff', 0.5);
 
-  b.rock(-1.02, 1.48, 0.22, 0.20, 0.17, 0.18, '#e6faff', 0.2);
-  b.rock(-0.56, 1.14, 0.38, 0.14, 0.12, 0.13, '#d2f5fd', 0.9);
-  b.rock(0.98, 1.66, -0.20, 0.17, 0.15, 0.16, '#eefcff', 1.7);
+  b.rock(-1.04, 1.42, 0.18, 0.20, 0.16, 0.18, '#c6f3ff', 0.2);
+  b.rock(-0.58, 1.06, 0.34, 0.14, 0.12, 0.13, '#a4e8fc', 0.9);
+  b.rock(0.96, 1.62, -0.18, 0.17, 0.14, 0.16, '#daf7ff', 1.7);
 
   return b.finish();
 }
 
-/** Builds 1 or 2 concentric thin flat waterline ripple rings into a single BufferGeometry. */
-function buildConcentricRingGeometry(radiiPairs, segments = 32) {
+/** Builds delicate thin concentric elliptical waterline rings into one BufferGeometry. */
+function buildConcentricRingGeometry(radiiPairs, segments = 36) {
   const positions = [];
   for (const [rxIn, rxOut, rzIn, rzOut] of radiiPairs) {
     for (let i = 0; i < segments; i++) {
@@ -346,14 +353,26 @@ export function buildWhaleFamily({ reducedMotion = false, time } = {}) {
   const waveTime = time ?? { value: 0 };
 
   const bodyGeometry = buildWhaleBodyGeometry();
+  const baleenGeometry = buildWhaleBaleenGeometry();
   const eyeGeometry = buildWhaleEyesGeometry();
   const spoutGeometry = buildSpoutGeometry();
 
   const bodyMaterial = new MeshStandardMaterial({
     flatShading: true,
     vertexColors: true,
-    roughness: 0.78,
+    roughness: 0.74,
     metalness: 0.02,
+    emissive: '#35486e',
+    emissiveIntensity: 0.15,
+    side: FrontSide,
+  });
+  const baleenMaterial = new MeshStandardMaterial({
+    flatShading: true,
+    vertexColors: true,
+    roughness: 0.84,
+    metalness: 0,
+    emissive: '#e8d8be',
+    emissiveIntensity: 0.28,
     side: FrontSide,
   });
   const eyeMaterial = new MeshBasicMaterial({
@@ -363,24 +382,32 @@ export function buildWhaleFamily({ reducedMotion = false, time } = {}) {
   const spoutMaterial = new MeshStandardMaterial({
     flatShading: true,
     vertexColors: true,
-    roughness: 0.42,
-    emissive: '#9be4f8',
-    emissiveIntensity: 0.28,
+    roughness: 0.35,
+    emissive: '#78d8f7',
+    emissiveIntensity: 0.45,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.9,
     depthWrite: false,
   });
 
-  // 5 meshes / 5 draw calls total (within <= 6 plan budget):
-  // 1. Instanced whale bodies, 2. Instanced whale eyes, 3. Mother spout,
-  // 4. Instanced pod waterline rings, 5. Instanced dive ripple rings.
+  // Exactly 6 meshes / 6 draw calls total (within <= 6 plan budget):
+  // 1. whale-bodies, 2. whale-baleen, 3. whale-eyes, 4. whale-spout,
+  // 5. whale-pod-rings, 6. whale-dive-rings.
   const bodiesMesh = new InstancedMesh(bodyGeometry, bodyMaterial, WHALE_POD.length);
   bodiesMesh.name = 'whale-bodies';
-  bodiesMesh.castShadow = true;
+  bodiesMesh.castShadow = false;
   bodiesMesh.receiveShadow = true;
   bodiesMesh.renderOrder = 0;
   bodiesMesh.frustumCulled = false;
   bodiesMesh.instanceMatrix.setUsage(DynamicDrawUsage);
+
+  const baleenMesh = new InstancedMesh(baleenGeometry, baleenMaterial, WHALE_POD.length);
+  baleenMesh.name = 'whale-baleen';
+  baleenMesh.castShadow = false;
+  baleenMesh.receiveShadow = false;
+  baleenMesh.renderOrder = 0;
+  baleenMesh.frustumCulled = false;
+  baleenMesh.instanceMatrix.setUsage(DynamicDrawUsage);
 
   const eyesMesh = new InstancedMesh(eyeGeometry, eyeMaterial, WHALE_POD.length);
   eyesMesh.name = 'whale-eyes';
@@ -392,39 +419,39 @@ export function buildWhaleFamily({ reducedMotion = false, time } = {}) {
   spoutMesh.name = 'whale-spout';
   spoutMesh.renderOrder = 2;
 
-  // Lightweight anchor groups for named scene inspection (mother, calf-back, calf-front).
   const anchors = WHALE_POD.map((desc) => {
     const anchor = new Group();
     anchor.name = `whale-${desc.id}`;
     anchor.position.set(desc.x, 0, desc.z);
     if (desc.id === 'mother') {
-      spoutMesh.position.set(-0.08, 1.90, 0);
+      spoutMesh.position.set(-0.35, 1.70, 0);
       anchor.add(spoutMesh);
     }
     group.add(anchor);
     return anchor;
   });
-  group.add(bodiesMesh, eyesMesh);
+  group.add(bodiesMesh, baleenMesh, eyesMesh);
 
   const ringsGroup = new Group();
   ringsGroup.name = 'whale-rings';
   group.add(ringsGroup);
 
+  // Smooth continuous pale-aqua concentric rings hugging the elongated body waterline.
   const podRingGeom = buildConcentricRingGeometry([
-    [3.85, 4.04, 2.35, 2.52],
-    [4.60, 4.76, 2.95, 3.09],
-  ], 34);
+    [3.92, 4.06, 1.74, 1.87],
+    [4.56, 4.68, 2.26, 2.38],
+  ], 40);
   const podRingOpacities = new InstancedBufferAttribute(new Float32Array(WHALE_POD.length), 1);
   podRingOpacities.setUsage(DynamicDrawUsage);
   podRingGeom.setAttribute('aOpacity', podRingOpacities);
 
-  const diveRingGeom = buildConcentricRingGeometry([[0.93, 1.0, 0.76, 0.82]], 34);
+  const diveRingGeom = buildConcentricRingGeometry([[0.95, 1.0, 0.78, 0.82]], 36);
   const diveRingOpacities = new InstancedBufferAttribute(new Float32Array(2), 1);
   diveRingOpacities.setUsage(DynamicDrawUsage);
   diveRingGeom.setAttribute('aOpacity', diveRingOpacities);
 
   const ringMaterial = new MeshBasicMaterial({
-    color: '#d8f6ff',
+    color: '#bceeff',
     transparent: true,
     opacity: 1,
     depthWrite: false,
@@ -453,8 +480,8 @@ export function buildWhaleFamily({ reducedMotion = false, time } = {}) {
     for (let i = 0; i < WHALE_POD.length; i++) {
       const m = result.members[i];
       const isCalf = m.id !== 'mother';
-      const restLift = isCalf ? 0.14 : 0.04;
-      const restTilt = isCalf ? 0.14 : 0.05;
+      const restLift = isCalf ? 0.06 : -0.04;
+      const restTilt = isCalf ? 0.09 : 0.03;
 
       const anchor = anchors[i];
       anchor.position.set(m.x, m.yOffset + restLift, m.z);
@@ -463,9 +490,16 @@ export function buildWhaleFamily({ reducedMotion = false, time } = {}) {
       anchor.updateMatrix();
 
       bodiesMesh.setMatrixAt(i, anchor.matrix);
+      baleenMesh.setMatrixAt(i, anchor.matrix);
       eyesMesh.setMatrixAt(i, anchor.matrix);
 
-      transform.position.set(m.x, 0, m.z);
+      // Center waterline ring around the emerged body footprint (slightly aft of origin).
+      const ringOffX = -0.35 * m.scale;
+      transform.position.set(
+        m.x + Math.cos(m.heading) * ringOffX,
+        0,
+        m.z + Math.sin(m.heading) * ringOffX,
+      );
       transform.rotation.set(0, -m.heading, 0);
       transform.scale.setScalar(m.ringOpacity > 0.01 ? m.scale * m.ringScale : 0);
       transform.updateMatrix();
@@ -482,6 +516,7 @@ export function buildWhaleFamily({ reducedMotion = false, time } = {}) {
       }
     }
     bodiesMesh.instanceMatrix.needsUpdate = true;
+    baleenMesh.instanceMatrix.needsUpdate = true;
     eyesMesh.instanceMatrix.needsUpdate = true;
     podRingsMesh.instanceMatrix.needsUpdate = true;
     podRingOpacities.needsUpdate = true;
@@ -529,13 +564,14 @@ export function buildWhaleFamily({ reducedMotion = false, time } = {}) {
       };
     },
     dispose() {
-      for (const geom of [bodyGeometry, eyeGeometry, spoutGeometry, podRingGeom, diveRingGeom]) {
+      for (const geom of [bodyGeometry, baleenGeometry, eyeGeometry, spoutGeometry, podRingGeom, diveRingGeom]) {
         geom.dispose();
       }
-      for (const mat of [bodyMaterial, eyeMaterial, spoutMaterial, ringMaterial]) {
+      for (const mat of [bodyMaterial, baleenMaterial, eyeMaterial, spoutMaterial, ringMaterial]) {
         mat.dispose();
       }
       bodiesMesh.dispose();
+      baleenMesh.dispose();
       eyesMesh.dispose();
       podRingsMesh.dispose();
       diveRingsMesh.dispose();

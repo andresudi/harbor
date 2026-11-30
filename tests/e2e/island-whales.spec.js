@@ -60,19 +60,19 @@ test('captures desktop and mobile visual craft shots of the whale pod', async ({
   await page.evaluate(() => document.activeElement?.blur());
 
   // 1. Offshore wide composition matching offshore-master-target.jpg (pod ahead of SW shoal).
-  expect(await page.evaluate(() => window.placeBoat(0, 31))).toBe(true);
+  expect(await page.evaluate(() => window.placeBoat(0, 32))).toBe(true);
   await advance(page, 400);
   await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: `artifacts/whales-offshore-${info.project.name}.png`, animations: 'disabled' });
 
-  // 2. Close-up framing right beside the pod (park just outside 12u trigger so spout & faces stay surfaced!).
-  expect(await page.evaluate(() => window.placeBoat(-19, 30.5))).toBe(true);
+  // 2. Close-up framing right beside the pod (park just outside 13u trigger so spout & faces stay surfaced!).
+  expect(await page.evaluate(() => window.placeBoat(-20, 33))).toBe(true);
   await advance(page, 200);
   await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: `artifacts/whales-closeup-${info.project.name}.png`, animations: 'disabled' });
 
   // 3. Mid-dive moment showing staggered arch & expanding concentric rings.
-  expect(await page.evaluate(() => window.placeBoat(-16, 23))).toBe(true);
+  expect(await page.evaluate(() => window.placeBoat(-16, 24))).toBe(true);
   await advance(page, 1300);
   await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: `artifacts/whales-dive-${info.project.name}.png`, animations: 'disabled' });
