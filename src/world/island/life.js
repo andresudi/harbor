@@ -11,6 +11,8 @@ import { buildVolcano } from './volcanoMesh.js';
 import { buildCliffs } from './cliffsMesh.js';
 import { buildNara } from './naraMesh.js';
 import { buildBottle } from './bottleMesh.js';
+import { buildOctopus } from './octopusMesh.js';
+import { createOctopusState, stepOctopus } from '../../game/octopus.js';
 import { createNaraState, stepNara } from '../../game/nara.js';
 import { BOTTLE, bottlePose } from '../../game/bottle.js';
 
@@ -124,6 +126,11 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   bottle.apply(bottlePose(0, { reducedMotion }), 0);
   group.add(boats, gulls, shadow, coastal.group, waterDetails.group, whales.group, volcano.group, cliffs.group,
     nara.group, naraShadow, bottle.group);
+  const octopus = buildOctopus({ reducedMotion, time });
+  const octopusState = createOctopusState();
+  let octopusPose = stepOctopus(octopusState, { reducedMotion });
+  octopus.apply(octopusPose, 0);
+  group.add(octopus.group);
 
   const transform = new Object3D();
   const sample = { x: 0, y: 0, z: 0 };
@@ -165,6 +172,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       phase: naraPose.phase, held: naraPose.held,
     }),
     bottleSnapshot: () => ({ x: BOTTLE.x, z: BOTTLE.z }),
+    octopusSnapshot: () => ({ phase: octopusPose.phase, progress: Number(octopusPose.progress.toFixed(3)) }),
     triggerFishermanWave: (clock) => coastal.triggerWave(clock),
     update(clock, boat, dt) {
       if (!reducedMotion && time.value !== clock) {
@@ -177,6 +185,8 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       naraPose = stepNara(naraState, { dt: dt ?? 0, boat, reducedMotion });
       nara.apply(naraPose, clock);
       placeNaraShadow();
+      octopusPose = stepOctopus(octopusState, { dt: dt ?? 0, boat, reducedMotion });
+      octopus.apply(octopusPose, clock);
       bottle.apply(bottlePose(clock, { reducedMotion }), clock);
       waterDetails.update(boat, coastal.snapshot().fisherman, dt ?? 0, naraPose);
       whales.update(clock, boat, dt ?? 0);
@@ -191,6 +201,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       cliffs.dispose();
       nara.dispose();
       bottle.dispose();
+      octopus.dispose();
       shadow.material.map.dispose();
       for (const mesh of [boats, gulls, shadow]) {
         mesh.geometry.dispose();
