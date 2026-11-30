@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { isWater } from '../../src/game/island.js';
+import { planIsland } from '../../src/game/islandPlan.js';
 import { shoalFactorAt } from '../../src/game/waterSurface.js';
 import { FISHERMAN_CYCLE, fishermanPose } from '../../src/game/coastalLife.js';
 import {
@@ -7,6 +8,7 @@ import {
   createWhaleFamily, stepWhaleFamily,
 } from '../../src/game/whaleFamily.js';
 import { buildWhaleFamily } from '../../src/world/island/whaleFamilyMesh.js';
+import { buildLife } from '../../src/world/island/life.js';
 
 describe('whale family placement & clearance', () => {
   test('all three whales sit in deep open water clear of coast, shoals, and the fisherman loop', () => {
@@ -106,5 +108,29 @@ describe('whaleFamilyMesh procedural sculpture', () => {
     wf.update(1.0, { x: anchor.x + 4, z: anchor.z }, 0.5);
     expect(wf.snapshot()).toMatchObject({ state: 'diving', dives: 1 });
     wf.dispose();
+  });
+
+  test('buildLife mounts whale-family, steps dive state, exposes whaleSnapshot, and disposes cleanly', () => {
+    const prevDoc = globalThis.document;
+    globalThis.document = {
+      createElement: () => ({
+        width: 64, height: 64,
+        getContext: () => ({
+          createRadialGradient: () => ({ addColorStop() {} }),
+          fillRect() {},
+        }),
+      }),
+    };
+    try {
+      const life = buildLife({ reducedMotion: false, plan: planIsland(391), boatScale: 1.4 });
+      expect(life.group.getObjectByName('whale-family')).toBeTruthy();
+      expect(life.whaleSnapshot()).toMatchObject({ state: 'idle', armed: true, dives: 0 });
+      const anchor = WHALE_POD[0];
+      life.update(0.5, { x: anchor.x + 4, z: anchor.z, heading: 0 }, 0.5);
+      expect(life.whaleSnapshot()).toMatchObject({ state: 'diving', dives: 1 });
+      life.dispose();
+    } finally {
+      globalThis.document = prevDoc;
+    }
   });
 });

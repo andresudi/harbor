@@ -150,7 +150,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       return {
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
-        ...life.coastalSnapshot(), ...life.waterSnapshot(), waterSparkle: water.sparkleEnabled(),
+        ...life.coastalSnapshot(), ...life.waterSnapshot(), whales: life.whaleSnapshot(), waterSparkle: water.sparkleEnabled(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
       };
