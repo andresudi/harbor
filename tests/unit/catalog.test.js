@@ -28,7 +28,7 @@ test('every island place has at least one dock action and caption', () => {
 });
 
 test('getPanelContent resolves about, contact, and every project with verified links', () => {
-  expect(PROFILE.role).toBe('Software engineer · Jakarta');
+  expect(PROFILE.role).toBe('Software engineer');
   const about = getPanelContent('about');
   expect(about).toMatchObject({ kicker: 'About', title: 'About Andre' });
   expect(about.paragraphs.join(' ')).toContain('Software Engineer');
