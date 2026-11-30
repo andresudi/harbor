@@ -160,16 +160,24 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
   const help = element('p', { id: 'help' }, coarse ? COPY.helpTouch : COPY.helpDesktop);
   const caption = element('p', { id: 'caption' });
   caption.setAttribute('aria-live', 'polite');
-  barInfo.append(help, caption);
+  const bellNote = element('p', { id: 'bell-note' });
+  bellNote.setAttribute('aria-live', 'polite');
+  barInfo.append(help, caption, bellNote);
 
   const actions = element('div', { className: 'hud-actions' });
   const dockActions = element('div', { className: 'hud-dock-actions' });
+  const ringBellBtn = element('button', { id: 'ring-bell', type: 'button', className: 'bell-pill' }, 'Ring bell');
+  // Stop pointerdown from bubbling so one-thumb bell taps never start water drag steering.
+  ringBellBtn.addEventListener('pointerdown', (event) => event.stopPropagation());
+  ringBellBtn.addEventListener('click', () => handlers.onRingBell?.());
   const enter = button('enter-workshop', 'Enter workshop', handlers.onEnterWorkshop);
   const radio = button('radio', EXAMPLE_TRACE.question, handlers.onPlayRadio);
+  const sketchbookBtn = button('open-sketchbook', 'Open sketchbook', () => handlers.onOpenSketchbook?.());
+  sketchbookBtn.classList.add('quiet');
   const explore = button('explore', 'Explore the project', handlers.onExplore);
   const back = button('back-to-boat', 'Back to boat', handlers.onBackToBoat);
   back.classList.add('quiet');
-  if (isIsland) actions.append(dockActions, radio, explore, back);
+  if (isIsland) actions.append(dockActions, ringBellBtn, radio, sketchbookBtn, explore, back);
   else actions.append(enter, radio, explore, back);
 
   const barBottom = element('div', { className: 'hud-bar-bottom' });
@@ -244,12 +252,21 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
     return `Sailing to ${PLACE_NAMES[autopilot.place] ?? autopilot.place}… Touch or press any key to steer.`;
   }
 
+  let bellTimer = 0;
+
   return {
     exhibitRoot,
     /** Pins each machine's label above it. `projectAnchor(id)` gives the anchor's canvas position. */
     placeLabels(projectAnchor) {
       project = projectAnchor;
       placeLabels();
+    },
+    announceBell(greeted) {
+      clearTimeout(bellTimer);
+      bellNote.textContent = greeted
+        ? 'Bell rung — the fisherman waves back.'
+        : 'Bell rung across the water.';
+      bellTimer = setTimeout(() => { bellNote.textContent = ''; }, 2400);
     },
     closeMenu() {
       setMenuOpen(false);
@@ -258,14 +275,17 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
       const { mode } = state;
       status.textContent = COPY[mode] ?? '';
       notice.hidden = mode !== 'loading' && mode !== 'failed';
-      progress.hidden = mode !== 'loading';
+      progress.hidden = mode === 'loading' ? false : true;
       retry.hidden = mode !== 'failed';
       if (isIsland) noticeTextBtn.hidden = mode !== 'loading' && mode !== 'failed';
 
       const showOverlay = isIsland && (mode === 'loading' || mode === 'sailing' || mode === 'failed');
       overlayTop.hidden = !showOverlay;
       islandNav.hidden = !(isIsland && mode === 'sailing');
-      if (mode !== 'sailing') setMenuOpen(false);
+      if (mode !== 'sailing') {
+        setMenuOpen(false);
+        bellNote.textContent = '';
+      }
 
       const atDesk = mode === 'workshop' || (mode === 'panel' && state.panelReturnMode === 'workshop');
       const inExhibit = mode === 'exhibit' || (mode === 'panel' && state.panelReturnMode === 'exhibit');
@@ -288,12 +308,14 @@ export function createHud(root, handlers, { variant = 'harbor' } = {}) {
 
       enter.hidden = !atLegacyPier;
       dockActions.hidden = !atPlace;
+      ringBellBtn.hidden = !(isIsland && mode === 'sailing');
       if (atPlace) renderDockActions(state.nearPlace);
 
       // The desk's controls stay in place under the project panel, so focus can return to them.
       const answered = atDesk && state.radio === 'answered';
       radio.hidden = !atDesk;
       radio.textContent = answered ? 'Ask again' : EXAMPLE_TRACE.question;
+      sketchbookBtn.hidden = !(isIsland && answered);
       explore.hidden = !answered;
       back.hidden = !atDesk && !inExhibit;
       top.hidden = !atDesk;
