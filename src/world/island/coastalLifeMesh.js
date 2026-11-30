@@ -265,6 +265,8 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
     const mesh = new Mesh(rippleGeometry, mat);
     mesh.name = `fish-ripple-${index}`;
     mesh.visible = false;
+    // Drawn after the (lagoon-transparent) water so the ring is not painted over.
+    mesh.renderOrder = 2;
     fishGroup.add(mesh);
     return mesh;
   });

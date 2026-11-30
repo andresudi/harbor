@@ -133,7 +133,8 @@ test('a slow device drops to the low tier by itself', async ({ page }) => {
   await setSail(page);
   expect((await snap(page)).tier).toBe('high');
   await expect.poll(async () => (await snap(page)).tier, { timeout: 20000 }).toBe('low');
-  expect(await snap(page)).toMatchObject({ post: false, postSize: null });
+  // The water's sun glints are high-tier only, so they go with the drop too.
+  expect(await snap(page)).toMatchObject({ post: false, postSize: null, waterSparkle: false });
 });
 
 test('returning from a background tab starts the measuring again', async ({ page }) => {

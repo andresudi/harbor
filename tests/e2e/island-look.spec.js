@@ -20,4 +20,11 @@ for (const tier of ['high', 'low']) {
     await advance(page, 600);
     await page.screenshot({ path: `artifacts/island-${info.project.name}-${tier}-east.png` });
   });
+  test(`island mid-sail with its wake, ${tier}`, async ({ page }, info) => {
+    await setSail(page, `?quality=${tier}`);
+    await page.keyboard.down('KeyW');
+    await advance(page, 900);
+    await page.screenshot({ path: `artifacts/island-${info.project.name}-${tier}-wake.png` });
+    await page.keyboard.up('KeyW');
+  });
 }
