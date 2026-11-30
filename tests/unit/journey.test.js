@@ -61,3 +61,43 @@ test('a load that finishes after the visitor returned to the profile is kept', (
 test('losing the world mid-journey fails and forces a reload', () => {
   expect(run(...docked, 'enterWorkshop', 'loadFailed')).toMatchObject({ mode: 'failed', loaded: false });
 });
+
+test('multi-place docking, autopilot, and panel opening from sailing', () => {
+  const sailing = run('setSail', 'loaded');
+  const auto = transition(sailing, {
+    type: 'startAutopilot',
+    place: 'lighthouse',
+    action: { kind: 'panel', target: 'contact' },
+  });
+  expect(auto.autopilot).toEqual({ place: 'lighthouse', action: { kind: 'panel', target: 'contact' } });
+  expect(transition(auto, { type: 'cancelAutopilot' }).autopilot).toBeNull();
+
+  const arrived = transition(auto, { type: 'arriveAutopilot' });
+  expect(arrived).toMatchObject({ autopilot: null, nearDock: true, nearPlace: 'lighthouse' });
+
+  const opened = transition(arrived, { type: 'openPanel', panelId: 'contact' });
+  expect(opened).toMatchObject({ mode: 'panel', activePanel: 'contact', panelReturnMode: 'sailing' });
+  expect(transition(opened, { type: 'closePanel' }).mode).toBe('sailing');
+});
+
+test('entering and leaving a non-workshop exhibit keeps panel return clean', () => {
+  const s = run('setSail', 'loaded', { type: 'dock', near: true, place: 'ampera' }, {
+    type: 'enterExhibit',
+    exhibit: 'ampera',
+    projectId: 'palembang-3d',
+  });
+  expect(s).toMatchObject({ mode: 'exhibit', activeExhibit: 'ampera', activePanel: 'palembang-3d' });
+  const paneled = transition(s, { type: 'openPanel', panelId: 'palembang-3d' });
+  expect(transition(paneled, { type: 'closePanel' }).mode).toBe('exhibit');
+  expect(transition(s, { type: 'backToBoat' })).toMatchObject({ mode: 'sailing', activeExhibit: null, nearPlace: 'ampera' });
+});
+
+test('text version can be opened while loading or sailing and returns cleanly', () => {
+  const fromLoading = run('setSail', 'showText', 'loaded');
+  expect(fromLoading).toMatchObject({ mode: 'text', loaded: true });
+  expect(transition(fromLoading, { type: 'closeText' }).mode).toBe('sailing');
+
+  const fromSailing = run('setSail', 'loaded', 'showText');
+  expect(fromSailing.mode).toBe('text');
+  expect(transition(fromSailing, { type: 'closeText' }).mode).toBe('sailing');
+});
