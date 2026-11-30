@@ -33,8 +33,19 @@ const hud = createHud(document.querySelector('#hud'), {
   },
 });
 
+// The dock action that opened the panel. Its button is hidden while the panel is open, so the
+// dialog cannot hand focus back to it on its own.
+let panelOpener = null;
+
 const panel = createProjectPanel(document.querySelector('#project-panel'), {
-  onClose: () => dispatch({ type: 'closePanel' }),
+  onClose: () => {
+    const opener = panelOpener;
+    panelOpener = null;
+    if (!dispatch({ type: 'closePanel' }) || state.mode !== 'sailing') return;
+    const button = opener && document.getElementById(opener);
+    if (button && !button.closest('[hidden]')) button.focus();
+    else focusSea();
+  },
   onBackToBoat: backToBoat,
 });
 
@@ -123,9 +134,11 @@ function openInfoPanel(panelId) {
   panel.open(panelId);
 }
 
-function runDockAction(action) {
+/** `returnFocusTo` is the button to focus when a panel it opens closes; null hands focus to the sea. */
+function runDockAction(action, returnFocusTo = action?.id ?? null) {
   if (!action) return;
   if (action.kind === 'panel') {
+    panelOpener = returnFocusTo;
     openInfoPanel(action.target);
     return;
   }
@@ -228,7 +241,8 @@ harbor.addEventListener('keydown', (event) => {
   const primary = PLACE_DOCKS[state.nearPlace]?.actions[0];
   if (!primary) return;
   event.preventDefault();
-  runDockAction(primary);
+  // The sea opened it, so the sea gets focus back and the keys keep steering.
+  runDockAction(primary, null);
 });
 
 // One touch anywhere on the desk asks the radio's question.
