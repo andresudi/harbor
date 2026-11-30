@@ -1,12 +1,13 @@
 import {
   BoxGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DirectionalLight,
   Group, HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial,
-  MeshLambertMaterial, PlaneGeometry, Quaternion, Scene, SphereGeometry,
+  MeshLambertMaterial, Quaternion, Scene, SphereGeometry,
   SRGBColorSpace, Vector3,
 } from 'three';
 import {
   dragToDelta, INITIAL_POSE_ANGLE, POSE_STEP, poseDegrees, stepPoseAngle, wrapPoseAngle,
 } from '../../game/exhibits/mysqlYoga.js';
+import { buildCapeWater } from './capeWater.js';
 
 const FIELDBOOK_URL = 'https://yoga-fieldbook.netlify.app/poses';
 const SOURCE_URL = 'https://github.com/andresudi/your-practice';
@@ -460,12 +461,6 @@ function buildTerraceEnvironment(scene) {
   }
   env.add(potGroup);
 
-  // Coastal blue sea stretching to the horizon
-  const sea = new Mesh(new PlaneGeometry(90, 56), flatMat('#2982be'));
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(2, -1.8, -24);
-  env.add(sea);
-
   // Distant island & red-and-white striped lighthouse on the right horizon
   const headland = new Group();
   headland.position.set(6.8, -1.5, -18.5);
@@ -507,6 +502,7 @@ function buildTerraceEnvironment(scene) {
   env.add(headland);
 
   scene.add(env);
+  return rock;
 }
 
 export function createPoseStudyExhibit({ reducedMotion = false, onOpenProject } = {}) {
@@ -527,7 +523,12 @@ export function createPoseStudyExhibit({ reducedMotion = false, onOpenProject } 
   fill.position.set(-5, 3, 4);
   scene.add(fill);
 
-  buildTerraceEnvironment(scene);
+  const shoreRock = buildTerraceEnvironment(scene);
+  const water = buildCapeWater(shoreRock, {
+    shallow: '#65c6cc', deep: '#206e9e', haze: '#61a7d9', crestStrength: 0.16,
+  });
+  scene.add(water.mesh);
+  textures.push(water.shore);
 
   // Rotating circular wooden turntable + Warrior II figure
   const turntable = new Group();
@@ -736,10 +737,11 @@ export function createPoseStudyExhibit({ reducedMotion = false, onOpenProject } 
     releaseDrag();
   }
 
-  function update(dt) {
+  function update(dt, clock) {
     if (reducedMotion) {
       displayAngle = targetAngle;
     } else {
+      water.update(clock);
       const diff = wrapPoseAngle(targetAngle - displayAngle);
       if (Math.abs(diff) < 0.0005) {
         displayAngle = targetAngle;

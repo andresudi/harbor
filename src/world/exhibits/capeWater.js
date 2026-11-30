@@ -1,5 +1,5 @@
 import {
-  Color, DataTexture, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial,
+  Color, DataTexture, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, Vector3,
 } from 'three';
 import { shoreDistanceField } from '../../game/shore.js';
 import { noise } from '../island/primitives.js';
@@ -9,18 +9,27 @@ const FIELD = { minX: -10, minZ: -25, size: 32, cells: 256, maxDistance: 3 };
 
 // Project the submerged part of each backdrop triangle onto the sea. This keeps
 // the shallows and lapping arcs attached to the actual cliff faces and pier posts.
-function makeShoreMap(geometry) {
+function makeShoreMap(shoreMesh) {
+  shoreMesh.updateWorldMatrix(true, false);
+  const { geometry, matrixWorld } = shoreMesh;
   const pos = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  const count = index?.count ?? pos.count;
+  const triangle = [new Vector3(), new Vector3(), new Vector3()];
   const polygons = [];
-  for (let i = 0; i < pos.count; i += 3) {
+  for (let i = 0; i < count; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const vertex = index ? index.getX(i + j) : i + j;
+      triangle[j].fromBufferAttribute(pos, vertex).applyMatrix4(matrixWorld);
+    }
     const polygon = [];
     for (let edge = 0; edge < 3; edge++) {
-      const a = i + edge, b = i + (edge + 1) % 3;
-      const ax = pos.getX(a), ay = pos.getY(a), az = pos.getZ(a), by = pos.getY(b);
+      const { x: ax, y: ay, z: az } = triangle[edge];
+      const { x: bx, y: by, z: bz } = triangle[(edge + 1) % 3];
       if (ay <= LEVEL) polygon.push([ax, az]);
       if ((ay <= LEVEL) !== (by <= LEVEL)) {
         const t = (LEVEL - ay) / (by - ay);
-        polygon.push([ax + t * (pos.getX(b) - ax), az + t * (pos.getZ(b) - az)]);
+        polygon.push([ax + t * (bx - ax), az + t * (bz - az)]);
       }
     }
     if (polygon.length >= 3) polygons.push(polygon);
@@ -33,8 +42,10 @@ function makeShoreMap(geometry) {
   return map;
 }
 
-export function buildCapeWater(backdrop) {
-  const shore = makeShoreMap(backdrop.geometry);
+export function buildCapeWater(shoreMesh, {
+  shallow = '#65d4c5', deep = '#238dab', haze = '#83c8df', crestStrength = 0.31,
+} = {}) {
+  const shore = makeShoreMap(shoreMesh);
   const geometry = new PlaneGeometry(120, 90, 80, 60).rotateX(-Math.PI / 2).translate(0, LEVEL, -32);
   const pos = geometry.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
@@ -48,8 +59,9 @@ export function buildCapeWater(backdrop) {
   const material = new ShaderMaterial({
     uniforms: {
       time, shore: { value: shore },
-      shallow: { value: new Color('#65d4c5') }, deep: { value: new Color('#238dab') },
-      haze: { value: new Color('#83c8df') }, foam: { value: new Color('#cbf2e7') },
+      shallow: { value: new Color(shallow) }, deep: { value: new Color(deep) },
+      haze: { value: new Color(haze) }, foam: { value: new Color('#cbf2e7') },
+      crestStrength: { value: crestStrength },
     },
     vertexShader: `
       uniform float time;
@@ -63,6 +75,7 @@ export function buildCapeWater(backdrop) {
     fragmentShader: `
       uniform float time;
       uniform sampler2D shore;
+      uniform float crestStrength;
       uniform vec3 shallow, deep, haze, foam;
       varying vec3 surface;
       void main() {
@@ -83,7 +96,7 @@ export function buildCapeWater(backdrop) {
         float lap = 0.30 + 0.10 * swell;
         float arc = 1. - smoothstep(0.035, 0.115, abs(d - lap));
         float breaks = smoothstep(-0.55, 0.55, sin(p.x * 2.1 - p.y * 2.3 + time * 0.24));
-        color = mix(color, foam, max(arc * breaks * 0.72, strokes * openWater * 0.31));
+        color = mix(color, foam, max(arc * breaks * 0.72, strokes * openWater * crestStrength));
         gl_FragColor = vec4(mix(color, haze, mist), 1.);
         #include <colorspace_fragment>
       }`,

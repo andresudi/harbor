@@ -51,6 +51,10 @@ test('MySQL cargo ledger and Yoga Warrior II pose study work cleanly from their 
   await page.getByRole('button', { name: 'Back to boat' }).click();
 
   // Yoga Fieldbook at house dock
+  const shaderErrors = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && /shader/i.test(message.text())) shaderErrors.push(message.text());
+  });
   expect(await page.evaluate(() => window.placeBoat(3, -29))).toBe(true);
   const boatBefore = (await snap(page)).boat;
   await page.locator('#pose-study').click();
@@ -65,6 +69,7 @@ test('MySQL cargo ledger and Yoga Warrior II pose study work cleanly from their 
   }
   await page.getByRole('button', { name: 'Back to boat' }).click();
   expect((await snap(page)).boat).toMatchObject({ x: boatBefore.x, z: boatBefore.z });
+  expect(shaderErrors).toEqual([]);
 });
 
 test('Palembang 3D Ampera lift and Wilwatikta candi bentar exhibits run full cycles', async ({ page }, info) => {
