@@ -4,7 +4,7 @@
 export const PROFILE = {
   name: 'Andre Sudi',
   fullName: 'Andre Sudi Yudatama',
-  role: 'Backend engineer · Jakarta',
+  role: 'Software engineer · Jakarta',
   location: 'Jakarta, Indonesia',
   linkedin: 'https://www.linkedin.com/in/andresudi/',
   github: 'https://github.com/andresudi',
@@ -176,7 +176,8 @@ export function getPanelContent(panelId) {
       kicker: 'About',
       title: 'About Andre',
       paragraphs: [
-        'I’m Andre Sudi Yudatama, a backend engineer in Jakarta. I work with Go and Ruby on Rails. My personal projects take me from developer tools to interactive worlds inspired by Indonesia.',
+        'I’m Andre Sudi Yudatama, a Software Engineer in Jakarta with 7+ years of experience building reliable systems for fintech and SaaS products — working on inventory, warehouse, stock movement, and costing workflows where data correctness and transaction consistency matter most.',
+        'My core stack spans Go, Ruby on Rails, JavaScript/TypeScript, MySQL, PostgreSQL, Redis, Sidekiq, Docker, Kubernetes, Datadog, and Grafana, and I also build across React, Java, Solidity, and interactive 3D worlds in Three.js.',
       ],
       note: '',
       links: [

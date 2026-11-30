@@ -7,7 +7,7 @@ import { EXAMPLE_TRACE } from '../game/trace.js';
 const COPY = {
   atPier: 'Workshop pier. Enter to see Repo Q&A MCP at work.',
   loading: 'Loading the harbor…',
-  failed: 'The 3D harbor couldn’t load on this device. Profile, projects, and contact are all available in the text version.',
+  failed: 'The 3D harbor couldn’t load on this device. Profile, projects, and contact are still available below.',
   helpTouch: 'Touch the water, then slide and hold to steer. Lift to stop.',
   helpDesktop: 'Drag and hold to steer, or use WASD or the arrow keys.',
 };
@@ -43,8 +43,8 @@ export function createHud(root, handlers) {
   const retry = element('button', { id: 'retry', type: 'button', className: 'hud-button' }, 'Try again');
   retry.addEventListener('click', () => handlers.onRetry());
   const noticeTextBtn = element('button', {
-    id: 'notice-text', type: 'button', className: 'hud-button quiet',
-  }, 'Text version');
+    id: 'notice-text', type: 'button', className: 'hud-button quiet', hidden: true,
+  }, 'View profile & projects');
   noticeTextBtn.addEventListener('click', () => handlers.onShowText?.());
   // With the page hidden behind the harbor, these are the only way to LinkedIn and GitHub in one tap.
   const links = element('p', { className: 'hud-links' });
@@ -132,12 +132,7 @@ export function createHud(root, handlers) {
     setMenuOpen(false);
     handlers.onNavigate?.({ place: 'lighthouse', action: { kind: 'panel', target: 'contact' } });
   });
-  const textLink = element('button', { id: 'nav-text', type: 'button', className: 'nav-text-link' }, 'Text version');
-  textLink.addEventListener('click', () => {
-    setMenuOpen(false);
-    handlers.onShowText?.();
-  });
-  islandNav.append(aboutBtn, projectsToggle, contactBtn, textLink);
+  islandNav.append(aboutBtn, projectsToggle, contactBtn);
 
   // Close the Projects popover when clicking outside it.
   document.addEventListener('pointerdown', (event) => {
@@ -276,7 +271,7 @@ export function createHud(root, handlers) {
       notice.hidden = mode !== 'loading' && mode !== 'failed';
       progress.hidden = mode !== 'loading';
       retry.hidden = mode !== 'failed';
-      noticeTextBtn.hidden = mode !== 'loading' && mode !== 'failed';
+      noticeTextBtn.hidden = mode !== 'failed';
 
       const showOverlay = mode === 'loading' || mode === 'sailing' || mode === 'failed';
       overlayTop.hidden = !showOverlay;

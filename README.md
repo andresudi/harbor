@@ -1,7 +1,7 @@
 <!-- Classification: PUBLIC -->
 # Harbor
 
-A portfolio you can sail. The site opens straight into a procedural 3D terraced island built with Three.js, where every featured project is an interactive place to visit — paired with a thin overlay menu, autopilot sailing, and a full HTML text version.
+A portfolio you can sail. The site opens straight into a procedural 3D terraced island built with Three.js, where every featured project is an interactive place to visit — paired with a thin overlay menu, autopilot sailing, and an automatic HTML fallback when JavaScript or WebGL is unavailable.
 
 **Live:** https://andresudi.github.io/harbor/
 
@@ -9,7 +9,7 @@ A portfolio you can sail. The site opens straight into a procedural 3D terraced 
 
 ## What is in it
 
-- **Direct 3D island entry with thin overlay:** Opens into the 3D harbor with always-reachable LinkedIn and GitHub links, an **About / Projects / Contact** menu (autopilot sails the boat around the island to each destination), and a **Text version** fallback that works without JavaScript or WebGL.
+- **Direct 3D island entry with thin overlay:** Opens into the 3D harbor with always-reachable LinkedIn and GitHub links, an **About / Projects / Contact** menu (autopilot sails the boat around the island to each destination), and a static HTML fallback when JavaScript or WebGL is unavailable.
 - **Living coast:** Graded shallow-to-deep water with soft shadows and adaptive quality tiers (`high` with GTAO + tilt-shift + FXAA; `low` with vertex-baked contact shade), circling gulls, moored rowboats, a western outrigger fisherman who waves when you ring the boat bell, and an eastern silver fish school that splits as you approach the rock arch.
 - **7 interactive projects across 5 island destinations:**
 
@@ -34,7 +34,7 @@ All interactive demos run locally in the browser with example data (made-up serv
 | At any dock | Select a dock action button, or press `Enter` for the primary action. |
 | Quick jump | Use **About**, **Projects**, or **Contact** in the bottom bar to sail automatically (any touch or key cancels autopilot). |
 
-The entire journey works with a keyboard alone, respects `prefers-reduced-motion` (instant jumps, calm water/clouds, static bell/wave states, and immediate demo outcomes), and exposes every link in the **Text version** without JavaScript.
+The entire journey works with a keyboard alone, respects `prefers-reduced-motion` (instant jumps, calm water/clouds, static bell/wave states, and immediate demo outcomes), and serves every profile link and project without JavaScript.
 
 ## Run it
 

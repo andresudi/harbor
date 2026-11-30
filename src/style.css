@@ -212,11 +212,6 @@ body:not([data-mode="profile"]):not([data-mode="text"]) #harbor { display: block
   background: transparent; color: var(--ink); font-size: 14px; font-weight: 600;
 }
 .nav-pill:hover, .nav-pill[aria-expanded="true"] { background: var(--ink); color: #fff; }
-.nav-text-link {
-  min-height: 38px; padding: 6px 10px; border: 0; background: transparent;
-  color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 3px;
-}
-.nav-text-link:hover { color: var(--ink); }
 .bell-pill {
   pointer-events: auto;
   min-height: 44px; padding: 8px 16px; border: 1px solid #1c302a30; border-radius: 22px;
