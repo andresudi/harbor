@@ -37,7 +37,17 @@ test('the whole journey works with reduced motion', async ({ page }) => {
 test('help text matches the pointer type', async ({ page, isMobile }) => {
   await page.goto('/?quality=low');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
-  await expect(page.locator('#help')).toContainText(isMobile ? 'Touch the water' : 'WASD');
+  const desktopHelp = page.locator('#help');
+  const touchHelp = page.getByText('Slide and hold to steer', { exact: true });
+  if (isMobile) {
+    await expect(touchHelp).toBeVisible();
+    await expect(desktopHelp).toBeHidden();
+    await expect(page.locator('#sea')).toHaveAccessibleDescription('Slide and hold to steer. Lift to stop.');
+  } else {
+    await expect(desktopHelp).toBeVisible();
+    await expect(desktopHelp).toContainText('WASD');
+    await expect(touchHelp).toBeHidden();
+  }
 });
 
 test('?stats=1 shows load time and frame rate', async ({ page }) => {

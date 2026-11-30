@@ -8,7 +8,7 @@ const COPY = {
   atPier: 'Workshop pier. Enter to see Repo Q&A MCP at work.',
   loading: 'Loading the harbor…',
   failed: 'The 3D harbor couldn’t load on this device. Profile, projects, and contact are still available below.',
-  helpTouch: 'Touch the water, then slide and hold to steer. Lift to stop.',
+  helpTouch: 'Slide and hold to steer',
   helpDesktop: 'Drag and hold to steer, or use WASD or the arrow keys.',
 };
 
@@ -81,6 +81,7 @@ export function createHud(root, handlers) {
     menuOpen = next;
     projectsMenu.hidden = !menuOpen;
     projectsToggle.setAttribute('aria-expanded', String(menuOpen));
+    updateSteeringHint();
     if (menuOpen) {
       projectsMenu.querySelector('button')?.focus();
     } else if (restoreFocus) {
@@ -154,7 +155,10 @@ export function createHud(root, handlers) {
 
   const bar = element('div', { className: 'hud-bar' });
   const barInfo = element('div', { className: 'hud-bar-info' });
-  const help = element('p', { id: 'help' }, coarse ? COPY.helpTouch : COPY.helpDesktop);
+  const help = element('p', { id: 'help' }, coarse ? `${COPY.helpTouch}. Lift to stop.` : COPY.helpDesktop);
+  const steeringHint = element('p', { id: 'steering-hint', hidden: true }, COPY.helpTouch);
+  let hasTouchSteered = false;
+  let canShowSailingHelp = false;
   const caption = element('p', { id: 'caption' });
   caption.setAttribute('aria-live', 'polite');
   const bellNote = element('p', { id: 'bell-note' });
@@ -201,12 +205,17 @@ export function createHud(root, handlers) {
     top,
     exhibitRoot,
     ...labels.map((label) => label.node),
+    steeringHint,
     bar,
   );
 
   const EDGE = 8; // px kept clear between a label and the canvas edge
   let project = null;
   let renderedPlace = null;
+
+  function updateSteeringHint() {
+    steeringHint.hidden = !coarse || !canShowSailingHelp || hasTouchSteered || menuOpen;
+  }
 
   function renderDockActions(placeId) {
     if (renderedPlace === placeId) return;
@@ -251,6 +260,21 @@ export function createHud(root, handlers) {
 
   return {
     exhibitRoot,
+    completeSteeringHint() {
+      hasTouchSteered = true;
+      updateSteeringHint();
+    },
+    placeSteeringHint(projectBoat) {
+      if (steeringHint.hidden) return;
+      const { x, y } = projectBoat();
+      const halfWidth = steeringHint.offsetWidth / 2;
+      const left = Math.max(EDGE + halfWidth, Math.min(x, root.clientWidth - EDGE - halfWidth));
+      const top = Math.max(EDGE, Math.min(y + 26, root.clientHeight - steeringHint.offsetHeight - 74));
+      const leftPx = `${Math.round(left)}px`;
+      const topPx = `${Math.round(top)}px`;
+      if (steeringHint.style.left !== leftPx) steeringHint.style.left = leftPx;
+      if (steeringHint.style.top !== topPx) steeringHint.style.top = topPx;
+    },
     /** Pins each machine's label above it. `projectAnchor(id)` gives the anchor's canvas position. */
     placeLabels(projectAnchor) {
       project = projectAnchor;
@@ -287,7 +311,9 @@ export function createHud(root, handlers) {
       const inExhibit = mode === 'exhibit' || (mode === 'panel' && state.panelReturnMode === 'exhibit');
       const atPlace = mode === 'sailing' && Boolean(state.nearPlace) && !state.autopilot;
 
-      help.hidden = mode !== 'sailing' || atPlace || Boolean(state.autopilot);
+      canShowSailingHelp = mode === 'sailing' && !atPlace && !state.autopilot;
+      help.hidden = coarse || !canShowSailingHelp;
+      updateSteeringHint();
 
       // Live regions stay rendered while empty (CSS collapses them): a screen reader
       // does not announce text that arrives together with the element that holds it.

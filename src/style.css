@@ -226,6 +226,18 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
   box-shadow: 0 2px 10px #1c302a1a;
 }
 .bell-pill:hover { background: #ebd390; }
+@media (pointer: coarse) {
+  .bell-pill { background: #d9e5e6ed; box-shadow: none; }
+  .bell-pill:hover { background: #edf3f2; }
+}
+#steering-hint {
+  position: absolute;
+  left: 50%; top: 70%; transform: translateX(-50%);
+  pointer-events: none;
+  padding: 6px 12px; border-radius: 16px;
+  background: #f8f4df; color: var(--ink);
+  font-size: 14px; font-weight: 600; white-space: nowrap;
+}
 #bell-note {
   padding: 6px 12px; border: 1px solid #a8ad96; border-radius: 4px;
   background: #f8f4dfee; font-size: 14px;

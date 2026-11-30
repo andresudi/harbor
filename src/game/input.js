@@ -16,9 +16,9 @@ export function createSteering() {
   let drag = null;
 
   return {
-    pointerDown(id, x, y) {
+    pointerDown(id, x, y, pointerType) {
       // The first finger steers; any other is ignored until it lifts.
-      if (!drag) drag = { id, startX: x, startY: y, x, y };
+      if (!drag) drag = { id, pointerType, startX: x, startY: y, x, y };
     },
     pointerMove(id, x, y) {
       if (drag?.id === id) {
@@ -43,6 +43,9 @@ export function createSteering() {
     release() {
       drag = null;
       held.clear();
+    },
+    isTouchDrag() {
+      return drag?.pointerType === 'touch';
     },
     /** @returns {[number, number]} [x, z], length 0..1 */
     vector() {
