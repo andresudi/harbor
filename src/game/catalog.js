@@ -4,7 +4,7 @@
 export const PROFILE = {
   name: 'Andre Sudi',
   fullName: 'Andre Sudi Yudatama',
-  role: 'Software engineer · Jakarta',
+  role: 'Software engineer',
   location: 'Jakarta, Indonesia',
   linkedin: 'https://www.linkedin.com/in/andresudi/',
   github: 'https://github.com/andresudi',
