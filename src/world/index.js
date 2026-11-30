@@ -1,15 +1,13 @@
 import {
-  Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, Vector3, WebGLRenderer,
+  Scene, Vector3, WebGLRenderer,
 } from 'three';
-import { BOAT_START, DOCK, inDockRange, isWater } from '../game/harbor.js';
+import * as harborKit from './harborKit.js';
 import { stepBoat } from '../game/boat.js';
 import { createSteering } from '../game/input.js';
 import { EXAMPLE_TRACE, pulseProgress } from '../game/trace.js';
 import { buildBoat } from './boatMesh.js';
-import { buildHarbor } from './harborScene.js';
 import { buildWorkshop } from './workshopScene.js';
 import { createCameraRig } from './cameraRig.js';
-import { PALETTE } from './palette.js';
 
 const MAX_FRAME = 0.1; // seconds; a longer gap (tab was in the background) is not replayed
 const TEST_STEP = 16; // ms per simulation step in advance()
@@ -20,8 +18,10 @@ let worlds = 0;
  * browser cannot give us a WebGL context.
  */
 export async function createWorld({
-  canvas, reducedMotion, startedAt, onDock, onRadioDone, onContextLost, onResize,
+  canvas, reducedMotion, startedAt, onDock, onRadioDone, onContextLost, onResize, variant = 'harbor', quality,
 }) {
+  const kit = variant === 'island' ? await import('./island/kit.js') : harborKit;
+  const { BOAT_START, DOCK, inDockRange, isWater } = kit.layout;
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -31,22 +31,13 @@ export async function createWorld({
   worlds += 1;
 
   const scene = new Scene();
-  scene.background = new Color(PALETTE.sky);
-  scene.fog = new Fog(PALETTE.sky, 90, 220);
-  scene.add(new HemisphereLight('#fff6e0', '#6f8f86', 1.1));
-  const sun = new DirectionalLight('#fff1d6', 1.6);
-  sun.position.set(-30, 60, 20);
-  scene.add(sun);
+  const rig = createCameraRig(1, kit.camera);
+  const buildStart = performance.now();
+  const harbor = kit.setup({ renderer, scene, reducedMotion, camera: rig.camera, quality });
+  const buildMs = Math.round(performance.now() - buildStart);
 
-  const water = new Mesh(new PlaneGeometry(400, 400), new MeshBasicMaterial({ color: PALETTE.water }));
-  water.rotation.x = -Math.PI / 2;
-  water.name = 'water';
-  scene.add(water);
-
-  const harbor = buildHarbor({ reducedMotion });
-  scene.add(harbor.group);
-
-  const boatMesh = buildBoat();
+  const boatMesh = buildBoat(kit.boat);
+  boatMesh.scale.setScalar(kit.boat?.scale ?? 1);
   scene.add(boatMesh);
 
   // The workshop interior is its own scene: entering it is a cut, not a flight through the wall.
@@ -55,7 +46,6 @@ export async function createWorld({
 
   const boat = { ...BOAT_START };
   const steering = createSteering();
-  const rig = createCameraRig(1);
 
   let view = 'harbor';
   let near = false;
@@ -81,7 +71,7 @@ export async function createWorld({
       onRadioDone?.();
       return;
     }
-    harbor.update(dt);
+    harbor.update(dt, { boat, clock });
     stepBoat(boat, steering.vector(), dt, isWater);
     const nowNear = inDockRange(boat.x, boat.z);
     if (nowNear !== near) {
@@ -100,13 +90,16 @@ export async function createWorld({
     boatMesh.position.set(boat.x, bob, boat.z);
     boatMesh.rotation.y = -boat.heading;
     rig.follow(boat, dt, snap || reducedMotion);
-    renderer.render(scene, rig.camera);
+    harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap });
+    if (harbor.render) harbor.render();
+    else renderer.render(scene, rig.camera);
     if (loadMs === null && startedAt) loadMs = Math.round(performance.now() - startedAt);
   }
 
   function frame(now) {
     const elapsed = (now - previous) / 1000;
     previous = now;
+    if (view === 'harbor' && harbor.sampleFrame?.(elapsed * 1000)) resize();
     frameTimes.push(elapsed);
     if (frameTimes.length > 60) frameTimes.shift();
     const dt = Math.min(MAX_FRAME, elapsed);
@@ -119,10 +112,11 @@ export async function createWorld({
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, harbor.pixelRatioLimit?.() ?? 2);
     renderer.setPixelRatio(1);
     renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
     rig.setAspect(width / height);
+    harbor.setSize?.(canvas.width, canvas.height);
     draw(0, true);
     onResize?.();
   }
@@ -152,7 +146,12 @@ export async function createWorld({
     // Anything that takes the visitor's attention away must stop the boat.
     [canvas, 'blur', stop],
     [window, 'blur', stop],
-    [document, 'visibilitychange', () => { if (document.hidden) stop(); }],
+    [document, 'visibilitychange', () => {
+      previous = performance.now();
+      frameTimes.length = 0;
+      harbor.resetSamples?.();
+      if (document.hidden) stop();
+    }],
     [canvas, 'webglcontextlost', (e) => {
       e.preventDefault();
       onContextLost?.();
@@ -201,6 +200,13 @@ export async function createWorld({
       pulseMs = 0;
     },
     project,
+    placeBoat(x, z) {
+      if (variant !== 'island' || !Number.isFinite(x) || !Number.isFinite(z) || !isWater(x, z)) return false;
+      Object.assign(boat, { x, z });
+      simulate(0);
+      draw(0, true);
+      return true;
+    },
     resume() {
       if (raf) return;
       previous = performance.now();
@@ -228,7 +234,10 @@ export async function createWorld({
         dock: { x: DOCK.x, z: DOCK.z },
         coordinates: 'x east, z south',
         landmarks: harbor.names,
-        ship: { x: harbor.shipX() },
+        variant,
+        buildMs,
+        ...harbor.snapshot(),
+        shadows: { enabled: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate },
         worlds,
         reducedMotion,
         loadMs,
@@ -240,6 +249,15 @@ export async function createWorld({
       raf = 0;
       observer.disconnect();
       for (const [target, type, handler] of listeners) target.removeEventListener(type, handler);
+      harbor.dispose?.();
+      // Drop resources also when context loss takes the visitor back to the profile.
+      const geometries = new Set(), materials = new Set();
+      for (const root of [scene, workshop.scene]) root.traverse((obj) => {
+        if (obj.geometry) geometries.add(obj.geometry);
+        for (const material of [obj.material].flat()) if (material) materials.add(material);
+      });
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
       renderer.dispose();
     },
   };

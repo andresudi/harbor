@@ -21,6 +21,8 @@ test('Escape closes the panel and focus returns to Explore the project', async (
   await page.keyboard.press('Escape');
   await expect(page.locator('#project-panel')).toBeHidden();
   await expect(page.locator('#explore')).toBeFocused();
+  // The dialog's close event is dispatched in a later task than the focus is restored.
+  await expect.poll(async () => (await snap(page)).mode).toBe('workshop');
   expect(await snap(page)).toMatchObject({ mode: 'workshop', radio: 'answered' });
 });
 

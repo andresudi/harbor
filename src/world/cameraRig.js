@@ -2,15 +2,16 @@ import { PerspectiveCamera, Vector3 } from 'three';
 
 // The harbor camera never turns: it sits south of the boat, tilted about 24° down,
 // so screen-up is always north and a drag direction is a sailing direction.
-const FOLLOW_OFFSET = new Vector3(0, 18, 26);
-const LOOK_AHEAD = new Vector3(0, 0, -14);
+export const HARBOR_CAMERA = { offset: [0, 18, 26], lookAhead: [0, 0, -14], fov: { landscape: 50, portrait: 62 } };
 const FOLLOW_RATE = 6;
 
 // A portrait phone has a narrow horizontal view, so it gets a taller one to
 // keep the workshop, the house and the bridge in frame from the start.
-const fovFor = (aspect) => (aspect < 1 ? 62 : 50);
-
-export function createCameraRig(aspect) {
+export function createCameraRig(aspect, options = HARBOR_CAMERA) {
+  const fovFor = (ratio) => ratio < 1 ? options.fov.portrait : options.fov.landscape;
+  const offset = new Vector3(...options.offset);
+  const lookAhead = new Vector3(...options.lookAhead);
+  const portraitLookAhead = new Vector3(...(options.portraitLookAhead ?? options.lookAhead));
   const camera = new PerspectiveCamera(fovFor(aspect), aspect, 0.5, 400);
   const focus = new Vector3();
   const target = new Vector3();
@@ -24,8 +25,8 @@ export function createCameraRig(aspect) {
       if (snap || !placed) focus.copy(target);
       else focus.lerp(target, 1 - Math.exp(-FOLLOW_RATE * dt));
       placed = true;
-      camera.position.copy(focus).add(FOLLOW_OFFSET);
-      camera.lookAt(target.copy(focus).add(LOOK_AHEAD));
+      camera.position.copy(focus).add(offset);
+      camera.lookAt(target.copy(focus).add(camera.aspect < 1 ? portraitLookAhead : lookAhead));
     },
     /** The fixed view of the workshop desk. A portrait screen stands further back to fit the desk's width. */
     desk() {
