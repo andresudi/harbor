@@ -27,14 +27,20 @@ test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', 
   await setSail(page, '?quality=low');
   const navBox = await page.locator('.island-nav').boundingBox();
   const vp = page.viewportSize();
-  // Top-centered header navigation on both desktop and phone.
+  // Top-centered header navigation on both desktop and phone:
+  // desktop uses frosted glass pill; narrow mobile uses minimal floating links.
   expect(navBox.y).toBeLessThan(120);
   expect(Math.abs((navBox.x + navBox.width / 2) - vp.width / 2)).toBeLessThan(8);
+  const navBg = await page.locator('.island-nav').evaluate((el) => getComputedStyle(el).backgroundColor);
+  if (vp.width >= 820) expect(navBg).not.toBe('rgba(0, 0, 0, 0)');
+  else expect(navBg).toBe('rgba(0, 0, 0, 0)');
 
   await page.locator('#nav-projects').click();
   const menu = page.locator('#projects-menu');
   await expect(menu).toBeVisible();
   await expect(menu).toBeInViewport({ ratio: 1 });
+  const activeBg = await page.locator('#nav-projects').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(activeBg).not.toBe('rgba(0, 0, 0, 0)');
   const menuBox = await menu.boundingBox();
   expect(menuBox.y).toBeGreaterThanOrEqual(navBox.y + navBox.height);
   await expect(menu.locator('.projects-group-label')).toHaveText(['Developer Tools', '3D & Apps', 'Blockchain']);
