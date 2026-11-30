@@ -20,10 +20,12 @@ let worlds = 0;
  */
 export async function createWorld({
   canvas,
+  exhibitContainer,
   reducedMotion,
   startedAt,
   onDock,
   onRadioDone,
+  onOpenProject,
   onAutopilotArrive,
   onAutopilotCancel,
   onContextLost,
@@ -31,7 +33,9 @@ export async function createWorld({
   variant = 'harbor',
   quality,
 }) {
-  const kit = variant === 'island' ? await import('./island/kit.js') : harborKit;
+  const [kit, registry] = variant === 'island'
+    ? await Promise.all([import('./island/kit.js'), import('./exhibits/registry.js')])
+    : [harborKit, null];
   const { BOAT_START, DOCK, PLACES, inDockRange, isWater, nearestPlace } = kit.layout;
   let renderer;
   try {
@@ -55,7 +59,10 @@ export async function createWorld({
   const workshop = buildWorkshop(EXAMPLE_TRACE, { toneMapped: variant === 'island' });
   const point = new Vector3();
 
-  // Extensible exhibit registry: Phase C scenes register themselves here on the same view lifecycle.
+  // Extensible exhibit registry: Phase C scenes instantiate lazily on first visit.
+  const exhibitFactories = registry
+    ? registry.createExhibitFactories({ reducedMotion, onOpenProject })
+    : new Map();
   const exhibits = new Map([
     ['workshop', {
       scene: workshop.scene,
@@ -73,6 +80,15 @@ export async function createWorld({
       },
     }],
   ]);
+
+  function getOrCreateExhibit(id) {
+    if (exhibits.has(id)) return exhibits.get(id);
+    const factory = exhibitFactories.get(id);
+    if (!factory) return null;
+    const exhibit = factory();
+    exhibits.set(id, exhibit);
+    return exhibit;
+  }
 
   const boat = { ...BOAT_START };
   const steering = createSteering();
@@ -245,13 +261,17 @@ export async function createWorld({
 
   function cut(nextView) {
     if (view !== 'harbor' && view !== nextView) {
-      exhibits.get(view)?.exit?.();
+      const prev = exhibits.get(view);
+      prev?.exit?.();
+      prev?.unmount?.();
     }
     view = nextView;
     steering.release();
     autopilot = null;
     if (view !== 'harbor') {
-      exhibits.get(view)?.enter?.();
+      const next = getOrCreateExhibit(view);
+      if (exhibitContainer) next?.mount?.(exhibitContainer, { canvas });
+      next?.enter?.();
     } else {
       pulseMs = null;
       workshop.setPulse(0, false);
@@ -284,11 +304,11 @@ export async function createWorld({
       exhibits.set(id, exhibit);
     },
     hasExhibit(id) {
-      return exhibits.has(id);
+      return exhibits.has(id) || exhibitFactories.has(id);
     },
     enterWorkshop: () => cut('workshop'),
     enterExhibit: (id) => {
-      if (!exhibits.has(id)) return false;
+      if (!exhibits.has(id) && !exhibitFactories.has(id)) return false;
       cut(id);
       return true;
     },
@@ -362,7 +382,8 @@ export async function createWorld({
         dock: { x: DOCK.x, z: DOCK.z },
         nearPlace,
         autopilot: autopilot?.place ?? null,
-        exhibits: [...exhibits.keys()],
+        exhibits: [...new Set([...exhibits.keys(), ...exhibitFactories.keys()])],
+        exhibit: view !== 'harbor' ? (exhibits.get(view)?.snapshot?.() ?? null) : null,
         coordinates: 'x east, z south',
         landmarks: harbor.names,
         variant,
@@ -381,7 +402,10 @@ export async function createWorld({
       observer.disconnect();
       for (const [target, type, handler] of listeners) target.removeEventListener(type, handler);
       harbor.dispose?.();
-      for (const exhibit of exhibits.values()) exhibit.dispose?.();
+      for (const exhibit of exhibits.values()) {
+        exhibit.unmount?.();
+        exhibit.dispose?.();
+      }
       // Drop resources also when context loss takes the visitor back to the profile.
       const geometries = new Set(), materials = new Set();
       const roots = [scene, ...[...exhibits.values()].map((e) => e.scene).filter(Boolean)];
