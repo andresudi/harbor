@@ -42,12 +42,18 @@ function cable(scene, from, to) {
 /**
  * The workshop desk: a radio that asks the question, one sending machine and
  * the candidate receivers, joined by cables. `trace` decides who is wired to whom.
+ * When `toneMapped` is true (ACESFilmicToneMapping on the island variant), light
+ * intensities are balanced so wood and lamp glow stay warm instead of washing out.
  */
-export function buildWorkshop(trace) {
+export function buildWorkshop(trace, { toneMapped = false } = {}) {
   const scene = new Scene();
-  scene.background = new Color('#3b2f27');
-  scene.add(new HemisphereLight('#fff1dc', '#4a3b30', 1.15));
-  const lamp = new PointLight(PALETTE.glow, 140, 40);
+  scene.background = new Color(toneMapped ? '#2e241d' : '#3b2f27');
+  scene.add(new HemisphereLight(
+    toneMapped ? '#ffefd4' : '#fff1dc',
+    toneMapped ? '#5a4232' : '#4a3b30',
+    toneMapped ? 1.45 : 1.15,
+  ));
+  const lamp = new PointLight(toneMapped ? '#ffc278' : PALETTE.glow, toneMapped ? 62 : 140, toneMapped ? 36 : 40);
   lamp.position.set(0, 6, 3);
   scene.add(lamp);
 
@@ -79,6 +85,16 @@ export function buildWorkshop(trace) {
   antenna.position.set(radio.x + 0.55, DESK_TOP + 1.55, radio.z - 0.1);
   antenna.rotation.z = -0.25;
   scene.add(antenna);
+
+  // Open sketchbook beside the radio: cream pages, terracotta cover and ribbon bookmark.
+  const bookX = -1.15, bookZ = 1.25;
+  scene.add(box(1.5, 0.05, 0.95, '#9d4a35', bookX, DESK_TOP + 0.025, bookZ));
+  scene.add(box(0.68, 0.06, 0.86, '#faf2dc', bookX - 0.35, DESK_TOP + 0.06, bookZ));
+  scene.add(box(0.68, 0.06, 0.86, '#f6ebd0', bookX + 0.35, DESK_TOP + 0.06, bookZ));
+  scene.add(box(0.08, 0.02, 0.35, '#c8423a', bookX - 0.04, DESK_TOP + 0.095, bookZ + 0.32));
+  for (const [ox, oz, w] of [[-0.36, -0.15, 0.42], [-0.36, 0.02, 0.34], [0.34, -0.1, 0.4], [0.34, 0.08, 0.32]]) {
+    scene.add(box(w, 0.015, 0.05, PALETTE.ink, bookX + ox, DESK_TOP + 0.098, bookZ + oz));
+  }
 
   // Machines and cables
   // The receivers sit one behind the other, offset sideways so the back one is not hidden.

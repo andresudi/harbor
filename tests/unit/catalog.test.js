@@ -1,0 +1,46 @@
+import { test, expect } from 'vitest';
+import {
+  PROFILE, PROJECT_GROUPS, PROJECTS, PLACE_DOCKS, getProject, getProjectsByGroup, getPanelContent,
+} from '../../src/game/catalog.js';
+import { PLACES } from '../../src/game/island.js';
+
+test('catalog holds all 7 projects across 3 groups, each bound to a real island place', () => {
+  expect(PROJECTS).toHaveLength(7);
+  expect(PROJECT_GROUPS.map((g) => g.id)).toEqual(['tools', 'worlds', 'blockchain']);
+  for (const project of PROJECTS) {
+    expect(PLACES[project.place], project.id).toBeDefined();
+    expect(project.sourceUrl).toMatch(/^https:\/\/github\.com\/andresudi\//);
+  }
+  const groupedCount = getProjectsByGroup().reduce((sum, g) => sum + g.projects.length, 0);
+  expect(groupedCount).toBe(7);
+});
+
+test('every island place has at least one dock action and caption', () => {
+  for (const placeId of Object.keys(PLACES)) {
+    const dock = PLACE_DOCKS[placeId];
+    expect(dock, placeId).toBeDefined();
+    expect(dock.caption.length).toBeGreaterThan(0);
+    expect(dock.actions.length).toBeGreaterThan(0);
+  }
+  expect(PLACE_DOCKS.workshop.actions.map((a) => a.label)).toEqual(['Enter workshop', 'Cargo ledger']);
+  expect(PLACE_DOCKS.house.actions.map((a) => a.label)).toEqual(['About', 'Pose study']);
+  expect(PLACE_DOCKS.lighthouse.actions.map((a) => a.label)).toEqual(['Contact', 'Voting contract', 'Music stream']);
+});
+
+test('getPanelContent resolves about, contact, and every project with verified links', () => {
+  expect(getPanelContent('about')).toMatchObject({ kicker: 'About', title: 'About Andre' });
+  expect(getPanelContent('contact').links.map((l) => l.href)).toEqual([PROFILE.linkedin, PROFILE.github]);
+  expect(getPanelContent('palembang-3d').links.map((l) => l.href)).toEqual([
+    'https://andresudi.github.io/palembang-3d/',
+    'https://github.com/andresudi/palembang-3d',
+  ]);
+  expect(getPanelContent('yoga-fieldbook').links.map((l) => l.href)).toEqual([
+    'https://yoga-fieldbook.netlify.app/poses',
+    'https://github.com/andresudi/your-practice',
+  ]);
+  expect(getPanelContent('wilwatikta').links.map((l) => l.href)).toEqual([
+    'https://github.com/andresudi/wilwatikta',
+  ]);
+  expect(getProject('voting-smart-contract').sourceUrl).toBe('https://github.com/andresudi/Voting-Smart-Contract');
+  expect(getProject('dindie-music').sourceUrl).toBe('https://github.com/andresudi/DIndieMusicStreaming');
+});

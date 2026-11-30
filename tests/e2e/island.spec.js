@@ -6,12 +6,12 @@ import { snap, advance, setSail, sailToIslandDock } from './helpers.js';
 // through the built island's height grid; see src/game/occlusion.js).
 const HIDDEN = [-6, -79];
 
-test('?island=1 sails the new island from the bay mouth', async ({ page }) => {
+test('default route / sails the terraced island from the bay mouth', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // Three.js reports shader compile and link failures through console.error, not as page errors.
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await setSail(page, '?island=1');
+  await setSail(page);
   const s = await snap(page);
   expect(s.variant).toBe('island');
   expect(s.boat).toMatchObject({ x: 4, z: -4 });
@@ -20,13 +20,8 @@ test('?island=1 sails the new island from the bay mouth', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('without the flag the site is the harbor it was', async ({ page }) => {
-  await setSail(page);
-  expect((await snap(page)).variant).toBe('harbor');
-});
-
 test('the back of the bay stops the boat', async ({ page }) => {
-  await setSail(page, '?island=1');
+  await setSail(page);
   await page.keyboard.down('KeyW');
   await advance(page, 5000);
   await page.keyboard.up('KeyW');
@@ -36,7 +31,7 @@ test('the back of the bay stops the boat', async ({ page }) => {
 });
 
 test('the workshop is still a journey on the island', async ({ page }) => {
-  await setSail(page, '?island=1');
+  await setSail(page);
   await sailToIslandDock(page);
   await page.keyboard.press('Enter');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'workshop');
@@ -46,7 +41,7 @@ test('the workshop is still a journey on the island', async ({ page }) => {
 });
 
 test('the places, the houses and the arch are built, within budget', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
   await advance(page, 50);
   const s = await snap(page);
   for (const name of ['workshop', 'house', 'lighthouse', 'gate', 'ampera', 'arch']) expect(s.landmarks).toContain(name);
@@ -57,7 +52,7 @@ test('the places, the houses and the arch are built, within budget', async ({ pa
 });
 
 test('water, gulls and moored boats move', async ({ page }) => {
-  await setSail(page, '?island=1');
+  await setSail(page);
   const a = await snap(page);
   await advance(page, 1000);
   const b = await snap(page);
@@ -68,7 +63,7 @@ test('water, gulls and moored boats move', async ({ page }) => {
 
 test('reduced motion holds the water and the gulls still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await setSail(page, '?island=1');
+  await setSail(page);
   const a = await snap(page);
   await advance(page, 1000);
   const b = await snap(page);
@@ -78,7 +73,7 @@ test('reduced motion holds the water and the gulls still', async ({ page }) => {
 });
 
 test('the island fades where it hides the boat, and only there', async ({ page }) => {
-  await setSail(page, '?island=1');
+  await setSail(page);
   expect(await page.evaluate(() => window.placeBoat(0, -40))).toBe(false); // land
   const fadingAt = async (x, z) => {
     expect(await page.evaluate(([px, pz]) => window.placeBoat(px, pz), [x, z])).toBe(true);
@@ -92,15 +87,15 @@ test('the island fades where it hides the boat, and only there', async ({ page }
 });
 
 test('?quality forces the tier and the post-processing with it', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low');
+  await setSail(page, '?quality=low');
   expect(await snap(page)).toMatchObject({ tier: 'low', post: false, antialias: true });
-  await setSail(page, '?island=1&quality=high');
+  await setSail(page, '?quality=high');
   // The composer's render targets bypass the canvas's own multisampling, so high needs its own pass.
   expect(await snap(page)).toMatchObject({ tier: 'high', post: true, antialias: true });
 });
 
 test('post-processing follows the canvas through a rotation', async ({ page }) => {
-  await setSail(page, '?island=1&quality=high');
+  await setSail(page, '?quality=high');
   await page.setViewportSize({ width: 844, height: 390 });
   // Wait for the rotated buffer first: before the resize runs, the stale composer and the
   // stale canvas would agree and the comparison below would pass for nothing.
@@ -113,7 +108,7 @@ test('post-processing follows the canvas through a rotation', async ({ page }) =
 });
 
 test('the stats line names the tier', async ({ page }) => {
-  await setSail(page, '?island=1&quality=low&stats=1');
+  await setSail(page, '?quality=low&stats=1');
   await expect(page.locator('#stats')).toHaveText(/load \d+ ms · \d+ fps · low/);
 });
 
@@ -135,7 +130,7 @@ const slowFrames = () => {
 test('a slow device drops to the low tier by itself', async ({ page }) => {
   test.setTimeout(40000);
   await page.addInitScript(slowFrames);
-  await setSail(page, '?island=1');
+  await setSail(page);
   expect((await snap(page)).tier).toBe('high');
   await expect.poll(async () => (await snap(page)).tier, { timeout: 20000 }).toBe('low');
   expect(await snap(page)).toMatchObject({ post: false, postSize: null });
@@ -144,7 +139,7 @@ test('a slow device drops to the low tier by itself', async ({ page }) => {
 test('returning from a background tab starts the measuring again', async ({ page }) => {
   test.setTimeout(40000);
   await page.addInitScript(slowFrames);
-  await setSail(page, '?island=1');
+  await setSail(page);
   // Slow enough to drop within ~6 s, but every visibility change throws the samples away.
   const ticker = await page.evaluateHandle(() => setInterval(() => document.dispatchEvent(new Event('visibilitychange')), 400));
   await page.waitForTimeout(10000);
