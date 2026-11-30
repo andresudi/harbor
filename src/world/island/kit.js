@@ -19,8 +19,8 @@ export { layout };
 export const camera = {
   offset: [0, 26, 34], lookAhead: [0, 4, -26], portraitLookAhead: [0, 0, -20], fov: { landscape: 50, portrait: 62 },
 };
-// Sea haze. It starts beyond the far shores of the bay, so the volcano stands in blue water,
-// and is complete just before the camera stops drawing (400 units out).
+// Sea haze. It starts beyond the far shores of the bay, so the volcano and the cliffs stand in
+// blue water, and is complete just before the camera stops drawing (400 units out).
 export const HAZE = { color: '#e2dbe9', near: 170, far: 395 };
 // Scaled up so the jung reads against a whole island.
 export const boat = { scale: 1.4, bell: true };
@@ -154,6 +154,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
         ...life.coastalSnapshot(), ...life.waterSnapshot(), whales: life.whaleSnapshot(), volcano: life.volcanoSnapshot(),
+        cliffs: life.cliffsSnapshot(),
         waterSparkle: water.sparkleEnabled(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,

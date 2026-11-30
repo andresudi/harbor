@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { Vector3 } from 'three';
+import { CLIFFS } from '../../src/game/cliffs.js';
 import { SEA } from '../../src/game/island.js';
 import { VOLCANO, volcanoRadiusAt } from '../../src/game/volcano.js';
 import { createCameraRig } from '../../src/world/cameraRig.js';
@@ -24,11 +25,13 @@ describe('horizon haze', () => {
     expect(HAZE.near).toBeLessThan(HAZE.far - 100);
   });
 
-  test('from the opening view the sea stays blue out to the foot of the volcano', () => {
+  test('from the opening view the sea stays blue out to the feet of both landmarks', () => {
     const opening = { x: 4, z: -4 };
     const shore = volcanoRadiusAt(Math.PI / 2, 0);
     const volcanoFoot = [VOLCANO.x + shore.x, 0, VOLCANO.z + shore.z];
+    const fallFoot = [CLIFFS.fall.x, 0, CLIFFS.fall.z];
     expect(hazeAt(depthFrom(opening, volcanoFoot))).toBeLessThan(0.15);
+    expect(hazeAt(depthFrom(opening, fallFoot))).toBeLessThan(0.15);
     // The island, and the water a boat can reach, are clear of it: a trace at the far rim.
     expect(hazeAt(depthFrom(opening, [SEA.x, 0, SEA.z]))).toBe(0);
     expect(hazeAt(depthFrom(opening, [SEA.x, 0, SEA.z - SEA.radius]))).toBeLessThan(0.05);
