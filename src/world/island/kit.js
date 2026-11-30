@@ -106,9 +106,12 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
 
   return {
     names: [...new Set(terrain.map(p => p.name)), ...places],
-    update(_dt, { clock, boat }) {
+    update(dt, { clock, boat }) {
       water.update(clock);
-      life.update(clock, boat);
+      life.update(clock, boat, dt);
+    },
+    triggerFishermanWave(clock) {
+      life.triggerFishermanWave(clock);
     },
     beforeRender({ camera, boat, dt, snap }) {
       fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
@@ -146,6 +149,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       return {
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
+        ...life.coastalSnapshot(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
       };
