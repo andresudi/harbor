@@ -60,7 +60,7 @@ function buildReefGeometry() {
   return b.finish();
 }
 
-function buildWake(name, time, maxPoints) {
+function buildWake(name, time, maxPoints, freshBoost = 0) {
   const perStrip = (maxPoints + 1) * 2;
   const count = STRIPS * perStrip;
   const geometry = new BufferGeometry();
@@ -101,7 +101,8 @@ function buildWake(name, time, maxPoints) {
       const t = Math.min(1, age / WAKE_MAX_AGE);
       const px = -Math.sin(p.heading), pz = Math.cos(p.heading);
       const half = wakeHalfWidth(age);
-      const opacity = wakeOpacity(age);
+      const fresh = Math.max(0, 1 - age / 0.8);
+      const opacity = Math.min(1, wakeOpacity(age) * (1 + freshBoost * fresh));
       const strips = [
         { offset: half, width: 0.17 + 0.24 * t, alpha: opacity },
         { offset: -half, width: 0.17 + 0.24 * t, alpha: opacity },
@@ -153,7 +154,7 @@ export function buildWaterDetails({ reducedMotion = false, time, playerStern = 1
   const maxPoints = 32;
   const playerTrail = createWakeTrail({ maxPoints });
   const fishermanTrail = createWakeTrail({ maxPoints });
-  const playerWake = buildWake('player-wake', waveTime, maxPoints);
+  const playerWake = buildWake('player-wake', waveTime, maxPoints, 0.15);
   const fishermanWake = buildWake('fisherman-wake', waveTime, maxPoints);
   group.add(playerWake.mesh, fishermanWake.mesh);
 
