@@ -23,7 +23,8 @@ export const PLACES = {
   gate:       { x: 2,    z: -54,    level: 3, dock: { x: 2, z: -82 } },
   lighthouse: { x: -45,  z: -30,    level: 0, dock: { x: -44, z: -15 } },
 };
-export const DOCK = { ...PLACES.workshop.dock, radius: 5 }; // stage 1: only the workshop is visitable
+export const DOCK_RADIUS = 5;
+export const DOCK = { ...PLACES.workshop.dock, radius: DOCK_RADIUS };
 export const RING = [[8,-6],[-20,-8],[-38,-12],[-56,-24],[-56,-40],[-46,-48],[-45,-62],[-34,-76],[-14,-85],[6,-85],[26,-80],[39,-66],[44,-56],[56,-52],[58,-36],[40,-28],[34,-14],[22,-8]];
 
 export function isWater(x, z, pad = BOAT_RADIUS) {
@@ -38,6 +39,20 @@ export function isWater(x, z, pad = BOAT_RADIUS) {
 
 export function inDockRange(x, z) {
   return Math.hypot(x - DOCK.x, z - DOCK.z) < DOCK.radius;
+}
+
+/** Returns the closest place whose dock is within `radius` of (x, z), or null. */
+export function nearestPlace(x, z, radius = DOCK_RADIUS) {
+  let best = null;
+  let bestDist = radius;
+  for (const [id, place] of Object.entries(PLACES)) {
+    const dist = Math.hypot(x - place.dock.x, z - place.dock.z);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = id;
+    }
+  }
+  return best;
 }
 
 export function groundHeightAt(x, z) {
