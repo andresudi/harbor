@@ -217,7 +217,7 @@ export async function createWorld({
     boatMesh.userData.blowSail({ clock, fill: boatPose.fill, reducedMotion });
     if (boatBell) boatBell.rotation.z = bellPose(bellState, clock, reducedMotion).angle;
     rig.follow(boat, dt, snap || reducedMotion);
-    harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap });
+    harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap, clock });
     if (harbor.render) harbor.render();
     else renderer.render(scene, rig.camera);
     onBoatFrame?.(projectBoat);

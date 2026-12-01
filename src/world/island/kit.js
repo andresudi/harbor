@@ -14,6 +14,7 @@ import { buildHeightGrid, mergeIntoChunks, updateChunkFades } from './chunks.js'
 import { buildWater } from './water.js';
 import { buildLife } from './life.js';
 import { createPost } from './post.js';
+import { buildDragon } from './dragonMesh.js';
 
 export { layout };
 export const camera = {
@@ -104,6 +105,11 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   const water = buildWater({ reducedMotion, tier });
   const life = buildLife({ reducedMotion, plan, boatScale: boat.scale });
   scene.add(water.mesh, water.far, life.group);
+  const dragon = reducedMotion ? null : buildDragon();
+  if (dragon) {
+    renderer.localClippingEnabled = true;
+    scene.add(dragon.group);
+  }
   life.group.getObjectByName('boat-contact-shadow').scale.setScalar(boat.scale);
   renderer.shadowMap.needsUpdate = true;
   let post = null, initialized = false, triangles = 0, fading = [];
@@ -120,8 +126,9 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     triggerFishermanWave(clock) {
       life.triggerFishermanWave(clock);
     },
-    beforeRender({ camera, boat, dt, snap }) {
+    beforeRender({ camera, boat, dt, snap, clock }) {
       fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
+      dragon?.update(clock);
     },
     render() {
       if (!initialized) {
@@ -160,6 +167,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
         ...life.coastalSnapshot(), ...life.waterSnapshot(), whales: life.whaleSnapshot(), volcano: life.volcanoSnapshot(),
         cliffs: life.cliffsSnapshot(), nara: life.naraSnapshot(), bottle: life.bottleSnapshot(),
         octopus: life.octopusSnapshot(), supplyBoat: life.supplySnapshot(),
+        dragon: dragon?.snapshot() ?? null,
         waterSparkle: water.sparkleEnabled(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null, aoSize: post?.aoSize() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
@@ -167,6 +175,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     },
     dispose() {
       post?.dispose();
+      dragon?.dispose();
       water.dispose();
       life.dispose();
       sky.dispose();
