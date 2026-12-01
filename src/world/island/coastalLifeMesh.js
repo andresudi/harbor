@@ -326,7 +326,8 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
     netGroup.visible = net > 0.02 && stow < 0.98;
     netGroup.position.y = -0.55 + 1.2 * rise - 0.35 * stow;
     netGroup.rotation.x = -0.9 + 0.75 * rise;
-    netGroup.scale.set(1, 1 - 0.9 * stow, 1 - 0.5 * stow);
+    // Folded flat before it is hidden, so it never blinks out at a visible size.
+    netGroup.scale.set(1, 1 - stow, 1 - 0.5 * stow);
 
     // Pennant flutter.
     pennantGroup.rotation.y = reducedMotion ? 0.1 : 0.22 * Math.sin(clock * 4.2);
@@ -437,6 +438,7 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
       };
     },
     dispose() {
+      netMesh.geometry.dispose();
       buoyGeometry.dispose();
       hullGeometry.dispose();
       armGeometry.dispose();

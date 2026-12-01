@@ -311,6 +311,27 @@ describe('the net pull', () => {
     coastal.dispose();
   });
 
+  test('the net folds flat before it is hidden', () => {
+    const coastal = buildCoastalLife({ reducedMotion: false });
+    const net = coastal.group.getObjectByName('fisherman-net');
+    let lastVisible = null;
+    for (let t = 1 / 60; t < 5; t += 1 / 60) {
+      coastal.update(t, null, 1 / 60);
+      if (net.visible) lastVisible = net.scale.y;
+    }
+    expect(lastVisible).not.toBeNull();
+    expect(lastVisible).toBeLessThanOrEqual(0.05);
+    coastal.dispose();
+  });
+
+  test('dispose releases the net too', () => {
+    const coastal = buildCoastalLife({ reducedMotion: false });
+    let released = 0;
+    coastal.group.getObjectByName('fisherman-net-mesh').geometry.addEventListener('dispose', () => { released += 1; });
+    coastal.dispose();
+    expect(released).toBe(1);
+  });
+
   test('a bell wave during the haul takes the arm without snapping the net', () => {
     const coastal = buildCoastalLife({ reducedMotion: false });
     const arm = coastal.group.getObjectByName('fisherman-arm');
