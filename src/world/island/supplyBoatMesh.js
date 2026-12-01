@@ -30,6 +30,8 @@ const CRATE = 0.42;
 const DECK_TOP = 0.47;
 // Crate slots on the fore deck, boat-local [x, z].
 export const DECK_SLOTS = [[0.22, -0.23], [0.22, 0.23], [0.74, -0.21], [0.74, 0.21]];
+// How each crate lies on the pier stack, a little askew.
+const STACK_YAW = (i) => 0.15 * i;
 
 /** The hull in six stations, [x, half beam, gunwale height], with a dark band under the rail. */
 function hull(art) {
@@ -151,18 +153,21 @@ export function buildSupplyBoat({ reducedMotion = false } = {}) {
       fade(deck.material, pose.opacity);
       fade(pier.material, pose.crates.pierOpacity);
       pier.visible = pose.crates.pierOpacity > 0.01;
+      deck.visible = pose.opacity > 0.01;
       const c = Math.cos(pose.heading), s = Math.sin(pose.heading);
       const onDeck = ([lx, lz]) => [pose.x + lx * c - lz * s, DECK_TOP + bob, pose.z + lx * s + lz * c];
       const { onPier, hop } = pose.crates;
       for (let i = 0; i < 4; i += 1) {
         if (i < onPier) {
-          show(pier, i, SUPPLY.stack[i], 0.15 * i);
+          show(pier, i, SUPPLY.stack[i], STACK_YAW(i));
           hide(deck, i);
         } else if (hop && hop.index === i) {
           const from = onDeck(DECK_SLOTS[i]), to = SUPPLY.stack[i];
           const k = hop.t;
           const arc = 1.1 * Math.sin(Math.PI * k);
-          show(deck, i, [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k + arc, from[2] + (to[2] - from[2]) * k], -pose.heading);
+          // It turns on the way over, from the boat's heading to how it lies on the stack.
+          const turn = Math.atan2(Math.sin(STACK_YAW(i) + pose.heading), Math.cos(STACK_YAW(i) + pose.heading));
+          show(deck, i, [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k + arc, from[2] + (to[2] - from[2]) * k], -pose.heading + turn * k);
           hide(pier, i);
         } else {
           show(deck, i, onDeck(DECK_SLOTS[i]), -pose.heading);

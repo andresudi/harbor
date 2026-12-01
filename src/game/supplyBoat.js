@@ -78,8 +78,10 @@ function bayClear(boat) {
   return SUPPLY_ROUTE.wayClear(SUPPLY.holdAt, END, boat, SUPPLY.corridor);
 }
 
-/** Nobody where it fades back in. */
-const eastClear = (boat) => SUPPLY_ROUTE.wayClear(0, SUPPLY.fade, boat, SUPPLY.corridor);
+/** Nobody where it fades back in, nor on the stretch after, where it would have to heave to. */
+const eastClear = (boat) => SUPPLY_ROUTE.wayClear(0, 2 * SUPPLY.fade, boat, SUPPLY.corridor);
+/** Nobody where it fades out. */
+const fadeClear = (boat) => SUPPLY_ROUTE.wayClear(0, SUPPLY.fade, boat, SUPPLY.corridor);
 
 /** The fastest it can go here and still slow for every bend ahead in time. */
 function bendSpeed(distance, direction) {
@@ -103,6 +105,8 @@ function sail(state, direction, boat, step, stop = null) {
   state.held = moored
     ? SUPPLY_ROUTE.onPath(state.distance, boat, SUPPLY.yieldRange, CONTACT, direction)
     : SUPPLY_ROUTE.giveWay({ distance: state.distance, held: state.held, direction }, here, boat, RULE);
+  // Never heave to half faded: it waits at full strength before the fade instead (see stepSupply).
+  if (state.distance < SUPPLY.fade) state.held = false;
   const left = stop === null ? Infinity : Math.max(0, (stop - state.distance) * direction);
   const target = state.held ? 0 : Math.min(SUPPLY.speed, bendSpeed(state.distance, direction), Math.sqrt(2 * ACCEL * left) + 0.15);
   state.speed = state.speed < target
@@ -158,10 +162,14 @@ export function stepSupply(state, { dt = 0, boat = null, reducedMotion = false }
   }
   if (state.phase === 'leaving') {
     if (state.swing < 1) {
-      state.swing = Math.min(1, state.swing + step / SUPPLY.swing);
-      state.held = false;
+      // A visitor who noses in close to the pier holds the swing where it is.
+      const inTheWay = Boolean(boat) && dist(boat, SUPPLY.berth) < SUPPLY.swingRoom;
+      if (!inTheWay) state.swing = Math.min(1, state.swing + step / SUPPLY.swing);
+      state.held = inTheWay;
     } else {
-      sail(state, -1, boat, step);
+      // Someone where it would fade out: it waits short of the fade, fully there, until they go.
+      const waitBeforeFade = state.distance > SUPPLY.fade && !fadeClear(boat);
+      sail(state, -1, boat, step, waitBeforeFade ? SUPPLY.fade : null);
       if (state.distance <= 0) {
         state.phase = 'away';
         state.timer = 0;

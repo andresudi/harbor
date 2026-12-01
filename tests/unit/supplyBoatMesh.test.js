@@ -98,6 +98,35 @@ describe('the supply boat', () => {
     boat.apply(pose(), 0);
   });
 
+  test('a hopping crate turns smoothly from the deck to its place on the stack', () => {
+    const yaw = (mesh, i) => {
+      const m = new Matrix4();
+      mesh.getMatrixAt(i, m);
+      return Math.atan2(m.elements[8], m.elements[0]);
+    };
+    const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const heading = 1.0;
+    let previous = null;
+    for (let k = 0; k <= 1.0001; k += 0.05) {
+      boat.apply(pose({ heading, crates: { onDeck: 2, onPier: 1, hop: { index: 1, t: Math.min(k, 1) }, pierOpacity: 1 } }), 0);
+      const y = yaw(deck, 1);
+      if (previous !== null) expect(turn(y, previous), `at ${k.toFixed(2)}`).toBeLessThanOrEqual(0.12);
+      previous = y;
+    }
+    boat.apply(pose({ heading, crates: { onDeck: 2, onPier: 2, hop: null, pierOpacity: 1 } }), 0);
+    expect(turn(yaw(pier, 1), previous), 'landing').toBeLessThanOrEqual(0.12);
+    boat.apply(pose(), 0);
+  });
+
+  test('nothing aboard draws while the boat is away', () => {
+    boat.apply(pose({ opacity: 0, crates: { onDeck: 4, onPier: 0, hop: null, pierOpacity: 0 } }), 0);
+    expect(boat.group.visible).toBe(false);
+    expect(deck.visible).toBe(false);
+    expect(pier.visible).toBe(false);
+    boat.apply(pose(), 0);
+    expect(deck.visible).toBe(true);
+  });
+
   test('it costs at most 2,500 triangles and 4 draw calls', () => {
     let triangles = 0, calls = 0;
     for (const root of [boat.group, boat.crates]) root.traverse((o) => {

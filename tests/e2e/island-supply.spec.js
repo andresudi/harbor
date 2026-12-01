@@ -58,9 +58,9 @@ async function ochrePixels(page, clip) {
 }
 
 // Round the awning as the desktop camera sees it from the start. Measured: 187 with the boat,
-// 71 with it hidden (sand). The guard is half the first, above the second.
+// 71 with it hidden (sand). The guard sits half-way between the two.
 const BERTH_CLIP = { x: 548, y: 426, width: 48, height: 32 };
-const OCHRE_MIN = 93;
+const OCHRE_MIN = 129;
 
 test('the ochre canopy shows at the berth from the start', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'pixel positions are measured for the desktop view');

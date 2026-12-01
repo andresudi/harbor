@@ -231,6 +231,36 @@ describe('visitors parked at the bay docks', () => {
   });
 });
 
+describe('the east end and the swing', () => {
+  test('it never stops while partly faded, wherever a visitor waits at the east end', () => {
+    for (const at of [0, 2, 5, 10, 14, 18, 22, 26, 29]) {
+      const spot = SUPPLY_ROUTE.sampleAt(at);
+      const visitor = { x: spot.x, z: spot.z };
+      const state = createSupplyState();
+      for (let t = 0; t < 200; t += 0.05) {
+        const pose = stepSupply(state, { dt: 0.05, boat: visitor });
+        const sailing = (pose.phase === 'leaving' || pose.phase === 'arriving') && state.distance < SUPPLY_ROUTE.length - 0.01;
+        if (sailing && pose.speed === 0) {
+          expect(pose.opacity === 0 || pose.opacity === 1, `visitor at ${at}: stopped at opacity ${pose.opacity} (t ${t.toFixed(1)})`).toBe(true);
+        }
+      }
+    }
+  });
+
+  test('the swing pauses while a visitor noses in, and carries on once they leave', () => {
+    const state = createSupplyState();
+    expect(until(state, (p) => p.phase === 'leaving', 30)).not.toBeNull();
+    run(state, SUPPLY.swing * 0.4);
+    const near = { x: SUPPLY.berth.x + 2.5, z: SUPPLY.berth.z + 2.5 };
+    const before = stepSupply(state, { dt: 0.05, boat: near });
+    const during = run(state, 3, near);
+    expect(during.heading).toBeCloseTo(before.heading, 6);
+    expect(dist(during, SUPPLY.berth)).toBeLessThan(0.01);
+    const after = run(state, 0.5, null);
+    expect(Math.abs(after.heading - during.heading)).toBeGreaterThan(0.01);
+  });
+});
+
 describe('reduced motion and turning', () => {
   test('under reduced motion it stays moored with its crates aboard, whatever time passes', () => {
     const state = createSupplyState();
