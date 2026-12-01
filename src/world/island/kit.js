@@ -4,7 +4,7 @@ import {
 } from 'three';
 import * as layout from '../../game/island.js';
 import { planIsland } from '../../game/islandPlan.js';
-import { nextTier } from '../../game/quality.js';
+import { createTierWatch } from '../../game/quality.js';
 import { buildTerrain } from './terrain.js';
 import { buildShack } from './shack.js';
 import { buildLandmark } from './landmarks.js';
@@ -114,8 +114,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   renderer.shadowMap.needsUpdate = true;
   let post = null, initialized = false, triangles = 0, fading = [];
   const grid = buildHeightGrid(chunks);
-  const samples = [];
-  let sampledFrames = 0;
+  const watch = createTierWatch();
 
   return {
     names: [...new Set(terrain.map(p => p.name)), ...places],
@@ -144,12 +143,9 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       if (post) post.setSize(width, height);
       else post = createPost({ renderer, scene, camera: viewCamera, width, height });
     },
-    resetSamples() { samples.length = 0; sampledFrames = 0; },
+    resetSamples() { watch.reset(); },
     sampleFrame(ms) {
-      if (forced || tier === 'low' || sampledFrames >= 300 || document.hidden) return false;
-      samples.push(ms);
-      sampledFrames += 1;
-      if (sampledFrames % 30 || nextTier(tier, samples) !== 'low') return false;
+      if (forced || tier === 'low' || document.hidden || !watch.add(ms)) return false;
       tier = 'low';
       water.setTier(tier);
       post?.dispose();

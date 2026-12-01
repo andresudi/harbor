@@ -242,6 +242,9 @@ export async function createWorld({
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return;
+    // Rebuilding the buffers makes the next frames slow for a reason that is not the device's
+    // pace, so the tier watch starts again with a fresh warm-up.
+    harbor.resetSamples?.();
     const ratio = Math.min(window.devicePixelRatio || 1, harbor.pixelRatioLimit?.() ?? 2);
     renderer.setPixelRatio(1);
     renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);

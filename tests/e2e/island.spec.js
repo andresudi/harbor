@@ -147,6 +147,25 @@ test('a slow device drops to the low tier by itself', async ({ page }) => {
   expect(await snap(page)).toMatchObject({ post: false, postSize: null, waterSparkle: false });
 });
 
+test('a device that slows down after the first seconds still drops to the low tier', async ({ page }) => {
+  test.setTimeout(60000);
+  // Full speed at first, then every third frame once window.slowDown is set.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let frame = 0;
+    window.requestAnimationFrame = (callback) => {
+      const skip = (time) => { frame += 1; if (window.slowDown && frame % 3) raf(skip); else callback(time); };
+      return raf(skip);
+    };
+  });
+  await setSail(page);
+  // Well past the first 300 frames the tier used to watch.
+  await page.waitForTimeout(7000);
+  expect((await snap(page)).tier).toBe('high');
+  await page.evaluate(() => { window.slowDown = true; });
+  await expect.poll(async () => (await snap(page)).tier, { timeout: 20000 }).toBe('low');
+});
+
 test('returning from a background tab starts the measuring again', async ({ page }) => {
   test.setTimeout(40000);
   await page.addInitScript(slowFrames);
@@ -156,4 +175,18 @@ test('returning from a background tab starts the measuring again', async ({ page
   await page.waitForTimeout(10000);
   expect((await snap(page)).tier).toBe('high');
   await page.evaluate((id) => clearInterval(id), ticker);
+});
+
+test('resizing the window starts the measuring again', async ({ page }) => {
+  test.setTimeout(40000);
+  await page.addInitScript(slowFrames);
+  await setSail(page);
+  // Slow enough to drop within ~6 s, but the frames around a resize are not the device's own pace.
+  const { width, height } = page.viewportSize();
+  const until = Date.now() + 10000;
+  for (let wide = false; Date.now() < until; wide = !wide) {
+    await page.setViewportSize({ width: wide ? width : width - 40, height });
+    await page.waitForTimeout(400);
+  }
+  expect((await snap(page)).tier).toBe('high');
 });
