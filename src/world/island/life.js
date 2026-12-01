@@ -16,6 +16,8 @@ import { buildJellyfish } from './jellyfishMesh.js';
 import { createOctopusState, stepOctopus } from '../../game/octopus.js';
 import { createNaraState, stepNara } from '../../game/nara.js';
 import { BOTTLE, bottlePose } from '../../game/bottle.js';
+import { buildSupplyBoat } from './supplyBoatMesh.js';
+import { createSupplyState, stepSupply } from '../../game/supplyBoat.js';
 
 const GULL_COUNT = 14;
 
@@ -134,6 +136,25 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   const jellyfish = buildJellyfish({ reducedMotion, time });
   group.add(octopus.group, jellyfish.mesh, jellyfish.foam);
 
+  const supply = buildSupplyBoat({ reducedMotion });
+  // The same soft shadow as the visitor's boat, at the supply boat's length.
+  const supplyShadow = new Mesh(shadow.geometry, shadow.material);
+  supplyShadow.name = 'supply-contact-shadow';
+  supplyShadow.renderOrder = 2;
+  supplyShadow.scale.setScalar(1.05);
+  const supplyState = createSupplyState();
+  let supplyPose = stepSupply(supplyState, { reducedMotion });
+  const placeSupply = (clock) => {
+    supply.apply(supplyPose, clock);
+    supplyShadow.position.set(supplyPose.x, 0.06, supplyPose.z);
+    supplyShadow.rotation.y = -supplyPose.heading;
+    // The shadow shrinks away with the fade rather than switching off.
+    supplyShadow.scale.setScalar(1.05 * supplyPose.opacity);
+    supplyShadow.visible = supplyPose.opacity > 0.01;
+  };
+  placeSupply(0);
+  group.add(supply.group, supply.crates, supplyShadow);
+
   const transform = new Object3D();
   const sample = { x: 0, y: 0, z: 0 };
   function pose(t) {
@@ -175,6 +196,11 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
     }),
     bottleSnapshot: () => ({ x: BOTTLE.x, z: BOTTLE.z }),
     octopusSnapshot: () => ({ phase: octopusPose.phase, progress: Number(octopusPose.progress.toFixed(3)) }),
+    supplySnapshot: () => ({
+      x: Number(supplyPose.x.toFixed(3)), z: Number(supplyPose.z.toFixed(3)), heading: Number(supplyPose.heading.toFixed(3)),
+      phase: supplyPose.phase, held: supplyPose.held, opacity: Number(supplyPose.opacity.toFixed(3)),
+      onDeck: supplyPose.crates.onDeck, onPier: supplyPose.crates.onPier,
+    }),
     triggerFishermanWave: (clock) => coastal.triggerWave(clock),
     update(clock, boat, dt) {
       if (!reducedMotion && time.value !== clock) {
@@ -190,6 +216,8 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       octopusPose = stepOctopus(octopusState, { dt: dt ?? 0, boat, reducedMotion });
       octopus.apply(octopusPose, clock);
       bottle.apply(bottlePose(clock, { reducedMotion }), clock);
+      supplyPose = stepSupply(supplyState, { dt: dt ?? 0, boat, reducedMotion });
+      placeSupply(clock);
       waterDetails.update(boat, coastal.snapshot().fisherman, dt ?? 0, naraPose);
       whales.update(clock, boat, dt ?? 0);
       volcano.update(clock, dt ?? 0);
@@ -204,6 +232,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       nara.dispose();
       bottle.dispose();
       octopus.dispose();
+      supply.dispose();
       jellyfish.dispose();
       shadow.material.map.dispose();
       for (const mesh of [boats, gulls, shadow]) {
