@@ -87,7 +87,7 @@ describe('the octopus', () => {
   });
 
   test('on a portrait phone the whole octopus fits the view from just outside its dive range', () => {
-    const spot = { x: OCTOPUS.x, z: OCTOPUS.z + 28 };
+    const spot = { x: OCTOPUS.x, z: OCTOPUS.z + 21 };
     expect(isWater(spot.x, spot.z)).toBe(true);
     expect(Math.hypot(spot.x - OCTOPUS.x, spot.z - OCTOPUS.z)).toBeGreaterThan(OCTOPUS.dive);
     const above = [...head, ...arms].filter((v) => v.y > 0);
@@ -143,6 +143,24 @@ describe('the octopus', () => {
     expect(rings.children[0].material.opacity).toBe(0);
   });
 
+  test('the six arms bend at different phases and stay still with reduced motion', () => {
+    const still = buildOctopus({ reducedMotion: true });
+    for (const [subject, reducedMotion] of [[octopus, false], [still, true]]) {
+      const arms = subject.group.getObjectByName('octopus-tentacles');
+      const shape = arms.geometry.getAttribute('aTentacle');
+      const phases = new Set(Array.from({ length: shape.count }, (_, i) => shape.getZ(i)));
+      expect(phases.size).toBe(6);
+      const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>' };
+      arms.material.onBeforeCompile(shader);
+      subject.apply({ progress: 0, tentacleSink: 0, headSink: 0, sway: 0 }, 2);
+      expect(shader.uniforms.uTentacleTime.value).toBe(reducedMotion ? 0 : 2);
+      expect(shader.uniforms.uTentacleStrength.value).toBe(reducedMotion ? 0 : 1);
+      subject.apply({ progress: 0.3, tentacleSink: 0.7, headSink: 0, sway: 0 }, 3);
+      expect(shader.uniforms.uTentacleStrength.value).toBeCloseTo(reducedMotion ? 0 : 0.3);
+    }
+    still.dispose();
+  });
+
   test('it costs at most 4,000 triangles', () => {
     let triangles = 0;
     octopus.group.traverse((o) => { if (o.isMesh) triangles += o.geometry.getAttribute('position').count / 3; });
@@ -163,7 +181,7 @@ describe('the octopus in island life', () => {
       const life = buildLife({ reducedMotion: false, plan: planIsland(391), boatScale: 1.4 });
       expect(life.group.getObjectByName('octopus')).toBeTruthy();
       expect(life.octopusSnapshot()).toEqual({ phase: 'up', progress: 0 });
-      const boat = { x: OCTOPUS.x, z: OCTOPUS.z + 20, heading: 0 };
+      const boat = { x: OCTOPUS.x, z: OCTOPUS.z + OCTOPUS.dive - 3, heading: 0 };
       for (let t = 0.05; t <= 3.0001; t += 0.05) life.update(t, boat, 0.05);
       expect(life.octopusSnapshot().phase).toBe('under');
       let released = 0;

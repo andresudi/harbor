@@ -3,17 +3,16 @@
 // blocks nothing and offers no action. World coordinates. No Three.js.
 
 export const OCTOPUS = {
-  // In the water Andre circled, far enough north that a portrait phone can frame all of it from
-  // just outside its dive range.
-  x: 38,
-  z: 13,
+  // South of the eastern shoal, in the foreground water between the boat and the lookout.
+  x: 27,
+  z: 28,
   // Starts diving inside `dive`; surfaces again beyond `surface`, so a boat idling between the
   // two never makes it bob up and down.
-  dive: 26,
-  surface: 36,
-  diveTime: 2.5,
+  dive: 13,
+  surface: 19,
+  diveTime: 0.66,
   // The tentacles are under by this share of the dive, the head by HEAD_UNDER.
-  tentaclesUnder: 1.2 / 2.5,
+  tentaclesUnder: 0.36,
   // How far its tentacles and head reach from its centre.
   reach: 10,
   headRadius: 4,

@@ -47,7 +47,7 @@ describe('where the octopus is', () => {
     const [ax, ay] = project(andre, 1288, 677);
     expect(ax).toBeGreaterThan(644);
     expect(ax).toBeLessThan(1288);
-    expect(ay).toBeGreaterThan(0);
+    expect(ay).toBeGreaterThan(410);
     expect(ay).toBeLessThan(677);
     const [sx, sy] = project(BOAT_START, 1280, 800);
     expect(sx >= 0 && sx <= 1280 && sy >= 0 && sy <= 800).toBe(false);
@@ -55,29 +55,29 @@ describe('where the octopus is', () => {
 });
 
 describe('diving and surfacing', () => {
-  test('it dives when the boat comes within 26 and surfaces once it is beyond 36', () => {
+  test('it dives when the boat comes inside the dive range and surfaces past the return range', () => {
     const state = createOctopusState();
-    expect(stepOctopus(state, { dt: 0.05, boat: south(25.9) }).phase).toBe('diving');
-    expect(run(state, OCTOPUS.diveTime + 0.1, south(25.9))).toMatchObject({ phase: 'under', progress: 1 });
-    expect(run(state, 5, south(30)).phase).toBe('under');
-    expect(stepOctopus(state, { dt: 0.05, boat: south(36.1) }).phase).toBe('surfacing');
-    expect(run(state, OCTOPUS.diveTime + 0.1, south(36.1))).toMatchObject({ phase: 'up', progress: 0 });
+    expect(stepOctopus(state, { dt: 0.05, boat: south(OCTOPUS.dive - 0.1) }).phase).toBe('diving');
+    expect(run(state, OCTOPUS.diveTime + 0.1, south(OCTOPUS.dive - 0.1))).toMatchObject({ phase: 'under', progress: 1 });
+    expect(run(state, 5, south((OCTOPUS.dive + OCTOPUS.surface) / 2)).phase).toBe('under');
+    expect(stepOctopus(state, { dt: 0.05, boat: south(OCTOPUS.surface + 0.1) }).phase).toBe('surfacing');
+    expect(run(state, OCTOPUS.diveTime + 0.1, south(OCTOPUS.surface + 0.1))).toMatchObject({ phase: 'up', progress: 0 });
   });
 
   test('between 26 and 36 units it stays as it is', () => {
     const up = createOctopusState();
-    for (let t = 0; t < 20; t += 0.05) expect(stepOctopus(up, { dt: 0.05, boat: south(30) }).phase).toBe('up');
+    for (let t = 0; t < 20; t += 0.05) expect(stepOctopus(up, { dt: 0.05, boat: south((OCTOPUS.dive + OCTOPUS.surface) / 2) }).phase).toBe('up');
     const under = createOctopusState();
-    run(under, OCTOPUS.diveTime + 0.5, south(20));
-    for (let t = 0; t < 20; t += 0.05) expect(stepOctopus(under, { dt: 0.05, boat: south(30) }).phase).toBe('under');
+    run(under, OCTOPUS.diveTime + 0.5, south(OCTOPUS.dive - 3));
+    for (let t = 0; t < 20; t += 0.05) expect(stepOctopus(under, { dt: 0.05, boat: south((OCTOPUS.dive + OCTOPUS.surface) / 2) }).phase).toBe('under');
   });
 
   test('the tentacles go under before the head, and come up after it', () => {
     const state = createOctopusState();
-    const half = run(state, OCTOPUS.diveTime * OCTOPUS.tentaclesUnder, south(20));
+    const half = run(state, OCTOPUS.diveTime * OCTOPUS.tentaclesUnder, south(OCTOPUS.dive - 3));
     expect(half.tentacleSink).toBeGreaterThan(0.99);
     expect(half.headSink).toBeLessThan(0.6);
-    run(state, OCTOPUS.diveTime, south(20));
+    run(state, OCTOPUS.diveTime, south(OCTOPUS.dive - 3));
     const rising = run(state, OCTOPUS.diveTime * 0.5, south(40));
     expect(rising.phase).toBe('surfacing');
     expect(rising.headSink).toBeLessThan(rising.tentacleSink);
@@ -97,14 +97,14 @@ describe('diving and surfacing', () => {
 
   test('a boat turning back mid-dive brings it up again from where it is', () => {
     const state = createOctopusState();
-    const mid = run(state, OCTOPUS.diveTime * 0.4, south(20));
+    const mid = run(state, OCTOPUS.diveTime * 0.4, south(OCTOPUS.dive - 3));
     expect(mid.phase).toBe('diving');
     const next = stepOctopus(state, { dt: 0.05, boat: south(40) });
     expect(next.phase).toBe('surfacing');
     expect(next.progress).toBeLessThan(mid.progress);
-    expect(mid.progress - next.progress).toBeLessThan(0.05);
+    expect(mid.progress - next.progress).toBeCloseTo(0.05 / OCTOPUS.diveTime);
     // And back again while it surfaces.
-    expect(stepOctopus(state, { dt: 0.05, boat: south(20) }).phase).toBe('diving');
+    expect(stepOctopus(state, { dt: 0.05, boat: south(OCTOPUS.dive - 3) }).phase).toBe('diving');
   });
 
   test('under reduced motion it vanishes and returns at once, without moving', () => {
@@ -112,10 +112,10 @@ describe('diving and surfacing', () => {
     const far = stepOctopus(state, { dt: 5, boat: south(40), reducedMotion: true });
     expect(far).toMatchObject({ phase: 'up', progress: 0, tentacleSink: 0, headSink: 0, sway: 0 });
     // One step inside the range: gone, no tween.
-    expect(stepOctopus(state, { dt: 0.05, boat: south(25.9), reducedMotion: true }))
+    expect(stepOctopus(state, { dt: 0.05, boat: south(OCTOPUS.dive - 0.1), reducedMotion: true }))
       .toMatchObject({ phase: 'under', progress: 1, tentacleSink: 1, headSink: 1, sway: 0 });
-    expect(stepOctopus(state, { dt: 50, boat: south(30), reducedMotion: true }).phase).toBe('under');
-    expect(stepOctopus(state, { dt: 0.05, boat: south(36.1), reducedMotion: true }))
+    expect(stepOctopus(state, { dt: 50, boat: south((OCTOPUS.dive + OCTOPUS.surface) / 2), reducedMotion: true }).phase).toBe('under');
+    expect(stepOctopus(state, { dt: 0.05, boat: south(OCTOPUS.surface + 0.1), reducedMotion: true }))
       .toMatchObject({ phase: 'up', progress: 0, sway: 0 });
   });
 

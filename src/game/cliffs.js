@@ -149,9 +149,9 @@ function mistPose(index, clock) {
   const side = ((MIST_ORDER[index % MIST_ORDER.length] + 0.5) / MIST_ORDER.length - 0.5) * 2;
   return {
     x: x + side * width * (0.3 + 0.38 * s),
-    y: 0.3 + 4.2 * s,
-    z: z + 0.5 + 0.9 * s * hash(index, 9),
-    scale: 1.2 + 2.1 * s,
+    y: 0.42 + 3.6 * s,
+    z: z + 0.9 + (1.3 + 1.1 * hash(index, 9)) * s,
+    scale: 1.35 + 2.2 * s,
     opacity: 0.6 * Math.min(smooth(0, 0.15, s), 1 - smooth(0.45, 1, s)),
   };
 }

@@ -8,7 +8,7 @@ const place = (page, [x, z]) => page.evaluate(([px, pz]) => window.placeBoat(px,
 /** A point `d` units west of the octopus: the sea runs out a little south of it. */
 const west = (d) => [OCTOPUS.x - d, OCTOPUS.z];
 // Just outside its dive range, due south, where a portrait phone frames all of it.
-const PHONE_SPOT = [OCTOPUS.x, OCTOPUS.z + 28];
+const PHONE_SPOT = [OCTOPUS.x, OCTOPUS.z + 21];
 const ANDRE_SPOT = [11.5, 35.5];
 
 async function phaseWithin(page, phase, ms) {
@@ -21,25 +21,25 @@ async function phaseWithin(page, phase, ms) {
 
 test('it dives as the boat sails at it and surfaces as the boat leaves', async ({ page }) => {
   await setSail(page, '?quality=low');
-  expect(await place(page, west(30))).toBe(true);
+  expect(await place(page, west(OCTOPUS.dive + 3))).toBe(true);
   await advance(page, 500);
   expect((await snap(page)).octopus.phase).toBe('up');
-  expect(await place(page, west(20))).toBe(true);
+  expect(await place(page, west(OCTOPUS.dive - 3))).toBe(true);
   expect(await phaseWithin(page, 'under', 3000)).toBe(true);
-  expect(await place(page, west(36.5))).toBe(true);
+  expect(await place(page, west(OCTOPUS.surface + 0.5))).toBe(true);
   expect(await phaseWithin(page, 'up', 3000)).toBe(true);
 });
 
 test('under reduced motion it is gone at once when the boat comes close, and back once it leaves', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setSail(page, '?quality=low');
-  expect(await place(page, west(30))).toBe(true);
+  expect(await place(page, west(OCTOPUS.dive + 3))).toBe(true);
   await advance(page, 100);
   expect((await snap(page)).octopus).toEqual({ phase: 'up', progress: 0 });
-  expect(await place(page, west(10))).toBe(true);
+  expect(await place(page, west(OCTOPUS.dive - 3))).toBe(true);
   await advance(page, 50);
   expect((await snap(page)).octopus).toEqual({ phase: 'under', progress: 1 });
-  expect(await place(page, west(36.5))).toBe(true);
+  expect(await place(page, west(OCTOPUS.surface + 0.5))).toBe(true);
   await advance(page, 50);
   expect((await snap(page)).octopus).toEqual({ phase: 'up', progress: 0 });
 });
@@ -64,8 +64,7 @@ async function mauvePixels(page, clip) {
   }, png);
 }
 
-// Half of what was measured: 9,588 from Andre's spot; 5,572 and 3,216 on 390 and 320 wide phones.
-// With the octopus hidden: 0, and 146 and 86 on the phones (the volcano's violet).
+// Require a substantial visible patch, well above stray purple pixels from the volcano.
 const ANDRE_MIN = 4794;
 const PHONE_MIN = 1608;
 
@@ -76,7 +75,7 @@ test("from Andre's spot it shows in mauve where he circled", async ({ page }, in
   expect(await place(page, ANDRE_SPOT)).toBe(true);
   await advance(page, 400);
   expect((await snap(page)).octopus.phase).toBe('up');
-  const count = await mauvePixels(page, { x: 860, y: 300, width: 240, height: 150 });
+  const count = await mauvePixels(page, { x: 760, y: 390, width: 275, height: 160 });
   expect(count).toBeGreaterThan(ANDRE_MIN);
 });
 
@@ -123,8 +122,8 @@ test('captures the octopus for the craft review', async ({ page }, info) => {
   expect(await place(page, PHONE_SPOT)).toBe(true);
   await advance(page, 400);
   await shot('closer');
-  expect(await place(page, west(20))).toBe(true);
-  await advance(page, 1000);
+  expect(await place(page, west(OCTOPUS.dive - 3))).toBe(true);
+  await advance(page, 250);
   await shot('diving');
   expect(await place(page, [4, -4])).toBe(true);
   await advance(page, 3500);

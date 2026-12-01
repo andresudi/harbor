@@ -2,7 +2,7 @@
 // sides of the neck, and six tentacles arching low around it with curled tips. It faces -x (the
 // whales and the island). Head and tentacles are separate meshes, so the tentacles can go under
 // first and draw in as they sink.
-import { DoubleSide, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry } from 'three';
+import { DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry } from 'three';
 import { OCTOPUS } from '../../game/octopus.js';
 import { rideWaves } from './backdrop.js';
 import { Builder } from './primitives.js';
@@ -182,25 +182,59 @@ export function tentacleFold(sink) {
   return { scale: 1 - 0.97 * sink, drop: 0.05 * sink };
 }
 
-function tentacles(art) {
+function tentacleGeometry() {
+  const art = new Builder();
+  const motion = [];
   const shades = [SKIN[0], SKIN[2], SKIN[0], SKIN[3], SKIN[2], SKIN[0]];
-  tentaclePaths().forEach((path, i) => tentacle(art, path, shades[i]));
+  tentaclePaths().forEach((path, i) => {
+    const start = art.positions.length / 3;
+    tentacle(art, path, shades[i]);
+    const angle = TENTACLE_ANGLES[i] * Math.PI / 180;
+    const x = Math.cos(angle), z = Math.sin(angle), phase = i * 1.14;
+    // Every vertex of the same arm, suckers included, uses the same bending field.
+    for (let vertex = start; vertex < art.positions.length / 3; vertex++) motion.push(x, z, phase);
+  });
+  const geometry = art.finish();
+  geometry.setAttribute('aTentacle', new Float32BufferAttribute(motion, 3));
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius += 1.5;
+  return geometry;
+}
+
+function bendTentacles(material, time, strength) {
+  material.customProgramCacheKey = () => 'octopus-tentacle-motion';
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTentacleTime = time;
+    shader.uniforms.uTentacleStrength = strength;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec3 aTentacle;
+      uniform float uTentacleTime, uTentacleStrength;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec2 axis = aTentacle.xy;
+      float alongArm = smoothstep(2.8, 8.4, dot(position.xz, axis));
+      float envelope = alongArm * alongArm * uTentacleStrength;
+      float beat = uTentacleTime * 1.7 - alongArm * 3.05 + aTentacle.z;
+      transformed.y += envelope * (0.98 * sin(beat) + 0.20 * sin(beat * 1.76 + 0.7));
+      transformed.xz += vec2(-axis.y, axis.x) * (envelope * 0.63 * cos(beat + 0.38));`);
+  };
 }
 
 export function buildOctopus({ reducedMotion = false, time = { value: 0 } } = {}) {
   const group = new Group();
   group.name = 'octopus';
-  const headArt = new Builder(), armArt = new Builder();
+  const headArt = new Builder();
   mantle(headArt);
   eyes(headArt);
-  tentacles(armArt);
   const skin = new MeshStandardMaterial({
     flatShading: true, vertexColors: true, roughness: 0.68, metalness: 0.02,
     emissive: '#3a2048', emissiveIntensity: 0.12, side: FrontSide,
   });
   const head = new Mesh(headArt.finish(), skin);
   head.name = 'octopus-head';
-  const arms = new Mesh(armArt.finish(), skin);
+  const tentacleTime = { value: 0 };
+  const tentacleStrength = { value: reducedMotion ? 0 : 1 };
+  const armSkin = skin.clone();
+  bendTentacles(armSkin, tentacleTime, tentacleStrength);
+  const arms = new Mesh(tentacleGeometry(), armSkin);
   arms.name = 'octopus-tentacles';
   // The shadow map is baked once: anything that moves would leave its shadow behind.
   for (const mesh of [head, arms]) {
@@ -227,15 +261,21 @@ export function buildOctopus({ reducedMotion = false, time = { value: 0 } } = {}
       const bob = reducedMotion ? 0 : 0.12 * Math.sin(clock * 0.9);
       head.position.y = -pose.headSink * HEAD_DROP + bob;
       const fold = tentacleFold(pose.tentacleSink);
+      arms.visible = pose.tentacleSink < 1;
       arms.scale.setScalar(fold.scale);
       arms.position.y = -fold.drop + bob;
-      arms.rotation.y = 0.05 * pose.sway;
+      arms.rotation.y = 0.03 * pose.sway;
+      if (!reducedMotion) {
+        tentacleTime.value = clock;
+        tentacleStrength.value = 1 - pose.tentacleSink;
+      }
       ringMaterial.opacity = RING_OPACITY * (1 - pose.progress);
     },
     dispose() {
       head.geometry.dispose();
       arms.geometry.dispose();
       skin.dispose();
+      armSkin.dispose();
       for (const ring of rings.children) ring.geometry.dispose();
       ringMaterial.dispose();
     },
