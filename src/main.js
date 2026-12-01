@@ -137,6 +137,8 @@ function openInfoPanel(panelId) {
 /** `returnFocusTo` is the button to focus when a panel it opens closes; null hands focus to the sea. */
 function runDockAction(action, returnFocusTo = action?.id ?? null) {
   if (!action) return;
+  // Choosing anything else at the pier drops an exhibit still waiting for its code.
+  if (action.kind !== 'exhibit' || action.target === 'workshop') exhibitRequest = null;
   if (action.kind === 'panel') {
     panelOpener = returnFocusTo;
     openInfoPanel(action.target);
@@ -147,16 +149,44 @@ function runDockAction(action, returnFocusTo = action?.id ?? null) {
     return;
   }
   if (world?.hasExhibit(action.target)) {
-    if (dispatch({ type: 'enterExhibit', exhibit: action.target, projectId: action.projectId })) {
-      world.enterExhibit(action.target);
-    }
+    openExhibit(action, returnFocusTo);
     return;
   }
   openInfoPanel(action.projectId ?? action.target);
 }
 
+// The press still waiting for its exhibit's code: { id, world, place }; null when none is.
+let exhibitRequest = null;
+
+function openExhibit(action, returnFocusTo) {
+  const id = action.target;
+  if (world.exhibitReady(id)) {
+    exhibitRequest = null;
+    if (dispatch({ type: 'enterExhibit', exhibit: id, projectId: action.projectId })) world.enterExhibit(id);
+    return;
+  }
+  // Pressed again while waiting: the first press already asked for it.
+  if (exhibitRequest?.id === id) return;
+  const request = { id, world, place: state.nearPlace };
+  exhibitRequest = request;
+  world.prepareExhibit(id).then((ready) => {
+    if (exhibitRequest !== request) return; // a later choice replaced it
+    exhibitRequest = null;
+    // Only if the visitor is still on the same boat, at the same pier, doing nothing else.
+    if (world !== request.world || state.mode !== 'sailing' || state.nearPlace !== request.place) return;
+    if (ready) {
+      if (dispatch({ type: 'enterExhibit', exhibit: id, projectId: action.projectId })) world.enterExhibit(id);
+      return;
+    }
+    // The code could not be fetched: show the project's page instead of nothing.
+    panelOpener = returnFocusTo;
+    openInfoPanel(action.projectId ?? id);
+  });
+}
+
 function navigateTo({ place, action }) {
   if (!world) return;
+  exhibitRequest = null;
   if (state.mode === 'workshop' || state.mode === 'exhibit' || state.mode === 'panel') {
     backToBoat();
   }
@@ -202,6 +232,7 @@ function backToBoat() {
 }
 
 function showTextVersion() {
+  exhibitRequest = null;
   if (state.mode === 'workshop' || state.mode === 'exhibit' || state.mode === 'panel') {
     backToBoat();
   }

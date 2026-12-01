@@ -2,7 +2,9 @@ import {
   Scene, Vector3, WebGLRenderer,
 } from 'three';
 import * as kit from './island/kit.js';
-import { createExhibitFactories } from './exhibits/registry.js';
+import { EXHIBIT_LOADERS } from './exhibits/registry.js';
+import { createExhibitLoader } from './exhibits/loader.js';
+import { exhibitsAt } from '../game/catalog.js';
 import { planRoute, stepAutopilot } from '../game/autopilot.js';
 import { bellPose, createBellState, ringBell as applyRingBell } from '../game/bell.js';
 import { stepBoat } from '../game/boat.js';
@@ -64,8 +66,9 @@ export async function createWorld({
   const workshop = buildWorkshop(EXAMPLE_TRACE, { toneMapped: true });
   const point = new Vector3();
 
-  // Extensible exhibit registry: scenes instantiate lazily on first visit.
-  const exhibitFactories = createExhibitFactories({ reducedMotion, onOpenProject });
+  // The project exhibits' code arrives after the harbor is on screen; a scene is built on first visit.
+  const exhibitLoader = createExhibitLoader(EXHIBIT_LOADERS);
+  let disposed = false;
   const exhibits = new Map([
     ['workshop', {
       scene: workshop.scene,
@@ -86,9 +89,9 @@ export async function createWorld({
 
   function getOrCreateExhibit(id) {
     if (exhibits.has(id)) return exhibits.get(id);
-    const factory = exhibitFactories.get(id);
+    const factory = exhibitLoader.get(id);
     if (!factory) return null;
-    const exhibit = factory();
+    const exhibit = factory({ reducedMotion, onOpenProject });
     exhibits.set(id, exhibit);
     return exhibit;
   }
@@ -141,6 +144,8 @@ export async function createWorld({
     if (nextNear !== near || nextPlace !== nearPlace) {
       near = nextNear;
       nearPlace = nextPlace;
+      // The exhibits on this pier are the ones the visitor may open next.
+      if (nearPlace) exhibitLoader.prioritize(exhibitsAt(nearPlace));
       onDock?.({ near, place: nearPlace });
     }
   }
@@ -228,6 +233,8 @@ export async function createWorld({
     const dt = Math.min(MAX_FRAME, elapsed);
     simulate(dt);
     draw(dt, false);
+    // The harbor is on screen: from now on the exhibits may load, one at a time.
+    exhibitLoader.start();
     raf = requestAnimationFrame(frame);
   }
 
@@ -338,16 +345,25 @@ export async function createWorld({
     return { ...projectPoint(anchor.point), below: anchor.below };
   }
 
+  const exhibitReady = (id) => exhibits.has(id) || exhibitLoader.get(id) !== null;
+
   return {
     registerExhibit(id, exhibit) {
       exhibits.set(id, exhibit);
     },
     hasExhibit(id) {
-      return exhibits.has(id) || exhibitFactories.has(id);
+      return exhibits.has(id) || exhibitLoader.has(id);
+    },
+    /** True once the exhibit's code is here, so entering it is immediate. */
+    exhibitReady,
+    /** Resolves true once the exhibit's code is here; false if it cannot load or the world is gone. */
+    prepareExhibit(id) {
+      if (exhibitReady(id)) return Promise.resolve(true);
+      return exhibitLoader.load(id).then(() => !disposed, () => false);
     },
     enterWorkshop: () => cut('workshop'),
     enterExhibit: (id) => {
-      if (!exhibits.has(id) && !exhibitFactories.has(id)) return false;
+      if (!exhibitReady(id)) return false;
       cut(id);
       return true;
     },
@@ -443,7 +459,8 @@ export async function createWorld({
           greetings: bellState.greetings,
           ...bellPose(bellState, clock, reducedMotion),
         },
-        exhibits: [...new Set([...exhibits.keys(), ...exhibitFactories.keys()])],
+        exhibits: [...new Set([...exhibits.keys(), ...exhibitLoader.ids()])],
+        exhibitsLoaded: exhibitLoader.loaded(),
         exhibit: view !== 'harbor' ? (exhibits.get(view)?.snapshot?.() ?? null) : null,
         coordinates: 'x east, z south',
         landmarks: harbor.names,
@@ -458,6 +475,8 @@ export async function createWorld({
       };
     },
     dispose() {
+      disposed = true;
+      exhibitLoader.stop();
       cancelAnimationFrame(raf);
       raf = 0;
       observer.disconnect();

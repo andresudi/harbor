@@ -1,22 +1,11 @@
-// Lazy factory map for all Stage 2 interactive exhibits on the island variant.
-// Loaded only for `?island=1` so the legacy harbor never downloads exhibit code,
-// and instantiated on first visit so initial island build time stays unaffected.
-
-import { createCargoLedgerExhibit } from './cargoLedgerExhibit.js';
-import { createPoseStudyExhibit } from './poseStudyExhibit.js';
-import { createAmperaExhibit } from './amperaExhibit.js';
-import { createWilwatiktaExhibit } from './wilwatiktaExhibit.js';
-import { createVotingExhibit } from './votingExhibit.js';
-import { createMusicExhibit } from './musicExhibit.js';
-
-export function createExhibitFactories({ reducedMotion, onOpenProject }) {
-  const options = { reducedMotion, onOpenProject };
-  return new Map([
-    ['cargo-ledger', () => createCargoLedgerExhibit(options)],
-    ['pose-study', () => createPoseStudyExhibit(options)],
-    ['ampera', () => createAmperaExhibit(options)],
-    ['wilwatikta', () => createWilwatiktaExhibit(options)],
-    ['voting-contract', () => createVotingExhibit(options)],
-    ['music-stream', () => createMusicExhibit(options)],
-  ]);
-}
+// The six interactive project exhibits. Each one is its own file, fetched after the harbor is on
+// screen (see loader.js), so Set sail never waits for them; a scene is built on its first visit.
+// Each value resolves to the exhibit's factory, called with { reducedMotion, onOpenProject }.
+export const EXHIBIT_LOADERS = new Map([
+  ['cargo-ledger', () => import('./cargoLedgerExhibit.js').then((m) => m.createCargoLedgerExhibit)],
+  ['pose-study', () => import('./poseStudyExhibit.js').then((m) => m.createPoseStudyExhibit)],
+  ['ampera', () => import('./amperaExhibit.js').then((m) => m.createAmperaExhibit)],
+  ['wilwatikta', () => import('./wilwatiktaExhibit.js').then((m) => m.createWilwatiktaExhibit)],
+  ['voting-contract', () => import('./votingExhibit.js').then((m) => m.createVotingExhibit)],
+  ['music-stream', () => import('./musicExhibit.js').then((m) => m.createMusicExhibit)],
+]);

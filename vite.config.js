@@ -5,6 +5,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    // Lets the budget test tell start-up JavaScript from the exhibits that load after the harbor.
+    manifest: true,
     rolldownOptions: {
       output: {
         codeSplitting: {
