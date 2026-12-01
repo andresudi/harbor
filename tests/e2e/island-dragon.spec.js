@@ -29,7 +29,7 @@ test('the dragon alternates routes and the opening delay resets on reload', asyn
 
   await advance(page, 6580);
   expect((await snap(page)).dragon).toBeNull();
-  await advance(page, 17980);
+  await advance(page, 9980);
   expect((await snap(page)).dragon).toBeNull();
   await advance(page, 20);
   expect((await snap(page)).dragon).toMatchObject({ route: 'waterfall' });

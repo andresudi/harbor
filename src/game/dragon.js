@@ -1,6 +1,6 @@
 const FIRST_JUMP_AT = 2.5;
 export const DRAGON_JUMP_SECONDS = 7.5;
-const JUMP_INTERVAL = DRAGON_JUMP_SECONDS + 18;
+const JUMP_INTERVAL = DRAGON_JUMP_SECONDS + 10;
 
 /** Harbor clock in seconds. The same dragon alternates between the two landmarks. */
 export function dragonPassAt(clock) {
