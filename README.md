@@ -10,7 +10,9 @@ A portfolio you can sail. The site opens straight into a procedural 3D terraced 
 ## What is in it
 
 - **Direct 3D island entry with thin overlay:** Opens into the 3D harbor with always-reachable LinkedIn and GitHub links, an **About / Projects / Contact** menu (autopilot sails the boat around the island to each destination), and a static HTML fallback when JavaScript or WebGL is unavailable.
-- **Living coast:** Graded shallow-to-deep water with soft shadows and adaptive quality tiers (`high` with GTAO + tilt-shift + FXAA; `low` with vertex-baked contact shade), circling gulls, moored rowboats, a western outrigger fisherman who waves when you ring the boat bell, and an eastern silver fish school that splits as you approach the rock arch.
+- The **living coast** has circling gulls, moored rowboats, a whale pod, a diving octopus, drifting jellyfish, and a supply boat that delivers crates to the workshop pier. Ring the boat bell to greet the western outrigger fisherman, or watch the silver fish school split as you approach the rock arch.
+- A **giant red sea dragon** alternates jumps behind the volcano and the waterfall cliffs. Its first jump starts 2.5 seconds after the 3D harbor is ready. Each jump lasts 7.5 seconds, followed by a 10-second pause.
+- **Adaptive rendering** gives the shallow-to-deep water soft shadows across two quality tiers. The `high` tier uses half-resolution GTAO, tilt-shift, and FXAA. The `low` tier uses vertex-baked contact shading.
 - **7 interactive projects across 5 island destinations:**
 
 | Category | Project | Destination & interaction | Source / Demo |
@@ -30,11 +32,13 @@ All interactive demos run locally in the browser with example data (made-up serv
 | | |
 | --- | --- |
 | Phone | Touch the water, slide and hold to steer; lift to stop. Tap **Ring bell** to greet the western fisherman. |
-| Desktop | Drag and hold, or use WASD / arrow keys. Press `B` or click **Ring bell**. |
+| Desktop | Drag and hold, or steer with WASD or the arrow keys. Press `B` or click **Ring bell**. |
 | At any dock | Select a dock action button, or press `Enter` for the primary action. |
-| Quick jump | Use **About**, **Projects**, or **Contact** in the bottom bar to sail automatically (any touch or key cancels autopilot). |
+| Quick jump | Choose **About**, **Contact**, or a destination under **Projects** in the top menu to sail there automatically. Manual steering cancels autopilot. |
 
-The entire journey works with a keyboard alone, respects `prefers-reduced-motion` (instant jumps, calm water/clouds, static bell/wave states, and immediate demo outcomes), and serves every profile link and project without JavaScript.
+The entire journey works with a keyboard alone. The water receives focus on entry for immediate steering, and `Tab` moves focus to the menu controls. When visible, the steering hint shows the water's keyboard focus.
+
+With `prefers-reduced-motion`, travel between destinations is instant, the water and clouds stay calm, the bell and waves use static states, demo outcomes appear immediately, and the dragon jumps are skipped. Profile links and the project list are also available without JavaScript.
 
 ## Run it
 
@@ -59,7 +63,7 @@ Query flags for inspection:
 ## Tests
 
 ```bash
-npm test           # Vitest unit tests for pure game, autopilot, coastal life, bell & exhibit rules
+npm test           # Vitest unit tests for game rules, including autopilot, coastal life, and dragon timing
 npm run test:e2e   # Builds and runs Playwright E2E across desktop Chromium, phone Chromium, and iPhone WebKit
 ```
 
