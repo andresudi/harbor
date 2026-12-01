@@ -12,6 +12,7 @@ import { buildCliffs } from './cliffsMesh.js';
 import { buildNara } from './naraMesh.js';
 import { buildBottle } from './bottleMesh.js';
 import { buildOctopus } from './octopusMesh.js';
+import { buildJellyfish } from './jellyfishMesh.js';
 import { createOctopusState, stepOctopus } from '../../game/octopus.js';
 import { createNaraState, stepNara } from '../../game/nara.js';
 import { BOTTLE, bottlePose } from '../../game/bottle.js';
@@ -130,7 +131,8 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   const octopusState = createOctopusState();
   let octopusPose = stepOctopus(octopusState, { reducedMotion });
   octopus.apply(octopusPose, 0);
-  group.add(octopus.group);
+  const jellyfish = buildJellyfish({ reducedMotion, time });
+  group.add(octopus.group, jellyfish.mesh, jellyfish.foam);
 
   const transform = new Object3D();
   const sample = { x: 0, y: 0, z: 0 };
@@ -202,6 +204,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       nara.dispose();
       bottle.dispose();
       octopus.dispose();
+      jellyfish.dispose();
       shadow.material.map.dispose();
       for (const mesh of [boats, gulls, shadow]) {
         mesh.geometry.dispose();
