@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import {
-  PROFILE, PROJECT_GROUPS, PROJECTS, PLACE_DOCKS, getProject, getProjectsByGroup, getPanelContent,
+  PROFILE, PROJECT_GROUPS, PROJECTS, PLACE_DOCKS, exhibitsAt, getProject, getProjectsByGroup, getPanelContent,
 } from '../../src/game/catalog.js';
 import { PLACES } from '../../src/game/island.js';
 
@@ -59,4 +59,13 @@ test('getPanelContent resolves about, contact, and every project with verified l
   ]);
   expect(getProject('voting-smart-contract').sourceUrl).toBe('https://github.com/andresudi/Voting-Smart-Contract');
   expect(getProject('dindie-music').sourceUrl).toBe('https://github.com/andresudi/DIndieMusicStreaming');
+});
+
+test('each pier names the exhibits a visitor can enter there, without the workshop', () => {
+  expect(exhibitsAt('workshop')).toEqual(['cargo-ledger']);
+  expect(exhibitsAt('lighthouse')).toEqual(['voting-contract', 'music-stream']);
+  expect(exhibitsAt('house')).toEqual(['pose-study']);
+  expect(exhibitsAt('ampera')).toEqual(['ampera']);
+  expect(exhibitsAt('lookout')).toEqual([]);
+  expect(exhibitsAt(null)).toEqual([]);
 });

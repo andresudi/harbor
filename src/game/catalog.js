@@ -164,6 +164,13 @@ export const PLACE_DOCKS = {
   },
 };
 
+/** The exhibits a visitor can enter from a pier, in button order. The workshop is not one of them. */
+export function exhibitsAt(placeId) {
+  return (PLACE_DOCKS[placeId]?.actions ?? [])
+    .filter((action) => action.kind === 'exhibit' && action.target !== 'workshop')
+    .map((action) => action.target);
+}
+
 export function getProject(id) {
   return PROJECTS.find((project) => project.id === id) ?? null;
 }
