@@ -4,11 +4,18 @@ import { snap, advance, setSail } from './helpers.js';
 const pointer = (page, type, x, y) => page.locator('#sea').dispatchEvent(type,
   { pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true });
 
-test('default route loads the island harbor, focuses the water and shows thin overlay', async ({ page }) => {
+test('default route focuses the water without outlining the viewport', async ({ page }) => {
   await setSail(page, '?quality=low');
-  await expect(page.locator('#sea')).toBeFocused();
+  const sea = page.locator('#sea');
+  await expect(sea).toBeFocused();
+  await expect(sea).toHaveCSS('outline-style', 'none');
   await expect(page.locator('#nav-projects')).toBeVisible();
   expect((await snap(page)).boat).toMatchObject({ x: 4, z: -4 });
+
+  await page.keyboard.press('Tab');
+  const about = page.locator('#nav-about');
+  await expect(about).toBeFocused();
+  await expect(about).toHaveCSS('outline-style', 'solid');
 });
 
 test('keyboard sails east and stops on release', async ({ page }) => {
