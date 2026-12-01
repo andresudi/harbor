@@ -1,5 +1,5 @@
 import { TERRACES, groundHeightAt } from '../../game/island.js';
-import { RESERVED } from '../../game/islandPlan.js';
+import { RESERVED, STAIR_WIDTH } from '../../game/islandPlan.js';
 import { insidePolygon, rectsOverlap } from '../../game/geometry2d.js';
 import { Builder, noise } from './primitives.js';
 
@@ -7,19 +7,27 @@ const STONE = '#d7b08a';
 const POST = '#7a5238';
 const ROPE = '#d8c39a';
 
-/** Stone steps from (x1, z1) on `level` up to (x2, z2) on the level above. */
-export function buildStairs({ x1, z1, x2, z2, level }) {
+/** Stone steps to the terrace edge, with the last tread extending over the upper level. */
+export function buildStairs({ x1, z1, x2, z2, level, run }) {
   const bottom = TERRACES[level].height;
   const rise = TERRACES[level + 1].height - bottom;
-  const run = Math.hypot(x2 - x1, z2 - z1);
+  const length = Math.hypot(x2 - x1, z2 - z1);
   const steps = Math.ceil(rise / 0.3);
+  const tread = run / steps;
+  const curbWidth = 0.1;
+  const treadWidth = STAIR_WIDTH - 2 * curbWidth;
   const art = new Builder();
   for (let i = 0; i < steps; i += 1) {
-    const top = (i + 1) * rise / steps;
-    art.box(0, top / 2, (i + 0.5) * run / steps, 1.4, top, run / steps + 0.02, STONE, 0.88 + 0.14 * noise(i, level));
-  }
-  for (const side of [-1, 1]) {
-    art.beam([side * 0.78, 0, 0], [side * 0.78, rise + 0.35, run], 0.09, 0.09, '#c19a74', 4); // low parapet
+    const last = i === steps - 1;
+    const start = i * tread;
+    const depth = (last ? length : (i + 1) * tread) - start;
+    // A slight lift separates the landing face from the coplanar terrace cap.
+    const top = last ? rise + 0.04 : (i + 1) * rise / steps;
+    art.box(0, top / 2, start + depth / 2, treadWidth, top, depth, STONE, 0.88 + 0.14 * noise(i, level));
+    for (const side of [-1, 1]) {
+      const curb = top + 0.1;
+      art.box(side * (STAIR_WIDTH - curbWidth) / 2, curb / 2, start + depth / 2, curbWidth, curb, depth, '#c19a74');
+    }
   }
   const solid = art.finish(x1, bottom, z1, Math.atan2(x2 - x1, z2 - z1));
   solid.userData.ground = bottom;

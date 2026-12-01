@@ -1,7 +1,10 @@
 import { test, expect, vi } from 'vitest';
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { planIsland, footprint, RESERVED } from '../../src/game/islandPlan.js';
 import { rectsOverlap } from '../../src/game/geometry2d.js';
 import { TERRACES, groundHeightAt, isWater } from '../../src/game/island.js';
+import { buildStairs } from '../../src/world/island/props.js';
+import { buildTerrain } from '../../src/world/island/terrain.js';
 
 const plan = planIsland(391);
 
@@ -54,6 +57,35 @@ test('each staircase climbs exactly one terrace', () => {
     expect(groundHeightAt(s.x1, s.z1)).toBe(TERRACES[s.level].height);
     expect(groundHeightAt(s.x2, s.z2)).toBe(TERRACES[s.level + 1].height);
   }
+});
+
+test('the full width of each stair flight stays above the rendered terrain', () => {
+  const material = new MeshBasicMaterial();
+  const terrain = buildTerrain().map(({ solid }) => new Mesh(solid, material));
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+
+  for (const [index, stair] of plan.stairs.entries()) {
+    const { x1, z1, x2, z2, level } = stair;
+    const dx = x2 - x1, dz = z2 - z1;
+    const length = Math.hypot(dx, dz);
+    const stairs = new Mesh(buildStairs(stair).solid, material);
+    for (const across of [-0.65, 0, 0.65]) {
+      for (let sample = 0; sample < 40; sample++) {
+        const along = (sample + 0.5) / 40;
+        ray.ray.origin.set(x1 + dx * along + across * dz / length, 30, z1 + dz * along - across * dx / length);
+        const ground = ray.intersectObjects(terrain, false)[0];
+        const tread = ray.intersectObject(stairs, false)[0];
+        const where = `stair ${index + 1}, ${along.toFixed(2)} along, ${across} across`;
+        expect(tread?.point.y, where).toBeGreaterThan((ground?.point.y ?? -Infinity) + 0.01);
+        if (sample === 39) {
+          expect(tread.point.y, where).toBeCloseTo(TERRACES[level + 1].height, 1);
+        }
+      }
+    }
+    stairs.geometry.dispose();
+  }
+  for (const mesh of terrain) mesh.geometry.dispose();
+  material.dispose();
 });
 
 test('rowboats float, crates and barrels stand on land', () => {
