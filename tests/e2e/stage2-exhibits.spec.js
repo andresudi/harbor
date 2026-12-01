@@ -90,6 +90,10 @@ test('Palembang 3D Ampera lift and Wilwatikta candi bentar exhibits run full cyc
   await page.getByRole('button', { name: 'Back to boat' }).click();
 
   // Wilwatikta at summit gate dock
+  const shaderErrors = [];
+  page.on('console', message => {
+    if (message.type() === 'error' && /shader/i.test(message.text())) shaderErrors.push(message.text());
+  });
   expect(await page.evaluate(() => window.placeBoat(2, -82))).toBe(true);
   await page.locator('#open-wilwatikta').click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'exhibit');
@@ -102,6 +106,7 @@ test('Palembang 3D Ampera lift and Wilwatikta candi bentar exhibits run full cyc
     await page.screenshot({ path: `artifacts/exhibit-wilwatikta-${info.project.name}.png`, animations: 'disabled' });
   }
   await page.getByRole('button', { name: 'Back to boat' }).click();
+  expect(shaderErrors).toEqual([]);
 });
 
 test('Blockchain lighthouse exhibits enforce 1-vote guard and 90/10 token split', async ({ page }, info) => {

@@ -1,15 +1,14 @@
 import {
-  Color, DataTexture, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, Vector3,
+  Color, DataTexture, LinearFilter, Mesh, PlaneGeometry, RedFormat, ShaderMaterial, Vector2, Vector3,
 } from 'three';
 import { shoreDistanceField } from '../../game/shore.js';
 import { noise } from '../island/primitives.js';
 
-const LEVEL = -1.8;
-const FIELD = { minX: -10, minZ: -25, size: 32, cells: 256, maxDistance: 3 };
+const DEFAULT_FIELD = { minX: -10, minZ: -25, size: 32, cells: 256, maxDistance: 3 };
 
 // Project the submerged part of each backdrop triangle onto the sea. This keeps
 // the shallows and lapping arcs attached to the actual cliff faces and pier posts.
-function makeShoreMap(shoreMesh) {
+function makeShoreMap(shoreMesh, level, field) {
   shoreMesh.updateWorldMatrix(true, false);
   const { geometry, matrixWorld } = shoreMesh;
   const pos = geometry.getAttribute('position');
@@ -26,17 +25,17 @@ function makeShoreMap(shoreMesh) {
     for (let edge = 0; edge < 3; edge++) {
       const { x: ax, y: ay, z: az } = triangle[edge];
       const { x: bx, y: by, z: bz } = triangle[(edge + 1) % 3];
-      if (ay <= LEVEL) polygon.push([ax, az]);
-      if ((ay <= LEVEL) !== (by <= LEVEL)) {
-        const t = (LEVEL - ay) / (by - ay);
+      if (ay <= level) polygon.push([ax, az]);
+      if ((ay <= level) !== (by <= level)) {
+        const t = (level - ay) / (by - ay);
         polygon.push([ax + t * (bx - ax), az + t * (bz - az)]);
       }
     }
     if (polygon.length >= 3) polygons.push(polygon);
   }
-  const distances = shoreDistanceField({ ...FIELD, polygons });
-  const bytes = Uint8Array.from(distances, d => Math.round(255 * d / FIELD.maxDistance));
-  const map = new DataTexture(bytes, FIELD.cells, FIELD.cells, RedFormat);
+  const distances = shoreDistanceField({ ...field, polygons });
+  const bytes = Uint8Array.from(distances, d => Math.round(255 * d / field.maxDistance));
+  const map = new DataTexture(bytes, field.cells, field.cells, RedFormat);
   map.minFilter = map.magFilter = LinearFilter;
   map.needsUpdate = true;
   return map;
@@ -44,14 +43,16 @@ function makeShoreMap(shoreMesh) {
 
 export function buildCapeWater(shoreMesh, {
   shallow = '#65d4c5', deep = '#238dab', haze = '#83c8df', crestStrength = 0.31,
+  level = -1.8, extent = { width: 120, depth: 90, centerZ: -32 }, field = DEFAULT_FIELD,
 } = {}) {
-  const shore = makeShoreMap(shoreMesh);
-  const geometry = new PlaneGeometry(120, 90, 80, 60).rotateX(-Math.PI / 2).translate(0, LEVEL, -32);
+  const shore = makeShoreMap(shoreMesh, level, field);
+  const { width, depth, centerZ } = extent;
+  const geometry = new PlaneGeometry(width, depth, 80, 60).rotateX(-Math.PI / 2).translate(0, level, centerZ);
   const pos = geometry.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    if (Math.abs(x) < 60 && z > -77 && z < 13) {
-      pos.setXYZ(i, x + (noise(x, z) - 0.5) * 0.85, LEVEL, z + (noise(z, x) - 0.5) * 0.85);
+    if (Math.abs(x) < width / 2 && Math.abs(z - centerZ) < depth / 2) {
+      pos.setXYZ(i, x + (noise(x, z) - 0.5) * 0.85, pos.getY(i), z + (noise(z, x) - 0.5) * 0.85);
     }
   }
 
@@ -59,6 +60,9 @@ export function buildCapeWater(shoreMesh, {
   const material = new ShaderMaterial({
     uniforms: {
       time, shore: { value: shore },
+      shoreOrigin: { value: new Vector2(field.minX, field.minZ) },
+      shoreSize: { value: field.size },
+      shoreMaxDistance: { value: field.maxDistance },
       shallow: { value: new Color(shallow) }, deep: { value: new Color(deep) },
       haze: { value: new Color(haze) }, foam: { value: new Color('#cbf2e7') },
       crestStrength: { value: crestStrength },
@@ -75,13 +79,15 @@ export function buildCapeWater(shoreMesh, {
     fragmentShader: `
       uniform float time;
       uniform sampler2D shore;
+      uniform vec2 shoreOrigin;
+      uniform float shoreSize, shoreMaxDistance;
       uniform float crestStrength;
       uniform vec3 shallow, deep, haze, foam;
       varying vec3 surface;
       void main() {
         vec2 p = surface.xz;
-        vec2 uv = (p - vec2(${FIELD.minX}.0, ${FIELD.minZ}.0)) / ${FIELD.size}.0;
-        float d = texture2D(shore, uv).r * ${FIELD.maxDistance}.0;
+        vec2 uv = (p - shoreOrigin) / shoreSize;
+        float d = texture2D(shore, uv).r * shoreMaxDistance;
         float swell = sin(p.x * 1.7 + p.y * 1.3 - time * 0.65);
         float mist = smoothstep(20., 76., -p.y);
         vec3 color = mix(shallow, deep, smoothstep(0., 3., d + 0.10 * swell));

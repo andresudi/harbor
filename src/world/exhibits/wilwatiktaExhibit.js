@@ -21,11 +21,13 @@ import {
   triggerWalkThrough,
 } from '../../game/exhibits/wilwatiktaGate.js';
 import { Builder, noise } from '../island/primitives.js';
+import { buildCapeWater } from './capeWater.js';
 
 const REPO_URL = 'https://github.com/andresudi/wilwatikta';
 const INTRO_COPY = 'Step through a red-brick candi bentar into a quiet Majapahit-era village courtyard. Then explore the walking world in Wilwatikta.';
 
 const COURTYARD_Y = 0.66;
+const SEA_LEVEL = -4;
 const GATE_GAP = 1.45; // half of the straight vertical opening between brick towers
 
 // Palette aligned with Harbor's Majapahit gate in landmarks.js and the concept sheet.
@@ -104,13 +106,20 @@ function buildGroundAndHorizon(art) {
   }
 
   // Three warm sandstone steps leading up into the split gate opening
-  art.box(0, 0.11, 2.72, 3.65, 0.22, 0.66, PATH_WARM, 1.0);
-  art.box(0, 0.22, 2.08, 3.45, 0.44, 0.66, PATH_WARM, 0.96);
-  art.box(0, 0.33, 1.44, 3.25, 0.66, 0.66, PATH_DEEP, 0.98);
+  for (const [width, height, z, color, shade] of [
+    [3.65, 0.22, 2.72, PATH_WARM, 1.0],
+    [3.45, 0.44, 2.08, PATH_WARM, 0.96],
+    [3.25, 0.66, 1.44, PATH_DEEP, 0.98],
+  ]) {
+    art.box(0, height / 2, z, width, height, 0.66, color, shade);
+    art.box(0, height - 0.021, z, width + 0.04, 0.055, 0.73, PATH_WARM, shade);
+    art.box(0, height - 0.072, z + 0.333, width - 0.03, 0.044, 0.012, PATH_DEEP, 0.8);
+  }
   // Threshold platform bridging right through the brick split
   art.box(0, COURTYARD_Y / 2, -0.1, 3.2, COURTYARD_Y, 2.55, PATH_WARM, 0.96);
 
-  // Sunlit courtyard lawn behind the gate
+  // Sunlit courtyard lawn on a sandstone bluff.
+  buildCourtyardBluff(art);
   art.box(0, COURTYARD_Y - 0.35, -10.8, 28, 0.7, 20.0, GRASS);
   art.box(0, COURTYARD_Y + 0.005, -8.5, 15.5, 0.02, 14.0, GRASS_LIGHT, 0.97);
 
@@ -125,24 +134,30 @@ function buildGroundAndHorizon(art) {
     [0, -9.65, 2.85, 1.25, 0],
   ];
   pathSegments.forEach(([x, z, w, d, yaw], i) => {
-    art.box(x, COURTYARD_Y + 0.025, z, w, 0.05, d, i % 2 ? PATH_DEEP : PATH_WARM, 0.98 + 0.04 * noise(i, 2), yaw);
+    const split = 0.5 + (i % 2 ? 0.11 : -0.09);
+    const gap = 0.038;
+    const left = w * split;
+    const right = w - left;
+    for (const [width, offset, stone] of [
+      [left, (left - w) / 2, PATH_WARM],
+      [right, (w - right) / 2, i % 2 ? PATH_DEEP : PATH_WARM],
+    ]) {
+      art.box(x + offset * Math.cos(yaw), COURTYARD_Y + 0.025, z - offset * Math.sin(yaw),
+        width - gap, 0.05, d - 0.18, stone, 0.94 + 0.08 * noise(i, offset), yaw);
+    }
   });
-
-  // Subtle coastal harbor sea visible past the outer terrace edges
-  art.box(0, -4.1, -18, 170, 0.2, 120, '#4bb6dc');
-  art.box(0, -4.05, -52, 170, 0.1, 48, '#6ccae8');
 
   // Subtle colorful coastal stilt shacks peeking below the left & right terrace edges
   // Left coastal house
   art.box(-9.4, -1.4, -1.6, 2.4, 1.7, 2.2, '#7d6998');
   art.box(-9.4, -0.25, -1.6, 2.8, 0.7, 2.6, '#b86a42');
   art.box(-9.4, -1.35, -0.48, 0.85, 0.75, 0.08, '#468a7c');
-  for (const sx of [-10.3, -8.5]) art.beam([sx, -4.0, -0.7], [sx, -2.2, -0.7], 0.08, 0.08, WOOD, 5);
+  for (const sx of [-10.3, -8.5]) art.beam([sx, SEA_LEVEL - 0.15, -0.7], [sx, -2.2, -0.7], 0.08, 0.08, WOOD, 5);
   // Right coastal house
   art.box(9.5, -1.5, -2.2, 2.4, 1.65, 2.2, '#e2c56b');
   art.box(9.5, -0.35, -2.2, 2.8, 0.65, 2.6, '#4f8db8');
   art.box(9.5, -1.5, -1.08, 0.7, 1.0, 0.08, '#3d6f96');
-  for (const sx of [8.6, 10.4]) art.beam([sx, -4.0, -1.3], [sx, -2.3, -1.3], 0.08, 0.08, WOOD, 5);
+  for (const sx of [8.6, 10.4]) art.beam([sx, SEA_LEVEL - 0.15, -1.3], [sx, -2.3, -1.3], 0.08, 0.08, WOOD, 5);
 
   // Tiny distant Harbor lighthouse silhouette on the right sea horizon
   art.rock(17.5, -3.55, -26, 2.6, 0.9, 2.0, '#78b060', 0.4);
@@ -152,19 +167,81 @@ function buildGroundAndHorizon(art) {
   art.beam([17.5, 0.35, -26], [17.5, 1.05, -26], 0.42, 0.08, '#c8423a', 8);
 }
 
-/** Puffy stylized low-poly clouds floating behind the gate and courtyard. */
-function buildClouds(art) {
-  const clusters = [
-    [-16, 12.2, -36, 2.8],
-    [15, 13.4, -38, 3.0],
-    [-8, 15.2, -44, 2.4],
-    [8.5, 11.4, -40, 2.1],
-    [0.5, 16.5, -48, 2.7],
+function buildCourtyardBluff(art) {
+  const rim = [
+    [-14, -20.8], [-14, -14.2], [-14, -7.0], [-14, -0.8],
+    [-9.6, -0.8], [-4.7, -0.8], [0, -0.8], [4.9, -0.8], [9.7, -0.8],
+    [14, -0.8], [14, -7.7], [14, -14.5], [14, -20.8], [5.7, -20.8], [-5.5, -20.8],
   ];
-  for (const [cx, cy, cz, s] of clusters) {
-    art.rock(cx, cy, cz, 1.35 * s, 0.52 * s, 0.6 * s, '#f6fbff', 0.2);
-    art.rock(cx - 0.95 * s, cy - 0.14 * s, cz + 0.15, 0.85 * s, 0.38 * s, 0.5 * s, '#eef8ff', 0.7);
-    art.rock(cx + 0.95 * s, cy - 0.12 * s, cz + 0.1, 0.9 * s, 0.4 * s, 0.5 * s, '#eef8ff', 1.1);
+  const top = rim.map(([x, z]) => [x, COURTYARD_Y - 0.7, z]);
+  const foot = rim.map(([x, z], i) => {
+    const inset = 0.81 + 0.12 * noise(i, 8);
+    return [x * inset, SEA_LEVEL - 0.35, -10.8 + (z + 10.8) * inset];
+  });
+  for (let i = 0; i < rim.length; i++) {
+    const next = (i + 1) % rim.length;
+    art.tri(foot[i], foot[next], top[i], '#a88c6c', 0.88 + 0.12 * noise(i, 2));
+    art.tri(foot[next], top[next], top[i], '#b69b76', 0.9 + 0.12 * noise(i, 4));
+  }
+}
+
+/** Layered low-poly cloud banks with shaded undersides. */
+function buildCloudGeometry() {
+  const art = new Builder();
+  const banks = [
+    [-16.5, 14.7, -36, 3.3],
+    [17.8, 17.1, -42, 3.0],
+    [-26.0, 10.2, -58, 2.2],
+    [28.0, 10.7, -63, 2.5],
+  ];
+  const lobes = [
+    [-1.02, 0.00, 0.07, 0.78, 0.43],
+    [-0.45, 0.17, 0.00, 0.95, 0.61],
+    [0.22, 0.36, -0.12, 1.02, 0.78],
+    [0.91, 0.06, 0.08, 0.82, 0.50],
+    [1.43, -0.03, 0.02, 0.59, 0.36],
+  ];
+
+  banks.forEach(([x, y, z, scale], bank) => {
+    const direction = bank % 2 ? -1 : 1;
+    lobes.forEach(([lx, ly, lz, width, height], lobe) => {
+      const shape = 0.86 + 0.28 * noise(bank, lobe);
+      art.rock(x + lx * scale * direction, y + ly * scale, z + lz * scale,
+        width * scale * shape, height * scale * shape, 0.62 * scale,
+        '#ffffff', 0.28 + lobe * 0.71);
+    });
+  });
+
+  const geometry = art.finish();
+  const normals = geometry.getAttribute('normal');
+  const colors = geometry.getAttribute('color');
+  const shadow = new Color('#c3dbef');
+  const highlight = new Color('#fbfdff');
+  const tint = new Color();
+  for (let i = 0; i < colors.count; i++) {
+    const sun = 0.62 + 0.3 * normals.getY(i) - 0.14 * normals.getX(i);
+    tint.copy(shadow).lerp(highlight, sun);
+    colors.setXYZ(i, tint.r, tint.g, tint.b);
+  }
+  return geometry;
+}
+
+// Paint individual faces into the gate's vertex colors. The narrow gaps show the darker core.
+function buildBrickCourses(art, length, base, height, face, seed, tone) {
+  const rows = Math.round(height / 0.22);
+  const courseHeight = height / rows;
+  const brickWidth = 0.47;
+  for (let row = 0; row < rows; row++) {
+    const bottom = base + row * courseHeight + 0.009;
+    const top = bottom + courseHeight - 0.018;
+    const stagger = (row % 2) * brickWidth / 2;
+    for (let start = -stagger; start < length; start += brickWidth) {
+      const left = Math.max(0, start) + 0.008;
+      const right = Math.min(length, start + brickWidth) - 0.008;
+      if (right <= left) continue;
+      const value = tone * (0.92 + 0.19 * noise(start + seed, row));
+      art.quad(face(left, bottom), face(right, bottom), face(right, top), face(left, top), BRICK, value);
+    }
   }
 }
 
@@ -194,13 +271,24 @@ function buildCandiBentar(art) {
     tiers.forEach(([w, h, d, lip], i) => {
       const cx = side * (GATE_GAP + w / 2);
       const tone = 0.92 + 0.08 * noise(i, side + 4);
-      art.box(cx, y + h / 2, 0, w, h, d, BRICK, tone);
+      const detailed = i < 4;
+      art.box(cx, y + h / 2, 0, w, h, d, BRICK, detailed ? tone * 0.63 : tone);
 
-      // Horizontal brick course grooves on front, back, and inner vertical cut faces
-      for (let line = y + 0.24; line < y + h - 0.14; line += 0.24) {
-        art.box(cx, line, d / 2 + 0.008, w - 0.04, 0.028, 0.018, BRICK_DARK);
-        art.box(cx, line, -d / 2 - 0.008, w - 0.04, 0.028, 0.018, BRICK_DARK);
-        art.box(side * (GATE_GAP - 0.008), line, 0, 0.018, 0.028, d - 0.04, BRICK_DARK, 0.92);
+      if (detailed) {
+        const seed = side * 3 + i;
+        const faceDepth = d / 2 + 0.007;
+        const innerX = side * (GATE_GAP - 0.007);
+        buildBrickCourses(art, w, y, h, (u, v) => [cx - w / 2 + u, v, faceDepth], seed, tone);
+        buildBrickCourses(art, w, y, h, (u, v) => [cx + w / 2 - u, v, -faceDepth], seed + 6, tone);
+        buildBrickCourses(art, d, y, h, (u, v) => [innerX, v, side * (u - d / 2)], seed + 12, tone);
+        const outerX = cx + side * (w / 2 + 0.007);
+        buildBrickCourses(art, d, y, h, (u, v) => [outerX, v, side * (d / 2 - u)], seed + 18, tone);
+      } else {
+        for (let line = y + 0.24; line < y + h - 0.14; line += 0.24) {
+          art.box(cx, line, d / 2 + 0.008, w - 0.04, 0.028, 0.018, BRICK_DARK);
+          art.box(cx, line, -d / 2 - 0.008, w - 0.04, 0.028, 0.018, BRICK_DARK);
+          art.box(side * (GATE_GAP - 0.008), line, 0, 0.018, 0.028, d - 0.04, BRICK_DARK, 0.92);
+        }
       }
 
       // Projecting cornice cap on outer, front, and back faces while keeping the inner face flush!
@@ -482,19 +570,21 @@ function buildBanyan(art, x, z, scale = 1) {
 
 /** Small tropical grass/fern tuft tucked beside courtyard walls and pedestals. */
 function buildFernTuft(art, x, z, scale = 1) {
-  const y = COURTYARD_Y;
-  for (let i = 0; i < 4; i += 1) {
-    const a = i * 1.55 + x;
-    art.rock(
-      x + Math.cos(a) * 0.18 * scale,
-      y + 0.16 * scale,
-      z + Math.sin(a) * 0.18 * scale,
-      0.24 * scale,
-      0.16 * scale,
-      0.16 * scale,
-      i % 2 ? '#58a342' : '#438835',
-      a,
-    );
+  const root = [x, COURTYARD_Y + 0.02, z];
+  for (let i = 0; i < 5; i++) {
+    const angle = i * 2.4 + x;
+    const reach = (0.36 + 0.2 * noise(x, i)) * scale;
+    const rise = (0.24 + 0.2 * noise(z, i)) * scale;
+    const width = 0.085 * scale;
+    const dx = Math.cos(angle), dz = Math.sin(angle);
+    const spine = [x + dx * reach * 0.54, root[1] + rise, z + dz * reach * 0.54];
+    const tip = [x + dx * reach, root[1] + rise * 0.53, z + dz * reach];
+    const left = [spine[0] - dz * width, spine[1] - width * 0.45, spine[2] + dx * width];
+    const right = [spine[0] + dz * width, left[1], spine[2] - dx * width];
+    art.tri(root, left, spine, '#579b3f');
+    art.tri(left, tip, spine, '#579b3f');
+    art.tri(root, spine, right, '#3d7632');
+    art.tri(spine, tip, right, '#3d7632');
   }
 }
 
@@ -559,9 +649,11 @@ function buildWilwatiktaScene() {
   buildFernTuft(courtyardArt, 2.2, -4.5, 0.95);
   buildFernTuft(courtyardArt, -3.0, -9.8, 1.15);
   buildFernTuft(courtyardArt, 3.1, -9.9, 1.0);
-
-  const cloudArt = new Builder();
-  buildClouds(cloudArt);
+  for (const [x, z, scale] of [
+    [-8.55, -1.65, 1.45], [-7.95, -1.9, 0.95], [8.4, -1.55, 1.52], [9.05, -1.85, 1.02],
+    [-3.5, -5.8, 1.2], [3.35, -5.6, 1.4], [-2.1, -7.1, 1.25], [2.25, -7.8, 1.1],
+    [-4.65, -8.6, 1.04], [4.75, -8.4, 0.88],
+  ]) buildFernTuft(courtyardArt, x, z, scale);
 
   const solidMat = new MeshStandardMaterial({
     vertexColors: true,
@@ -575,9 +667,16 @@ function buildWilwatiktaScene() {
   const groundMesh = new Mesh(groundArt.finish(), solidMat);
   const gateMesh = new Mesh(applyLocalContactShade(gateArt.finish(), 0), solidMat);
   const courtyardMesh = new Mesh(applyLocalContactShade(courtyardArt.finish(), COURTYARD_Y), solidMat);
-  const cloudMesh = new Mesh(cloudArt.finish(), cloudMat);
+  const cloudMesh = new Mesh(buildCloudGeometry(), cloudMat);
   const lanternMesh = new Mesh(lanternArt.finish(), lanternMat);
   scene.add(groundMesh, gateMesh, courtyardMesh, cloudMesh, lanternMesh);
+  const water = buildCapeWater(groundMesh, {
+    level: SEA_LEVEL,
+    extent: { width: 170, depth: 120, centerZ: -18 },
+    field: { minX: -32, minZ: -38, size: 64, cells: 384, maxDistance: 3 },
+    shallow: '#74c5c9', deep: '#439bb9', haze: '#a0d9ee', crestStrength: 0.17,
+  });
+  scene.add(water.mesh);
 
   // Dynamic emissive low-poly oil-lamp flames (shared geometries & materials for minimal draw cost)
   const outerFlameGeo = new ConeGeometry(0.16, 0.44, 7);
@@ -633,6 +732,9 @@ function buildWilwatiktaScene() {
 
   function dispose() {
     skyTexture?.dispose();
+    water.shore.dispose();
+    water.mesh.geometry.dispose();
+    water.mesh.material.dispose();
     const geometries = new Set([
       groundMesh.geometry,
       gateMesh.geometry,
@@ -655,7 +757,13 @@ function buildWilwatiktaScene() {
     for (const mat of materials) mat?.dispose();
   }
 
-  return { scene, setLampsLit, dispose };
+  function updateEnvironment(clock) {
+    water.update(clock);
+    // Keep the drift within the opening composition on both camera layouts.
+    cloudMesh.position.x = Math.sin(clock * 0.10) * 3.2;
+  }
+
+  return { scene, setLampsLit, updateEnvironment, dispose };
 }
 
 const EXHIBIT_STYLES = `
@@ -755,7 +863,7 @@ const EXHIBIT_STYLES = `
 `;
 
 export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject } = {}) {
-  const { scene, setLampsLit, dispose: disposeScene } = buildWilwatiktaScene();
+  const { scene, setLampsLit, updateEnvironment, dispose: disposeScene } = buildWilwatiktaScene();
 
   let state = createGateState();
   let active = false;
@@ -917,6 +1025,7 @@ export function createWilwatiktaExhibit({ reducedMotion = false, onOpenProject }
   function update(dt, clock = 0) {
     if (!active) return;
     lastClock = clock;
+    if (!reducedMotion) updateEnvironment(clock);
 
     const prevPhase = state.phase;
     if (state.phase === 'walking') {
