@@ -176,6 +176,7 @@ export function fishermanPose(clock, { reducedMotion = false, boat = null } = {}
       rowing: 0,
       yielding: false,
       speedScale: 1,
+      net: 0,
     };
   }
 
@@ -192,6 +193,8 @@ export function fishermanPose(clock, { reducedMotion = false, boat = null } = {}
       rowing: 0,
       yielding: false,
       speedScale: 1,
+      // How far through hauling his net he is: 0 as the pause starts, 1 as he rows off.
+      net: cycleTime / FISHERMAN_BUOY_PAUSE,
     };
   }
 
@@ -211,6 +214,7 @@ export function fishermanPose(clock, { reducedMotion = false, boat = null } = {}
     rowing: speed * speedScale,
     yielding,
     speedScale,
+    net: 0,
   };
 }
 

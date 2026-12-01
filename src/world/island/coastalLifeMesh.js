@@ -8,6 +8,7 @@ import {
 import { Builder } from './primitives.js';
 
 const WAVE_DURATION = 1.8;
+const smoothstep = (t) => t * t * (3 - 2 * t);
 
 /** Double-ended teal jukung hull, dual bamboo outriggers, crate, flagpole, and seated fisherman (+X forward). */
 function buildFishermanStaticGeometry() {
@@ -233,6 +234,30 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
   pennantGroup.add(pennantMesh);
   fishermanGroup.add(pennantGroup);
 
+  // A pale net hauled up over the starboard gunwale through the buoy pause: cork floats along its
+  // head rope and three fish glinting in it. It folds into the boat before he rows off.
+  const netGroup = new Group();
+  netGroup.name = 'fisherman-net';
+  const netArt = new Builder();
+  {
+    const cols = 6, rows = 4, w = 1.6, h = 1.2;
+    const at = (i, j) => [-w / 2 + (w * i) / cols, -h * (j / rows), 0.12 * Math.sin((Math.PI * i) / cols) * (j / rows) + 0.05 * j];
+    for (let i = 0; i < cols; i += 1) for (let j = 0; j < rows; j += 1) {
+      netArt.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), (i + j) % 2 ? '#a9b8a4' : '#c4cfbd', 1);
+    }
+    netArt.beam([-w / 2, 0, 0], [w / 2, 0, 0], 0.03, 0.03, '#d8c48a', 4);
+    for (let k = 0; k < 5; k += 1) netArt.rock(-w / 2 + (w * (k + 0.5)) / 5, 0.02, 0.02, 0.09, 0.07, 0.09, '#e39a3a');
+    for (const [fx, fy] of [[-0.25, -0.55], [0.12, -0.7], [0.32, -0.45]]) {
+      netArt.tri([fx - 0.14, fy, 0.08], [fx + 0.14, fy + 0.03, 0.08], [fx, fy + 0.07, 0.1], '#f4f8fb', 1.35);
+      netArt.tri([fx - 0.14, fy, 0.08], [fx, fy - 0.06, 0.1], [fx + 0.14, fy + 0.03, 0.08], '#cfdbe3', 1.2);
+    }
+  }
+  const netMesh = new Mesh(netArt.finish(), solidMaterial);
+  netMesh.name = 'fisherman-net-mesh';
+  netGroup.add(netMesh);
+  netGroup.position.set(0.2, 0.62, 0.62);
+  netGroup.visible = false;
+  fishermanGroup.add(netGroup);
   group.add(fishermanGroup);
 
   // 3. Eastern silver fish school (1 InstancedMesh + 2 thin ripple rings)
@@ -294,6 +319,15 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
     buoyMesh.rotation.z = reducedMotion ? 0 : 0.07 * Math.sin(clock * 1.5);
     buoyMesh.rotation.x = reducedMotion ? 0 : 0.05 * Math.cos(clock * 1.3);
 
+    // The net: up out of the water over the first three quarters of the pause, then folded in.
+    const net = pose.net ?? 0;
+    const rise = smoothstep(Math.min(1, net / 0.75));
+    const stow = net > 0.8 ? Math.min(1, (net - 0.8) / 0.2) : 0;
+    netGroup.visible = net > 0.02 && stow < 0.98;
+    netGroup.position.y = -0.55 + 1.2 * rise - 0.35 * stow;
+    netGroup.rotation.x = -0.9 + 0.75 * rise;
+    netGroup.scale.set(1, 1 - 0.9 * stow, 1 - 0.5 * stow);
+
     // Pennant flutter.
     pennantGroup.rotation.y = reducedMotion ? 0.1 : 0.22 * Math.sin(clock * 4.2);
 
@@ -305,7 +339,16 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
       paddleGroup.rotation.set(0.25 * pose.rowing * Math.cos(clock * 3.4), 0, -0.2 + 0.55 * pose.rowing * stroke);
     }
 
-    // Greeting arm wave (~1.8s when triggered by Phase D boat bell).
+    // The arm: hand over hand on the net while hauling, easing back to rest as it is folded in.
+    const idleRock = reducedMotion ? 0 : 0.08 * pose.rowing * Math.sin(clock * 3.4);
+    // Into the haul over its first 0.3 s, out of it as the net is folded in: never a snap.
+    const hauling = smoothstep(Math.min(1, Math.max(0, (net - 0.02) / 0.075))) * (net < 0.8 ? 1 : 1 - stow);
+    const pull = Math.sin(net * Math.PI * 5);
+    const baseX = hauling * (0.55 + 0.25 * pull);
+    const baseZ = hauling * (0.6 + 0.35 * pull) + (1 - hauling) * idleRock;
+
+    // Greeting arm wave (~1.8s when triggered by Phase D boat bell). It takes the arm from
+    // whatever it was doing and gives it back, so neither the haul nor the rest snaps.
     const waveAge = clock - waveStart;
     if (waveAge >= 0 && waveAge < WAVE_DURATION) {
       if (reducedMotion) {
@@ -313,11 +356,10 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
       } else {
         const lift = Math.min(1, waveAge / 0.22) * Math.min(1, (WAVE_DURATION - waveAge) / 0.28);
         const wag = Math.sin(waveAge * 11.5) * 0.42;
-        armGroup.rotation.set(-0.25 * lift + wag * 0.6 * lift, 0, 2.35 * lift);
+        armGroup.rotation.set(baseX + (-0.25 + wag * 0.6 - baseX) * lift, 0, baseZ + (2.35 - baseZ) * lift);
       }
     } else {
-      const idleRock = reducedMotion ? 0 : 0.08 * pose.rowing * Math.sin(clock * 3.4);
-      armGroup.rotation.set(0, 0, idleRock);
+      armGroup.rotation.set(baseX, 0, baseZ);
     }
   }
 
@@ -385,6 +427,7 @@ export function buildCoastalLife({ reducedMotion = false } = {}) {
           z: currentPose.z,
           heading: currentPose.heading,
           phase: currentPose.phase,
+          net: Number((currentPose.net ?? 0).toFixed(3)),
         },
         fish: {
           state: fishSchool.state,

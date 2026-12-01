@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { Box3, Vector3 } from 'three';
 import { isWater, PLACES } from '../../src/game/island.js';
 import {
   FISH_COUNT,
@@ -256,5 +257,85 @@ describe('coastalLifeMesh procedural 3D builder', () => {
     expect(calm.snapshot().fisherman.phase).toBe('buoy');
     expect(calm.snapshot().fish.triggers).toBe(0);
     calm.dispose();
+  });
+});
+
+describe('the net pull', () => {
+  test('he hauls his net during the buoy pause, and only then', () => {
+    let previous = 0, top = 0;
+    expect(fishermanPose(0).net).toBe(0);
+    for (let t = 0; t < FISHERMAN_BUOY_PAUSE; t += 0.05) {
+      const { net, phase } = fishermanPose(t);
+      expect(phase).toBe('buoy');
+      expect(net).toBeGreaterThanOrEqual(previous);
+      previous = net;
+      top = Math.max(top, net);
+    }
+    expect(top).toBeGreaterThanOrEqual(0.95);
+    for (let t = FISHERMAN_BUOY_PAUSE + 0.05; t < FISHERMAN_CYCLE; t += 0.5) expect(fishermanPose(t).net, `at ${t}`).toBe(0);
+    for (const t of [0, 1, 2.5, 3.9]) expect(fishermanPose(t, { reducedMotion: true }).net).toBe(0);
+  });
+
+  test('the net mesh rises with the haul and stays hidden otherwise', () => {
+    const coastal = buildCoastalLife({ reducedMotion: false });
+    const net = coastal.group.getObjectByName('fisherman-net');
+    const fisherman = coastal.group.getObjectByName('coastal-fisherman');
+    expect(net.visible).toBe(false);
+    for (let t = 0.05; t <= 1.6; t += 0.05) coastal.update(t, null, 0.05);
+    expect(coastal.snapshot().fisherman.net).toBeGreaterThan(0.3);
+    expect(net.visible).toBe(true);
+    coastal.group.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(net);
+    expect(box.max.y, 'it comes up out of the water').toBeGreaterThan(0.3);
+    const centre = box.getCenter(new Vector3());
+    expect(Math.hypot(centre.x - fisherman.position.x, centre.z - fisherman.position.z), 'beside his hull').toBeLessThan(2);
+    net.traverse((o) => { if (o.isMesh) expect(o.castShadow).toBe(false); });
+    for (let t = 1.65; t <= 10; t += 0.05) coastal.update(t, null, 0.05);
+    expect(coastal.snapshot().fisherman.net).toBe(0);
+    expect(net.visible).toBe(false);
+    coastal.dispose();
+  });
+
+  test('his arm never jumps more than 0.3 rad in a frame, from the first haul on', () => {
+    const coastal = buildCoastalLife({ reducedMotion: false });
+    const arm = coastal.group.getObjectByName('fisherman-arm');
+    const frame = 1 / 60;
+    let previous = arm.rotation.clone(), jump = 0, at = 0;
+    for (let t = frame; t < 45; t += frame) {
+      coastal.update(t, null, frame);
+      const step = Math.max(Math.abs(arm.rotation.x - previous.x), Math.abs(arm.rotation.z - previous.z));
+      if (step > jump) { jump = step; at = t; }
+      previous = arm.rotation.clone();
+    }
+    expect(jump, `largest at ${at.toFixed(2)} s`).toBeLessThanOrEqual(0.3);
+    coastal.dispose();
+  });
+
+  test('a bell wave during the haul takes the arm without snapping the net', () => {
+    const coastal = buildCoastalLife({ reducedMotion: false });
+    const arm = coastal.group.getObjectByName('fisherman-arm');
+    const net = coastal.group.getObjectByName('fisherman-net');
+    const frame = 1 / 60;
+    let t = 0;
+    for (; t < 2; t += frame) coastal.update(t, null, frame);
+    coastal.triggerWave(t);
+    const waveStart = t;
+    let previous = arm.rotation.clone(), previousNet = net.position.y, jump = 0, netJump = 0, sawWave = false;
+    for (let k = 0; k < 150; k += 1) {
+      t += frame;
+      coastal.update(t, null, frame);
+      if (Math.abs(t - waveStart - 0.9) < frame / 2 + 1e-9) {
+        expect(arm.rotation.z, 'mid-wave the arm is the wave').toBeCloseTo(2.35, 2);
+        sawWave = true;
+      }
+      jump = Math.max(jump, Math.abs(arm.rotation.x - previous.x), Math.abs(arm.rotation.z - previous.z));
+      if (net.visible) netJump = Math.max(netJump, Math.abs(net.position.y - previousNet));
+      previous = arm.rotation.clone();
+      previousNet = net.position.y;
+    }
+    expect(sawWave).toBe(true);
+    expect(jump, 'no single-frame jump of the arm').toBeLessThanOrEqual(0.3);
+    expect(netJump, 'the net keeps moving smoothly through the wave').toBeLessThanOrEqual(0.05);
+    coastal.dispose();
   });
 });
