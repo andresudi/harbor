@@ -1,12 +1,14 @@
 import {
   BoxGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry,
   DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial,
-  PlaneGeometry, PointLight, Scene, SphereGeometry, SRGBColorSpace, TorusGeometry,
+  PointLight, Scene, SphereGeometry, SRGBColorSpace, TorusGeometry,
   TubeGeometry, Vector3,
 } from 'three';
 import {
   CARGO_RECORDS, formatWaitingSummary, queryWaitingCargo,
 } from '../../game/exhibits/mysqlYoga.js';
+import { Builder, noise } from '../island/primitives.js';
+import { buildCapeWater } from './capeWater.js';
 
 const SOURCE_URL = 'https://github.com/andresudi/mysql-mcp-go';
 
@@ -48,9 +50,23 @@ const STYLE_CSS = `
   border-radius: 50%;
   background: #2f7d5b;
 }
+.cl-dock {
+  position: relative;
+  display: grid;
+  width: fit-content;
+  max-width: 100%;
+  gap: 6px;
+}
 .cl-card {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 1;
   pointer-events: auto;
-  width: min(420px, 100%);
+  box-sizing: border-box;
+  width: min(368px, calc(100vw - 2 * clamp(12px, 3vw, 28px)));
+  max-height: min(340px, 48dvh);
+  overflow-y: auto;
   padding: 14px 16px;
   border-radius: 12px;
   background: #faf5e8f2;
@@ -59,12 +75,6 @@ const STYLE_CSS = `
   box-shadow: 0 10px 28px #1c302a30;
   display: grid;
   gap: 10px;
-}
-.cl-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
 }
 .cl-title {
   margin: 0;
@@ -114,14 +124,27 @@ const STYLE_CSS = `
   color: #fff;
 }
 .cl-status {
+  justify-self: start;
+  box-sizing: border-box;
+  max-width: 100%;
   margin: 0;
-  font-size: 13px;
+  padding: 5px 10px;
+  border: 1px solid #c49b53;
+  border-radius: 12px;
+  background: #fff3d3;
+  color: #342719;
+  font-size: 12px;
   line-height: 1.4;
   font-weight: 600;
-  color: #1c302a;
 }
 .cl-status:empty {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
 }
 .cl-actions {
   display: flex;
@@ -147,6 +170,27 @@ const STYLE_CSS = `
   border: 1px solid #1c302a66;
 }
 .cl-btn.quiet:hover { background: #e8dec4; }
+.cl-details > summary {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+}
+.cl-details > summary::-webkit-details-marker {
+  display: none;
+}
+.cl-details > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(2px) rotate(225deg);
+}
+.cl-details[open] > summary::after {
+  transform: translateY(-2px) rotate(45deg);
+}
 .cl-link {
   pointer-events: auto;
   display: inline-flex;
@@ -369,18 +413,53 @@ function buildMooredBoat(textures) {
   return boat;
 }
 
+function buildIslandShore() {
+  const art = new Builder();
+  const outline = [
+    [-8.3, -0.2], [-7.4, 1.75], [-5.7, 2.45], [-4.1, 2.75], [-2.2, 2.25],
+    [-0.4, 1.9], [1.3, 2.1], [3.15, 2.65], [4.6, 2.35], [6.1, 1.75],
+    [7.9, 0.55], [7, -1.15], [5.2, -2.35], [1.9, -2.85], [-2.8, -2.7], [-6.5, -1.8],
+  ];
+  const top = outline.map(([x, z], i) => [x, 0.56 + noise(i, 3) * 0.08, z]);
+  const bottom = outline.map(([x, z], i) => {
+    const spread = 1.05 + noise(i, 5) * 0.09;
+    return [x * spread, -0.72, z * spread];
+  });
+  for (let i = 0; i < top.length; i++) {
+    const next = (i + 1) % top.length;
+    art.tri([0, 0.61, 0], top[i], top[next], '#daba88', 0.90 + noise(i, 8) * 0.11);
+    art.tri(bottom[i], bottom[next], top[i], '#a98a68', 0.85 + noise(i, 2) * 0.16);
+    art.tri(bottom[next], top[next], top[i], '#be9e75', 0.89 + noise(i, 6) * 0.14);
+  }
+  for (const [x, z, scale] of [[-6.45, 2.0, 1.05], [-4.8, 2.6, 0.68], [-2.6, 2.35, 0.52], [2.6, 2.42, 0.67], [5.95, 1.8, 0.98]]) {
+    art.rock(x, -0.09, z, scale * 1.12, scale * 0.65, scale * 0.86, '#9a8976', x * 0.75);
+  }
+
+  // A short timber landing on the village side, with posts reaching below the waterline.
+  const landingX = -0.52;
+  for (const x of [landingX - 0.46, landingX + 0.46]) {
+    for (const z of [2.1, 3.3]) {
+      art.beam([x, -0.58, z], [x, 0.55, z], 0.07, 0.07, '#805333', 6);
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    art.box(landingX, 0.38, 1.95 + i * 0.27, 1.16, 0.09, 0.222, i % 2 ? '#b7844e' : '#a97747');
+  }
+
+  return new Mesh(art.finish(), new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+}
+
 function buildDistantIsland(scene) {
   const island = new Group();
   island.position.set(0.2, 0.15, -13.5);
 
   // Sandy headland & rocky hill
-  const base = new Mesh(new CylinderGeometry(4.4, 5.4, 1.2, 9), flatMat('#cfa06d'));
-  base.scale.set(1.8, 1, 0.65);
-  island.add(base);
+  const shore = buildIslandShore();
+  island.add(shore);
 
-  const hill = new Mesh(new CylinderGeometry(2.6, 4.1, 1.5, 8), flatMat('#719a62'));
-  hill.scale.set(1.5, 1, 0.6);
-  hill.position.set(1.2, 0.9, -0.4);
+  const hill = new Mesh(new CylinderGeometry(2.55, 3.75, 0.95, 9), flatMat('#76975c'));
+  hill.scale.set(1.5, 1, 0.62);
+  hill.position.set(1.2, 0.73, -0.85);
   island.add(hill);
 
   // Red-and-white striped lighthouse on the left headland
@@ -405,18 +484,25 @@ function buildDistantIsland(scene) {
   lh.add(cap);
   island.add(lh);
 
-  // Colorful little village cottages across the island ridge
+  // Colorful cottages staggered along the front of the grassy terrace
   const cottages = [
-    [-0.5, 1.15, 0.3, 0.95, 0.72, '#3c9a92', '#c85838'],
-    [0.7, 1.35, 0.1, 0.85, 0.68, '#d49a3a', '#4a558c'],
-    [1.8, 1.5, -0.1, 1.05, 0.8, '#c75a42', '#396b67'],
-    [2.9, 1.25, 0.2, 0.9, 0.7, '#7568a6', '#c85838'],
-    [3.8, 1.0, 0.4, 0.8, 0.62, '#4ea07c', '#b95538'],
+    [-1.38, 1.03, 1.17, 0.95, 0.72, '#3c9a92', '#c85838'],
+    [-0.22, 1.39, 0.19, 0.85, 0.68, '#d49a3a', '#4a558c'],
+    [0.93, 1.49, -0.13, 1.05, 0.8, '#c75a42', '#396b67'],
+    [2.18, 1.34, 0.17, 0.9, 0.7, '#7568a6', '#c85838'],
+    [3.49, 0.97, 1.35, 0.8, 0.62, '#4ea07c', '#b95538'],
   ];
+  const windowGeometry = new BoxGeometry(0.13, 0.16, 0.025);
+  const windowMaterial = flatMat('#38524c');
   for (const [x, y, z, w, h, wall, roof] of cottages) {
     const house = new Mesh(new BoxGeometry(w, h, 0.75), flatMat(wall));
     house.position.set(x, y, z);
     island.add(house);
+    for (const side of [-1, 1]) {
+      const window = new Mesh(windowGeometry, windowMaterial);
+      window.position.set(x + side * w * 0.23, y + 0.02, z + 0.382);
+      island.add(window);
+    }
     const top = new Mesh(new ConeGeometry(w * 0.76, 0.52, 4), flatMat(roof));
     top.rotation.y = Math.PI / 4;
     top.position.set(x, y + h / 2 + 0.26, z);
@@ -436,6 +522,7 @@ function buildDistantIsland(scene) {
   }
 
   scene.add(island);
+  return shore;
 }
 
 function buildWorkshopAwning(scene) {
@@ -521,25 +608,7 @@ function buildWorkshopAwning(scene) {
   scene.add(awning);
 }
 
-function buildDockAndWater(scene) {
-  // Turquoise harbor water
-  const waterMat = flatMat('#2585b4');
-  const water = new Mesh(new PlaneGeometry(64, 48, 12, 12), waterMat);
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(0, -0.05, -10);
-  scene.add(water);
-
-  // Sunlit water sheen strips
-  const sheenGroup = new Group();
-  const sheenMat = new MeshBasicMaterial({ color: '#64c2df', transparent: true, opacity: 0.42 });
-  for (let i = 0; i < 6; i++) {
-    const strip = new Mesh(new PlaneGeometry(2.6 + (i % 3) * 1.4, 0.18), sheenMat);
-    strip.rotation.x = -Math.PI / 2;
-    strip.position.set(-2.5 + i * 1.4, -0.02, -4.5 - (i % 3) * 2.1);
-    sheenGroup.add(strip);
-  }
-  scene.add(sheenGroup);
-
+function buildDock(scene) {
   // Wooden dock deck planks
   const dock = new Group();
   const plankColors = ['#b47a45', '#a66d3b', '#bc834d'];
@@ -579,7 +648,6 @@ function buildDockAndWater(scene) {
   dock.add(new Mesh(new TubeGeometry(ropeCurve, 16, 0.04, 6, false), ropeMat));
 
   scene.add(dock);
-  return { sheenGroup };
 }
 
 export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject } = {}) {
@@ -605,8 +673,16 @@ export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject 
   scene.add(crateLight);
 
   buildWorkshopAwning(scene);
-  const { sheenGroup } = buildDockAndWater(scene);
-  buildDistantIsland(scene);
+  buildDock(scene);
+  const shore = buildDistantIsland(scene);
+  const water = buildCapeWater(shore, {
+    level: -0.05,
+    extent: { width: 116, depth: 88, centerZ: -28 },
+    field: { minX: -17, minZ: -28, size: 34, cells: 256, maxDistance: 3 },
+    shallow: '#67c9c8', deep: '#2186a8', haze: '#7fc3e9', crestStrength: 0.19,
+  });
+  scene.add(water.mesh);
+  textures.push(water.shore);
 
   // Crate C-07 waiting on the workshop dock
   const crateC07Size = [1.22, 0.96, 1.05];
@@ -674,16 +750,21 @@ export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject 
     badge.textContent = 'Read-only demo';
     top.append(badge);
 
-    const card = document.createElement('section');
-    card.className = 'cl-card';
-    card.setAttribute('aria-label', 'MySQL MCP Go cargo ledger');
+    const dock = document.createElement('section');
+    dock.className = 'cl-dock';
+    dock.setAttribute('aria-label', 'Cargo Ledger');
 
-    const head = document.createElement('div');
-    head.className = 'cl-head';
+    const details = document.createElement('details');
+    details.className = 'cl-details';
+    const disclosure = document.createElement('summary');
+    disclosure.className = 'cl-btn quiet';
+    disclosure.textContent = 'Ledger details';
+
+    const card = document.createElement('div');
+    card.className = 'cl-card';
     const title = document.createElement('h2');
     title.className = 'cl-title';
     title.textContent = 'Cargo Ledger';
-    head.append(title);
 
     const subtitle = document.createElement('p');
     subtitle.className = 'cl-sub';
@@ -699,7 +780,7 @@ export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject 
       li.dataset.highlighted = 'false';
 
       const text = document.createElement('span');
-      text.textContent = `${record.id} · ${record.status} · ${record.location}`;
+      text.textContent = `${record.id} · ${record.location}`;
       const tag = document.createElement('span');
       tag.className = 'cl-row-tag';
       tag.textContent = record.status;
@@ -711,7 +792,7 @@ export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject 
 
     statusNode = document.createElement('p');
     statusNode.className = 'cl-status';
-    statusNode.setAttribute('aria-live', 'polite');
+    statusNode.setAttribute('role', 'status');
 
     const actions = document.createElement('div');
     actions.className = 'cl-actions';
@@ -739,9 +820,15 @@ export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject 
     sourceLink.rel = 'noopener noreferrer';
     sourceLink.textContent = 'View source ↗';
 
-    actions.append(queryBtn, exploreBtn, sourceLink);
-    card.append(head, subtitle, list, statusNode, actions);
-    overlay.append(top, card);
+    actions.append(exploreBtn, sourceLink);
+    card.append(title, subtitle, list, actions);
+    details.append(disclosure, card);
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'cl-actions';
+    toolbar.append(queryBtn, details);
+    dock.append(statusNode, toolbar);
+    overlay.append(top, dock);
     container.replaceChildren(style, overlay);
 
     syncVisuals();
@@ -773,9 +860,7 @@ export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject 
     if (reducedMotion) return;
     boat.position.y = 0.08 + Math.sin(clock * 1.8) * 0.05;
     boat.rotation.z = Math.sin(clock * 1.4 + 0.6) * 0.025;
-    for (let i = 0; i < sheenGroup.children.length; i++) {
-      sheenGroup.children[i].position.x += Math.sin(clock * 0.9 + i) * 0.0012;
-    }
+    water.update(clock);
     if (highlight.group.visible) {
       const pulse = 0.85 + Math.sin(clock * 5.0) * 0.15;
       highlight.rays.position.y = Math.sin(clock * 5.0) * 0.04;
@@ -787,8 +872,8 @@ export function createCargoLedgerExhibit({ reducedMotion = false, onOpenProject 
   function render(renderer, camera) {
     const portrait = camera.aspect < 1;
     if (portrait) {
-      camera.position.set(0.12, 2.35, 5.9);
-      camera.lookAt(0.05, 0.72, -1.6);
+      camera.position.set(-0.08, 2.35, 6.05);
+      camera.lookAt(-0.15, 0.72, -1.6);
     } else {
       camera.position.set(0.05, 2.1, 4.1);
       camera.lookAt(0.08, 1.05, -1.7);

@@ -3,20 +3,20 @@ import {
   CanvasTexture,
   CylinderGeometry,
   DirectionalLight,
-  DoubleSide,
   Group,
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  PlaneGeometry,
   PointLight,
   Scene,
   SphereGeometry,
   SRGBColorSpace,
 } from 'three';
-import { Builder } from '../island/primitives.js';
+import { Builder, noise } from '../island/primitives.js';
+import { buildMusiRiver, buildPinisiWake } from './amperaWater.js';
+import { buildCapeWater } from './capeWater.js';
 import {
   createLiftState,
   isLiftRunning,
@@ -369,28 +369,8 @@ function buildPinisi(material) {
   const hull = meshFromBuilder(art, material);
   if (hull) group.add(hull);
 
-  // Subtle translucent V-wake behind the stern (visible while sailing underneath).
-  const wakeMat = new MeshBasicMaterial({
-    color: '#d9f6f8',
-    transparent: true,
-    opacity: 0,
-    side: DoubleSide,
-    depthWrite: false,
-  });
-  const wake = new Group();
-  const wakeGeo = new PlaneGeometry(0.10, 0.72);
-  wakeGeo.rotateX(-Math.PI / 2);
-  const wakeLeft = new Mesh(wakeGeo, wakeMat);
-  wakeLeft.position.set(-0.16, 0.025, 0.72);
-  wakeLeft.rotation.y = 0.24;
-  const wakeRight = new Mesh(wakeGeo, wakeMat);
-  wakeRight.position.set(0.16, 0.025, 0.72);
-  wakeRight.rotation.y = -0.24;
-  wake.add(wakeLeft, wakeRight);
-  group.add(wake);
-
   group.position.set(PINISI_X, 0, PINISI_START_Z);
-  return { group, wakeMat };
+  return group;
 }
 
 function buildLever() {
@@ -449,6 +429,35 @@ function buildLever() {
   return { root, pivot };
 }
 
+// Keep the sand and grass in the same outline, with the green terrace set back from the water.
+function buildBackdropShore(art, z) {
+  const outline = [
+    [-17, 0.5], [-15, 2.4], [-11.5, 3.6], [-8, 2.6], [-4, 1.6], [0, 2.9],
+    [4.5, 2.1], [8, 3.5], [11.5, 2.35], [15, 3.1], [17, 0.65],
+    [15, -3.3], [7, -4.2], [-3, -4.4], [-13, -3.5],
+  ];
+  for (const [scale, offset, surface, base, color] of [
+    [1, 0, -0.55, -2.12, '#d0b684'],
+    [0.88, -0.8, 0.12, -0.61, '#719a46'],
+  ]) {
+    const top = outline.map(([x, dz]) => [x * scale, surface, z + offset + dz * scale]);
+    const foot = outline.map(([x, dz], i) => {
+      const slope = 1.05 + noise(i, 7) * 0.11;
+      return [x * scale * slope, base, z + offset + dz * scale * slope];
+    });
+    for (let i = 0; i < top.length; i++) {
+      const next = (i + 1) % top.length;
+      art.tri([0, surface, z + offset], top[i], top[next], color);
+      art.tri(foot[i], foot[next], top[i], color, 0.87 + noise(i, 2) * 0.13);
+      art.tri(foot[next], top[next], top[i], color, 0.94 + noise(i, 4) * 0.10);
+    }
+  }
+
+  for (const [x, dz, scale] of [[-15, 2.3, 1.3], [-10.6, 3.4, 0.92], [3.2, 2.8, 0.78], [8.6, 3.6, 1.18], [15.2, 2.3, 1.32]]) {
+    art.rock(x, -1.15, z + dz, scale * 1.5, scale, scale, '#a58d73', x);
+  }
+}
+
 function buildPavilionAndBackdrop(material) {
   const art = new Builder();
 
@@ -488,8 +497,7 @@ function buildPavilionAndBackdrop(material) {
   art.rock(-22, -0.4, -36, 9, 4.2, 6, '#79acd8', 0.3);
   art.rock(24, -0.6, -38, 10, 3.8, 6, '#79acd8', -0.4);
   // Sandy island shoreline & green hills
-  art.box(0, -1.2, islandZ, 34, 1.3, 7, '#d9bf8e');
-  art.box(0, -0.45, islandZ - 1.2, 30, 1.1, 5.5, '#6d9b3b');
+  buildBackdropShore(art, islandZ);
   for (let i = -5; i <= 5; i += 1) {
     art.rock(i * 2.8, 0.5 + (Math.abs(i) % 2) * 0.45, islandZ - 2.4, 2.4, 1.5, 2.0, i % 2 ? '#5a8b34' : '#74a540', i * 0.9);
   }
@@ -524,10 +532,12 @@ function buildPavilionAndBackdrop(material) {
     { x: 12.2, w: 1.8, h: 1.35, body: '#7c5bc2', roof: '#563c8f' },
   ];
   for (const v of village) {
-    const vz = islandZ + 2.0;
+    const vz = islandZ + 3.0 + (noise(v.x, 9) - 0.5) * 0.9;
     // Stilts down into the harbor water
     for (const sx of [-v.w * 0.38, v.w * 0.38]) {
-      art.box(v.x + sx, -1.1, vz, 0.16, 1.4, 0.16, '#7a4d2a');
+      for (const sz of [-0.43, 0.56]) {
+        art.box(v.x + sx, -1.26, vz + sz, 0.17, 1.9, 0.17, '#7a4d2a');
+      }
     }
     art.box(v.x, -0.35 + v.h / 2, vz, v.w, v.h, 1.4, v.body);
     art.box(v.x, -0.35 + v.h + 0.25, vz, v.w + 0.3, 0.45, 1.65, v.roof);
@@ -550,16 +560,9 @@ function buildPavilionAndBackdrop(material) {
     }
   }
 
-  // Soft low-poly clouds floating high over the bay
-  for (const [cx, cy, cz, s] of [[-9, 9.5, -34, 1.4], [8.5, 10.2, -36, 1.7], [1.5, 11.4, -38, 1.2]]) {
-    art.rock(cx, cy, cz, 2.2 * s, 0.75 * s, 1.1 * s, '#ffffff');
-    art.rock(cx - 1.3 * s, cy - 0.15 * s, cz + 0.2, 1.4 * s, 0.55 * s, 0.9 * s, '#f2f8fc');
-    art.rock(cx + 1.4 * s, cy - 0.1 * s, cz + 0.1, 1.5 * s, 0.6 * s, 0.9 * s, '#f2f8fc');
-  }
-
   const group = new Group();
-  const backdrop = meshFromBuilder(art, material);
-  if (backdrop) group.add(backdrop);
+  const shoreMesh = meshFromBuilder(art, material);
+  group.add(shoreMesh);
 
   // Warm glowing bulb tucked under the pendant lamp shade
   const bulb = new Mesh(
@@ -569,57 +572,40 @@ function buildPavilionAndBackdrop(material) {
   bulb.position.set(lampX, lampY + 0.04, lampZ);
   group.add(bulb);
 
-  return group;
+  return { group, shoreMesh };
 }
 
-function buildWaterElements() {
-  const group = new Group();
-
-  // Outer sunlit blue harbor bay behind the pier
-  const bayMat = new MeshLambertMaterial({ color: '#2088be', flatShading: true });
-  const bay = new Mesh(new PlaneGeometry(160, 72), bayMat);
-  bay.rotation.x = -Math.PI / 2;
-  bay.position.set(0, -1.85, -36);
-  group.add(bay);
-
-  // Musi river channel inside the diorama tray
-  const riverMat = new MeshStandardMaterial({
-    color: '#2295a6',
-    roughness: 0.28,
-    metalness: 0.08,
-    transparent: true,
-    opacity: 0.90,
-  });
-  const river = new Mesh(new PlaneGeometry(7.05, 4.18), riverMat);
-  river.rotation.x = -Math.PI / 2;
-  river.position.set(0, 0.0, 0);
-  group.add(river);
-
-  // Delicate animated water shimmer strips on the Musi river surface
-  const shimmerMat = new MeshBasicMaterial({
-    color: '#9ce6ec',
-    transparent: true,
-    opacity: 0.34,
-    depthWrite: false,
-  });
-  const shimmers = [];
-  const specs = [
-    [-0.78, 0.95, 0.72],
-    [0.64, 1.42, 0.56],
-    [-0.42, -1.18, 0.68],
-    [0.72, -0.96, 0.52],
-    [-1.48, 1.52, 0.44],
-    [1.46, 0.58, 0.48],
-  ];
-  for (const [sx, sz, len] of specs) {
-    const strip = new Mesh(new PlaneGeometry(len, 0.055), shimmerMat);
-    strip.rotation.x = -Math.PI / 2;
-    strip.position.set(sx, 0.012, sz);
-    group.add(strip);
-    shimmers.push({ mesh: strip, baseX: sx, baseZ: sz });
+function buildBayClouds() {
+  const art = new Builder();
+  // Flatter clouds frame the miniature without filling the gap between the towers.
+  for (const [x, y, z, scale] of [[-10.2, 5.8, -37, 1.4], [10.1, 5.6, -41, 1.32], [17, 6.8, -53, 1.1]]) {
+    art.rock(x - 1.2 * scale, y - 0.11, z + 0.26, 1.26 * scale, 0.34 * scale, 0.6, '#d5e8f5', 0.75);
+    art.rock(x - 0.42 * scale, y + 0.12, z, 1.42 * scale, 0.53 * scale, 0.84, '#f3f9fd', 0.35);
+    art.rock(x + 0.64 * scale, y - 0.1, z + 0.12, 1.36 * scale, 0.42 * scale, 0.72, '#e8f3fa', 0.9);
+    art.rock(x + 1.73 * scale, y - 0.18, z + 0.11, 0.82 * scale, 0.25 * scale, 0.65, '#dcecf7', 1.1);
   }
+  return new Mesh(art.finish(), new MeshBasicMaterial({ vertexColors: true }));
+}
 
-  return { group, shimmers };
+function buildChannelSignals() {
+  const group = new Group();
+  const housingMaterial = new MeshLambertMaterial({ color: '#334248' });
+  const lensMaterial = new MeshBasicMaterial({ color: '#435e55' });
+  const housing = new BoxGeometry(0.16, 0.18, 0.13);
+  const lens = new SphereGeometry(0.052, 10, 8);
+  for (const side of [-1, 1]) {
+    const x = TOWER_X * side;
+    const casing = new Mesh(housing, housingMaterial);
+    casing.position.set(x, 0.49, BRIDGE_Z + 0.56);
+    const bulb = new Mesh(lens, lensMaterial);
+    bulb.scale.z = 0.55;
+    bulb.position.set(x, 0.50, BRIDGE_Z + 0.63);
+    group.add(casing, bulb);
+  }
+  return {
+    group,
+    setOpen(open) { lensMaterial.color.set(open ? '#abff99' : '#435e55'); },
+  };
 }
 
 function buildLiftCables() {
@@ -798,7 +784,15 @@ export function createAmperaExhibit({ reducedMotion = false, onOpenProject } = {
   const pinisi = buildPinisi(vertexMat);
   const lever = buildLever();
   const backdrop = buildPavilionAndBackdrop(vertexMat);
-  const water = buildWaterElements();
+  const bay = buildCapeWater(backdrop.shoreMesh, {
+    level: -1.85,
+    extent: { width: 160, depth: 96, centerZ: -36 },
+    field: { minX: -42, minZ: -62, size: 84, cells: 384, maxDistance: 3 },
+    shallow: '#6ec5c7', deep: '#258eaf', haze: '#80c3e4', crestStrength: 0.13,
+  });
+  const river = buildMusiRiver(TOWER_X, BRIDGE_Z);
+  const wake = buildPinisiWake();
+  const signals = buildChannelSignals();
   const cables = buildLiftCables();
 
   // Front wooden tray brass nameplate ("Palembang 3D")
@@ -813,7 +807,8 @@ export function createAmperaExhibit({ reducedMotion = false, onOpenProject } = {
 
   if (tableMesh) scene.add(tableMesh);
   if (staticBridgeMesh) scene.add(staticBridgeMesh);
-  scene.add(liftSpan, pinisi.group, lever.root, backdrop, water.group, plaque, ...cables);
+  scene.add(liftSpan, pinisi, lever.root, backdrop.group, buildBayClouds(),
+    bay.mesh, river.mesh, wake.mesh, signals.group, plaque, ...cables);
 
   let state = createLiftState();
   let active = false;
@@ -846,19 +841,12 @@ export function createAmperaExhibit({ reducedMotion = false, onOpenProject } = {
     const yaw = -0.16 * (1 - alignT);
     const bob = reducedMotion ? 0 : Math.sin(clock * 2.3) * 0.018;
     const roll = reducedMotion ? 0 : Math.cos(clock * 1.9) * 0.024;
-    pinisi.group.position.set(PINISI_X, bob, z);
-    pinisi.group.rotation.set(0, yaw, roll);
+    pinisi.position.set(PINISI_X, bob, z);
+    pinisi.rotation.set(0, yaw, roll);
 
-    // Show soft V-wake while the pinisi is gliding under the bridge.
-    pinisi.wakeMat.opacity = state.phase === 'passing' ? 0.55 : 0;
-
-    // Subtle river shimmer drift when motion is allowed.
-    if (!reducedMotion) {
-      for (let i = 0; i < water.shimmers.length; i += 1) {
-        const item = water.shimmers[i];
-        item.mesh.position.x = item.baseX + Math.sin(clock * 0.9 + i * 1.3) * 0.08;
-      }
-    }
+    const passing = state.phase === 'passing';
+    wake.update(PINISI_X, z, yaw, passing ? state.pinisiProgress : 0);
+    signals.setOpen(passing || state.phase === 'reduced-open');
   }
 
   function syncHud() {
@@ -1028,6 +1016,8 @@ export function createAmperaExhibit({ reducedMotion = false, onOpenProject } = {
     update(dt, clock = 0) {
       if (!active) return;
       state = stepLift(state, dt);
+      if (!reducedMotion) bay.update(clock);
+      river.update(reducedMotion ? 0 : clock, state.spanLift);
       syncScene(clock);
       syncHud();
     },
@@ -1082,6 +1072,7 @@ export function createAmperaExhibit({ reducedMotion = false, onOpenProject } = {
       for (const material of materials) material.dispose();
       skyTexture.dispose();
       plaqueTexture.dispose();
+      bay.shore.dispose();
     },
   };
 }
