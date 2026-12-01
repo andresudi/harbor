@@ -9,6 +9,13 @@ import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftS
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { createRandom } from '../../game/random.js';
 
+// AO and its denoise are most of a high-tier frame's GPU time; the blend upsamples this half-size result.
+class HalfSizeGTAOPass extends GTAOPass {
+  setSize(width, height) {
+    super.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+  }
+}
+
 /** Width and height are physical drawing-buffer pixels, including DPR. */
 export function createPost({ renderer, scene, camera, width, height }) {
   const composer = new EffectComposer(renderer);
@@ -19,7 +26,7 @@ export function createPost({ renderer, scene, camera, width, height }) {
   for (const buffer of [composer.readBuffer, composer.writeBuffer]) {
     buffer.depthTexture = new DepthTexture(width, height);
   }
-  const ao = new GTAOPass(scene, camera, width, height,
+  const ao = new HalfSizeGTAOPass(scene, camera, width, height,
     { depthTexture: composer.readBuffer.depthTexture },
     { radius: 1.1, thickness: 0.65, samples: 9 }, { samples: 8, radius: 4 });
   ao.blendIntensity = 1;
@@ -48,6 +55,7 @@ export function createPost({ renderer, scene, camera, width, height }) {
     setSize,
     antialiased: true,
     size: () => [composer.readBuffer.width, composer.readBuffer.height],
+    aoSize: () => [ao.gtaoRenderTarget.width, ao.gtaoRenderTarget.height],
     render() {
       if (ao.depthTexture !== composer.readBuffer.depthTexture) ao.setGBuffer(composer.readBuffer.depthTexture);
       composer.render();

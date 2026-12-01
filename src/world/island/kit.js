@@ -161,7 +161,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
         cliffs: life.cliffsSnapshot(), nara: life.naraSnapshot(), bottle: life.bottleSnapshot(),
         octopus: life.octopusSnapshot(), supplyBoat: life.supplySnapshot(),
         waterSparkle: water.sparkleEnabled(),
-        fading, tier, post: Boolean(post), postSize: post?.size() ?? null,
+        fading, tier, post: Boolean(post), postSize: post?.size() ?? null, aoSize: post?.aoSize() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
       };
     },

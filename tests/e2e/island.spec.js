@@ -107,6 +107,16 @@ test('post-processing follows the canvas through a rotation', async ({ page }) =
   }).toBe(true);
 });
 
+test('ambient occlusion runs at half the canvas resolution, through a rotation', async ({ page }) => {
+  await setSail(page, '?quality=high');
+  const aoSize = async () => (await snap(page)).aoSize;
+  const halfCanvas = () => page.locator('#sea').evaluate((c) => [Math.ceil(c.width / 2), Math.ceil(c.height / 2)]);
+  await expect.poll(aoSize).toEqual(await halfCanvas());
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => page.locator('#sea').evaluate((c) => c.width > c.height)).toBe(true);
+  await expect.poll(aoSize).toEqual(await halfCanvas());
+});
+
 test('the stats line names the tier', async ({ page }) => {
   await setSail(page, '?quality=low&stats=1');
   await expect(page.locator('#stats')).toHaveText(/load \d+ ms · \d+ fps · low/);
