@@ -21,7 +21,7 @@ const CARGO = [
   ['crate', -12.5, -24], ['barrel', -13.6, -24.7], ['crate', -6.5, -31.2],
   ['barrel', 15, -26.5], ['crate', 16, -25.7], ['barrel', 16.5, -24.7],
 ];
-const ROWBOATS = [[-2.7, -23], [1.4, -27.5], [7.5, -23.9], [11.7, -19.4], [17.5, -12.4]];
+const ROWBOATS = [[-2.7, -23], [7, -25.8], [7.5, -23.9], [11.7, -19.4], [17.5, -12.4]];
 
 function planHouses(random, obstacles) {
   const houses = [];
