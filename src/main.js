@@ -90,7 +90,7 @@ function loadWorld() {
       onAutopilotArrive: handleAutopilotArrive,
       onAutopilotCancel: () => dispatch({ type: 'cancelAutopilot' }),
       onResize: () => hud.placeLabels(world?.project),
-      onBoatFrame: hud.placeSteeringHint,
+      onBoatFrame: hud.updateBoatFrame,
       onFirstTouchSteer: hud.completeSteeringHint,
       onContextLost: () => {
         discardWorld();

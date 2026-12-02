@@ -132,7 +132,12 @@ export function createHud(root, handlers) {
 
   const navWrap = element('div', { className: 'island-nav-wrap' });
   navWrap.append(islandNav, projectsMenu);
-  overlayTop.append(navWrap, overlaySocial);
+  const identity = element('div', { className: 'island-identity', hidden: true });
+  identity.append(
+    element('h1', { className: 'island-name' }, PROFILE.fullName),
+    element('p', { className: 'island-role' }, PROFILE.role),
+  );
+  overlayTop.append(navWrap, overlaySocial, identity);
 
   // Close the Projects popover when clicking outside it.
   document.addEventListener('pointerdown', (event) => {
@@ -260,12 +265,16 @@ export function createHud(root, handlers) {
       hasTouchSteered = true;
       updateSteeringHint();
     },
-    placeSteeringHint(projectBoat) {
+    updateBoatFrame(projectBoat, dragonOverlaps) {
+      if (!identity.hidden) {
+        const overlaps = dragonOverlaps?.(identity.getBoundingClientRect(), root.clientWidth, root.clientHeight);
+        identity.classList.toggle('is-dimmed', Boolean(overlaps));
+      }
       if (steeringHint.hidden) return;
       const { x, y } = projectBoat();
       const halfWidth = steeringHint.offsetWidth / 2;
       const left = Math.max(EDGE + halfWidth, Math.min(x, root.clientWidth - EDGE - halfWidth));
-      const top = Math.max(EDGE, Math.min(y + 26, root.clientHeight - steeringHint.offsetHeight - 74));
+      const top = Math.max(EDGE, Math.min(y + 48, root.clientHeight - steeringHint.offsetHeight - 74));
       const leftPx = `${Math.round(left)}px`;
       const topPx = `${Math.round(top)}px`;
       if (steeringHint.style.left !== leftPx) steeringHint.style.left = leftPx;
@@ -298,7 +307,9 @@ export function createHud(root, handlers) {
       overlayTop.hidden = !showOverlay;
       navWrap.hidden = mode !== 'sailing';
       islandNav.hidden = mode !== 'sailing';
+      identity.hidden = mode !== 'sailing';
       if (mode !== 'sailing') {
+        identity.classList.remove('is-dimmed');
         setMenuOpen(false);
         bellNote.textContent = '';
       }
