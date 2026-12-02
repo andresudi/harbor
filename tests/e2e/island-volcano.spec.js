@@ -50,12 +50,13 @@ async function countPixels(page, clip) {
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
     const pixels = context.getImageData(0, 0, image.width, image.height).data;
-    const count = { violet: 0, lava: 0, sea: 0 };
+    const count = { violet: 0, lava: 0, sea: 0, basalt: 0 };
     for (let i = 0; i < pixels.length; i += 4) {
       const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       if (b - g > 45 && r - g > 12 && b > r) count.violet += 1;
       if (r > 225 && g > 80 && g < 240 && b < 130) count.lava += 1;
       if (b > 150 && b - r > 90 && b - g > 35) count.sea += 1;
+      if (r > 65 && r < 160 && Math.abs(g - r) <= 8 && b - g >= 5 && b - g <= 40) count.basalt += 1;
     }
     return count;
   }, png);
@@ -73,6 +74,26 @@ test('from offshore the mountain stands violet in blue water with lava glowing o
   // The strip of sea just in front of its foot: blue water, not a band of pale haze.
   const foot = await countPixels(page, { x: 120, y: 224, width: 300, height: 14 });
   expect(foot.sea).toBeGreaterThan(3000);
+});
+
+test('offshore basalt frames the volcano with a cluster and a separate skerry', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the marked horizon regions are for a wide viewport');
+  await page.setViewportSize({ width: 1492, height: 862 });
+  await setSail(page, '?quality=high');
+  expect(await page.evaluate(() => window.placeBoat(-8, 51.4))).toBe(true);
+  await advance(page, 100);
+
+  // Measured against the approved mockup at this viewpoint: the cluster runs off the left edge,
+  // and the skerry is a low two-humped rock about 40 px wide. The gap clip sits between the
+  // volcano's foot (about x 577) and the skerry (from about x 587): neither rock may reach it.
+  const cluster = await countPixels(page, { x: 26, y: 157, width: 190, height: 46 });
+  const leftEdge = await countPixels(page, { x: 0, y: 176, width: 28, height: 24 });
+  const skerry = await countPixels(page, { x: 582, y: 180, width: 50, height: 26 });
+  const gap = await countPixels(page, { x: 580, y: 175, width: 5, height: 35 });
+  expect(cluster.basalt).toBeGreaterThan(1800);
+  expect(leftEdge.basalt).toBeGreaterThan(120);
+  expect(skerry.basalt).toBeGreaterThan(300);
+  expect(gap.basalt + gap.violet).toBeLessThan(3);
 });
 
 test('captures desktop and mobile visual craft shots of the volcano backdrop', async ({ page }, info) => {

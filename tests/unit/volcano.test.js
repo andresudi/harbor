@@ -7,6 +7,7 @@ import {
   volcanoHeightAt, volcanoRadiusAt, volcanoSurface,
 } from '../../src/game/volcano.js';
 import { buildVolcano } from '../../src/world/island/volcanoMesh.js';
+import { buildVolcanicIslets } from '../../src/world/island/volcanicIslets.js';
 import { buildLife } from '../../src/world/island/life.js';
 
 describe('volcano placement & surface geometry rules', () => {
@@ -19,6 +20,14 @@ describe('volcano placement & surface geometry rules', () => {
     }
     for (const sz of VOLCANO.shimmerZ) {
       expect(Math.hypot(VOLCANO.x - SEA.x, sz - SEA.z)).toBeGreaterThan(SEA.radius + 2);
+    }
+  });
+
+  test('every volcanic islet stands outside SEA.radius, so the boat never sails into the rock', () => {
+    const position = buildVolcanicIslets().geometry.getAttribute('position');
+    for (let i = 0; i < position.count; i++) {
+      const dist = Math.hypot(position.getX(i) - SEA.x, position.getZ(i) - SEA.z);
+      expect(dist, `vertex ${i}`).toBeGreaterThan(SEA.radius + 2);
     }
   });
 
