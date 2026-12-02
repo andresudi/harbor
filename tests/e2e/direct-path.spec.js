@@ -12,10 +12,14 @@ async function expectStaticPage(page) {
   await expect(page.locator('a[href="https://github.com/andresudi"]').first()).toBeVisible();
 }
 
-test('default route opens into the 3D harbor without top-left identity card or Text version button', async ({ page }) => {
+test('default route opens into the 3D harbor with the name centred, not in a top-left card, and no Text version button', async ({ page }) => {
   await page.goto('/?quality=low');
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'sailing');
-  await expect(page.locator('.island-identity')).toHaveCount(0);
+  // The name sits centred under the navigation now; the old identity card sat in the top-left corner.
+  const name = page.getByRole('heading', { name: 'Andre Sudi Yudatama' });
+  await expect(name).toBeVisible();
+  const box = await name.boundingBox();
+  expect(Math.abs(box.x + box.width / 2 - page.viewportSize().width / 2)).toBeLessThan(2);
   await expect(page.locator('.island-social a[aria-label="LinkedIn"]')).toBeVisible();
   await expect(page.locator('.island-social a[aria-label="GitHub"]')).toBeVisible();
   await expect(page.locator('#nav-text')).toHaveCount(0);
