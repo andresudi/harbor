@@ -62,7 +62,7 @@ async function countPixels(page, clip) {
   }, png);
 }
 
-test('from offshore the mountain stands violet in blue water with lava glowing on it', async ({ page }, info) => {
+test('from offshore the volcano and its reflection stand out against blue water', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'pixel positions are measured for the 1280x800 desktop view');
   await setSail(page, '?quality=high');
   expect(await page.evaluate(() => window.placeBoat(0, 32))).toBe(true);
@@ -71,9 +71,11 @@ test('from offshore the mountain stands violet in blue water with lava glowing o
   const count = await countPixels(page, { x: 0, y: 0, width: 420, height: 230 });
   expect(count.violet).toBeGreaterThan(6000);
   expect(count.lava).toBeGreaterThan(150);
-  // The strip of sea just in front of its foot: blue water, not a band of pale haze.
+  // The sea directly below the foot carries the reflected violet silhouette.
   const foot = await countPixels(page, { x: 120, y: 224, width: 300, height: 14 });
-  expect(foot.sea).toBeGreaterThan(3000);
+  expect(foot.violet).toBeGreaterThan(750);
+  const openWater = await countPixels(page, { x: 0, y: 291, width: 220, height: 18 });
+  expect(openWater.sea).toBeGreaterThan(3200);
 });
 
 test('offshore basalt frames the volcano with a cluster and a separate skerry', async ({ page }, info) => {

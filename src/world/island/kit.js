@@ -15,6 +15,7 @@ import { buildWater } from './water.js';
 import { buildLife } from './life.js';
 import { buildVolcanicIslets } from './volcanicIslets.js';
 import { buildWesternIslets, buildWesternPennant } from './westernIslets.js';
+import { buildBackdropReflections } from './backdropReflections.js';
 import { createPost } from './post.js';
 import { buildDragon } from './dragonMesh.js';
 
@@ -104,10 +105,12 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     scene.add(chunk.solid);
     if (chunk.glow) scene.add(chunk.glow);
   }
-  const water = buildWater({ reducedMotion, tier });
   const life = buildLife({ reducedMotion, plan, boatScale: boat.scale });
   const pennant = buildWesternPennant({ reducedMotion });
-  scene.add(water.mesh, water.far, life.group, buildVolcanicIslets(), pennant.mesh);
+  scene.add(life.group, buildVolcanicIslets(), pennant.mesh);
+  const reflections = buildBackdropReflections(scene);
+  const water = buildWater({ reducedMotion, tier, reflectionTexture: reflections.texture });
+  scene.add(water.mesh, water.far);
   const dragon = reducedMotion ? null : buildDragon();
   if (dragon) {
     renderer.localClippingEnabled = true;
@@ -135,6 +138,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     beforeRender({ camera, boat, dt, snap, clock }) {
       fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
       dragon?.update(clock);
+      reflections.render(renderer, camera);
     },
     render() {
       if (!initialized) {
@@ -146,6 +150,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     },
     pixelRatioLimit: () => tier === 'low' ? 1.5 : 2,
     setSize(width, height) {
+      reflections.setSize(width, height, tier);
       if (tier !== 'high') return;
       if (post) post.setSize(width, height);
       else post = createPost({ renderer, scene, camera: viewCamera, width, height });
@@ -179,6 +184,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     dispose() {
       post?.dispose();
       dragon?.dispose();
+      reflections.dispose();
       water.dispose();
       life.dispose();
       sky.dispose();
