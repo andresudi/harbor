@@ -43,9 +43,9 @@ test('pushed straight at a slanted shore, the boat slides along it', () => {
 });
 
 test('steering into the sea limit slides along it', () => {
-  // North-east corner of the sailable circle, pushed further north-east.
+  // North-east corner of the sailing boundary, pushed north.
   const angle = -Math.PI / 4, r = SEA.radius - 2.5;
-  const b = { x: SEA.x + r * Math.cos(angle), z: SEA.z + r * Math.sin(angle), heading: 0 };
+  const b = { x: SEA.x + (SEA.eastRadius - 2.5) * Math.cos(angle), z: SEA.z + r * Math.sin(angle), heading: 0 };
   const start = { ...b };
   stepBoat(b, [0, -1], 1, isWater);
   expect(Math.hypot(b.x - start.x, b.z - start.z)).toBeGreaterThan(3);

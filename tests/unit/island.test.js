@@ -45,6 +45,18 @@ test('the western villages and their piers are solid, with a channel between the
   for (let z = -32; z <= 12; z += 0.5) expect(isWater(-73, z), `channel at ${z}`).toBe(true);
 });
 
+test('the eastern skerries are solid and their water lanes are navigable', () => {
+  for (const [x, z] of [[112, -41], [92, 5], [103, 6]]) {
+    expect(groundHeightAt(x, z), `land at ${x},${z}`).toBeGreaterThan(0);
+    expect(isWater(x, z, 0)).toBe(false);
+  }
+  for (let x = 84; x <= 118; x += 0.5) expect(isWater(x, -22), `east approach at ${x}`).toBe(true);
+  for (let z = -10; z <= 10; z += 0.5) expect(isWater(99.5, z), `southern passage at ${z}`).toBe(true);
+  expect(isWater(122, -40)).toBe(true);
+  expect(isWater(127, -40)).toBe(false);
+  expect(isWater(-102, -45)).toBe(false);
+});
+
 test('the hull radius keeps the boat off the shore', () => {
   expect(isWater(-11.65, -15.56, 0)).toBe(true); // 1 unit off the south coast
   expect(isWater(-11.65, -15.56)).toBe(false);

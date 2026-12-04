@@ -2,16 +2,17 @@ import {
   BufferGeometry, Color, DataTexture, Float32BufferAttribute, LinearFilter, Mesh,
   MeshStandardMaterial, PlaneGeometry, RedFormat,
 } from 'three';
-import { PIERS, SEA, SHORELINES } from '../../game/island.js';
+import { EASTERN_SKERRIES, PIERS, SEA, SHORELINES } from '../../game/island.js';
 import { shoreDistanceField } from '../../game/shore.js';
 import { SHOALS, SHOAL_EDGE, SHOAL_WOBBLE } from '../../game/waterSurface.js';
 
 const SIZE = 480;
-// Cover the village islets through the lookout, with room for the shallows to fade at both ends.
+// Cover the western villages through the eastern skerries, with room for the shallows to fade.
 // About 0.35 units per texel keeps the foam line crisp.
-export const SHORE_FIELD = { x: -6, z: -36, size: 204, cells: 576, maxDistance: 14 };
+export const SHORE_FIELD = { x: 14, z: -36, size: 248, cells: 704, maxDistance: 14 };
 const FIELD = SHORE_FIELD;
 const MAX_DISTANCE = SHORE_FIELD.maxDistance;
+const rangeByPolygon = new Map(EASTERN_SKERRIES.map(({ polygon, shoreReach }) => [polygon, shoreReach]));
 const DEEP = '#2f7fd8';
 // The far sea: a floor below the reef mounds under the detailed sea, and beyond it a ring just
 // under the lowest wave trough, out past the end of the haze.
@@ -55,6 +56,7 @@ function shorelineTexture() {
     polygons: shorePolygons(),
     minX: FIELD.x - FIELD.size / 2, minZ: FIELD.z - FIELD.size / 2,
     size: FIELD.size, cells: FIELD.cells, maxDistance: MAX_DISTANCE,
+    rangeByPolygon,
   });
   const texture = new DataTexture(Uint8Array.from(field, (d) => Math.round(d * 255 / MAX_DISTANCE)),
     FIELD.cells, FIELD.cells, RedFormat);

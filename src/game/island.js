@@ -2,7 +2,7 @@ import { insidePolygon, distanceToPolygon } from './geometry2d.js';
 
 export const BOAT_RADIUS = 1.6;
 export const BOAT_START = { x: 4, z: -4, heading: -Math.PI / 2 };
-export const SEA = { x: 0, z: -45, radius: 100 };
+export const SEA = { x: 0, z: -45, radius: 100, eastRadius: 126 };
 export const COAST = [[-8,-18],[-16,-15],[-26,-19],[-31,-23],[-40,-21],[-48,-25],[-50,-32],[-44,-37],[-37,-39],[-35,-48],[-37,-58],[-29,-68],[-13,-75],[5,-76],[22,-71],[32,-61],[36,-49],[35,-36],[30,-25],[24,-18],[18,-16],[15,-23],[11,-30],[4,-33],[-3,-30],[-7,-24]];
 export const TERRACES = [ // index = level; polygon of each level's top; level 0 is the coast
   { height: 1.2, polygon: COAST },
@@ -29,7 +29,28 @@ export const WESTERN_ISLETS = [
     pier: { name: 'western-pennant-pier', minX: -58.6, maxX: -52.9, minZ: -4.1, maxZ: -1.3 },
   },
 ];
-const ISLETS = [SEA_STACK, LOOKOUT, ...WESTERN_ISLETS];
+export const EASTERN_SKERRIES = [
+  {
+    name: 'eastern-slate-islet',
+    height: 0.48,
+    shoreReach: 4.4,
+    polygon: [[103.5,-41],[105.7,-45],[111,-47.4],[116.5,-46.9],[120,-43.8],[120.2,-40.6],
+      [117.3,-37.8],[112.2,-36.6],[106.5,-38]],
+  },
+  {
+    name: 'eastern-sand-skerry',
+    height: 0.34,
+    shoreReach: 3.7,
+    polygon: [[86,4.2],[87.2,1.9],[90.3,0.1],[93.5,0.8],[96.4,2.7],[97.3,5.1],[95.2,7.4],[90.3,8.2],[87.1,6.9]],
+  },
+  {
+    name: 'eastern-satellite-skerry',
+    height: 0.33,
+    shoreReach: 2.5,
+    polygon: [[101.6,5.9],[102.1,4.5],[103.7,4.1],[104.8,5],[105,6.5],[103.6,7.6],[102.1,7.1]],
+  },
+];
+const ISLETS = [SEA_STACK, LOOKOUT, ...WESTERN_ISLETS, ...EASTERN_SKERRIES];
 export const SHORELINES = [COAST, ...ISLETS.map(({ polygon }) => polygon)];
 // Route planning samples thousands of points. Skip edge checks at shores well outside the hull.
 const SHORE_BOUNDS = SHORELINES.map(polygon => {
@@ -56,7 +77,11 @@ export const DOCK = { ...PLACES.workshop.dock, radius: DOCK_RADIUS };
 export const RING = [[8,-6],[-20,-8],[-38,-12],[-56,-24],[-56,-40],[-46,-48],[-45,-62],[-34,-76],[-14,-85],[6,-85],[26,-80],[39,-66],[44,-56],[56,-52],[58,-36],[40,-28],[34,-14],[22,-8]];
 
 export function isWater(x, z, pad = BOAT_RADIUS) {
-  if (Math.hypot(x - SEA.x, z - SEA.z) > SEA.radius - pad) return false;
+  // The eastern half widens to reach the skerries, with the same north and south limits.
+  const dx = x - SEA.x;
+  const radius = SEA.radius - pad;
+  const width = dx > 0 ? SEA.eastRadius - pad : radius;
+  if (radius <= 0 || (dx / width) ** 2 + ((z - SEA.z) / radius) ** 2 > 1) return false;
   const point = [x, z];
   for (const { polygon, minX, maxX, minZ, maxZ } of SHORE_BOUNDS) {
     if (x < minX - pad || x > maxX + pad || z < minZ - pad || z > maxZ + pad) continue;

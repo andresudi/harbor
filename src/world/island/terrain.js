@@ -1,10 +1,11 @@
 import { ShapeUtils, Vector2 } from 'three';
-import { SEA_STACK, TERRACES, WESTERN_ISLETS } from '../../game/island.js';
+import { EASTERN_SKERRIES, SEA_STACK, TERRACES, WESTERN_ISLETS } from '../../game/island.js';
 import { contactShade } from '../../game/shade.js';
 import { Builder, noise } from './primitives.js';
 
 const CELL_SIZE = 20;
 const rocks = ['#bb693c', '#cb7849', '#b7673e', '#cc7b49', '#bc6b42', '#b1653c'];
+const skerrySand = { stonePalette: ['#a89476', '#bca47c', '#a99b84'], scatter: false };
 const toVectors = points => points.map(([x, z]) => new Vector2(x, z));
 
 // Clip cap triangles at tile boundaries. A broad terrace must fade only along the sightline.
@@ -23,7 +24,7 @@ function clip(points, axis, limit, sign) {
   return result;
 }
 
-function terraceParts({ polygon, height }, base, hole, name, sand) {
+function terraceParts({ polygon, height }, base, hole, name, sand, { stonePalette = rocks, scatter = true } = {}) {
   const builders = new Map();
   function cell(ix, iz) {
     const key = ix + ',' + iz;
@@ -81,19 +82,19 @@ function terraceParts({ polygon, height }, base, hole, name, sand) {
         else art.tri(p, q, r, paint, value);
       }
       for (let k = 0; k < a.length - 1; k++) {
-        const stone = rocks[Math.floor(noise(i + k * 5, j) * rocks.length)];
+        const stone = stonePalette[Math.floor(noise(i + k * 5, j) * stonePalette.length)];
         const paint = k === a.length - 2 ? sand : stone;
         const value = k === 0 ? (0.3 + 0.7 * contactShade(0, 0)) : 1;
         facet(a[k], b[k], a[k + 1], paint, value);
         facet(b[k], b[k + 1], a[k + 1], paint, value * 0.96);
       }
       // Boulders and grasses break the outer silhouette and soften the foot of each bluff.
-      if (noise(i + height, j + 2) > 0.55) {
+      if (scatter && noise(i + height, j + 2) > 0.55) {
         const s = 0.35 + noise(x, z) * 0.8;
         const foot = base < 0 ? -0.02 : base + 0.12;
         art.rock(x + nx * 0.48, foot, z + nz * 0.48, s * 1.2, s * 0.72, s * 0.88, '#bb855e', i);
       }
-      if (noise(i + 2, j - height) > 0.71) {
+      if (scatter && noise(i + 2, j - height) > 0.71) {
         for (let n = 0; n < 4; n++) {
           const tx = x - nx * (0.28 + 0.12 * n), tz = z - nz * 0.45;
           const h = 0.3 + noise(n, x) * 0.5;
@@ -114,5 +115,6 @@ export function buildTerrain() {
   const parts = TERRACES.flatMap((level, i) => terraceParts(level, i ? TERRACES[i - 1].height : -2,
     TERRACES[i + 1]?.polygon ?? [], 'terrace-' + i, i ? '#dca16a' : '#e6c08a'));
   return [...parts, ...terraceParts(SEA_STACK, -2, [], 'sea-stack', '#dfac77'),
-    ...WESTERN_ISLETS.flatMap(islet => terraceParts(islet, -0.95, [], islet.name, '#e6c08a'))];
+    ...WESTERN_ISLETS.flatMap(islet => terraceParts(islet, -0.95, [], islet.name, '#e6c08a')),
+    ...EASTERN_SKERRIES.flatMap(islet => terraceParts(islet, -0.45, [], islet.name, '#e3cd9e', skerrySand))];
 }

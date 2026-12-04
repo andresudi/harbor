@@ -5,8 +5,8 @@ import { contactShade } from '../../game/shade.js';
 import { createHeightGrid, raise, sightlineBlockers } from '../../game/occlusion.js';
 
 export const CHUNK_SIZE = 20;
-// Cells of 1 unit spanning the western cottages through the lookout islet east of the arch.
-export const HEIGHT_GRID = { minX: -94, minZ: -92, cols: 176, rows: 94, cell: 1 };
+// Cells of 1 unit spanning the western cottages through the eastern skerries.
+export const HEIGHT_GRID = { minX: -94, minZ: -92, cols: 220, rows: 106, cell: 1 };
 const FADE_RATE = 6; // per second
 const MAX_FADE = 0.75; // a faded chunk keeps a quarter of its pixels, so the island stays readable
 

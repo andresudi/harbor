@@ -16,6 +16,7 @@ import { buildLife } from './life.js';
 import { buildVolcanicIslets } from './volcanicIslets.js';
 import { buildVillageKites } from './villageKites.js';
 import { buildWesternIslets, buildWesternPennant } from './westernIslets.js';
+import { buildEasternSkerries } from './easternSkerries.js';
 import { buildBackdropReflections } from './backdropReflections.js';
 import { createPost } from './post.js';
 import { buildDragon } from './dragonMesh.js';
@@ -98,7 +99,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   const terrain = buildTerrain();
   const places = [...Object.keys(layout.PLACES), 'arch'];
   const chunks = mergeIntoChunks([
-    ...terrain, ...places.map(buildLandmark), ...plan.houses.map(buildShack), ...buildWesternIslets(),
+    ...terrain, ...places.map(buildLandmark), ...plan.houses.map(buildShack), ...buildWesternIslets(), ...buildEasternSkerries(),
     ...plan.trees.map(buildTree), ...plan.stairs.map(buildStairs),
     ...plan.props.filter(p => p.kind !== 'rowboat').map(buildProp), ...buildFences(plan),
   ]);
