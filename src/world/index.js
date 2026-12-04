@@ -217,10 +217,10 @@ export async function createWorld({
     boatMesh.userData.blowSail({ clock, fill: boatPose.fill, reducedMotion });
     if (boatBell) boatBell.rotation.z = bellPose(bellState, clock, reducedMotion).angle;
     rig.follow(boat, dt, snap || reducedMotion);
-    const dragonOverlaps = harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap, clock });
+    harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap, clock });
     if (harbor.render) harbor.render();
     else renderer.render(scene, rig.camera);
-    onBoatFrame?.(projectBoat, dragonOverlaps);
+    onBoatFrame?.(projectBoat);
     if (loadMs === null && startedAt) loadMs = Math.round(performance.now() - startedAt);
   }
 

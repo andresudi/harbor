@@ -229,7 +229,6 @@ export function buildDragon() {
   const rise = createSplash(), dive = createSplash();
   group.add(head, body, crests, tail, rise.group, dive.group);
   const position = body.geometry.getAttribute('position');
-  const silhouette = [head, body, tail];
   const center = new Vector3(), forward = new Vector3(), previous = new Vector3();
   const side = new Vector3(), up = new Vector3(), vertex = new Vector3();
   const crestPose = new Object3D();
@@ -284,24 +283,6 @@ export function buildDragon() {
 
       rise.update(path.from, elapsed, 1.08);
       dive.update(path.to, elapsed - DRAGON_JUMP_SECONDS * path.length / travel, 1.18);
-    },
-    overlapsScreen(camera, bounds, width, height) {
-      // Leave space for the title to fade before visible parts of the dragon reach the text.
-      const left = (bounds.left - 12) * 2 / width - 1;
-      const right = (bounds.right + 12) * 2 / width - 1;
-      const top = 1 - (bounds.top - 5) * 2 / height;
-      const bottom = 1 - (bounds.bottom + 5) * 2 / height;
-      for (const mesh of silhouette) {
-        const points = mesh.geometry.getAttribute('position');
-        for (let i = 0; i < points.count; i++) {
-          vertex.fromBufferAttribute(points, i).applyMatrix4(mesh.matrixWorld);
-          if (vertex.y < WATERLINE) continue;
-          vertex.project(camera);
-          if (vertex.z >= -1 && vertex.z <= 1 &&
-              vertex.x >= left && vertex.x <= right && vertex.y >= bottom && vertex.y <= top) return true;
-        }
-      }
-      return false;
     },
     snapshot: () => pass,
     dispose() {

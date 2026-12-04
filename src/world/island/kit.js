@@ -116,7 +116,6 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   let post = null, initialized = false, triangles = 0, fading = [];
   const grid = buildHeightGrid(chunks);
   const watch = createTierWatch();
-  const dragonOverlaps = (bounds, width, height) => dragon.overlapsScreen(viewCamera, bounds, width, height);
 
   return {
     names: [...new Set(terrain.map(p => p.name)), ...places],
@@ -130,7 +129,6 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     beforeRender({ camera, boat, dt, snap, clock }) {
       fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
       dragon?.update(clock);
-      return dragon?.group.visible ? dragonOverlaps : null;
     },
     render() {
       if (!initialized) {

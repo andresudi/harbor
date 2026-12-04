@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { advance, setSail, snap } from './helpers.js';
 
-test('the centered home title yields to each dragon pass and returns to full opacity', async ({ page }) => {
+test('the centered home title stays fully opaque through both dragon passes', async ({ page }) => {
   const time = new Date();
   await page.clock.install({ time });
   await page.clock.pauseAt(new Date(time.getTime() + 1000));
@@ -15,38 +15,25 @@ test('the centered home title yields to each dragon pass and returns to full opa
   const heading = await title.boundingBox();
   expect(heading.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
   expect(Math.abs(heading.x + heading.width / 2 - page.viewportSize().width / 2)).toBeLessThan(2);
-  await expect(identity).not.toHaveClass(/is-dimmed/);
+  await expect(identity).toHaveCSS('opacity', '1');
 
-  await advance(page, 2501);
-  expect((await snap(page)).dragon.route).toBe('volcano');
-  await expect(identity).not.toHaveClass(/is-dimmed/);
-
-  // Sample actual poses instead of assuming the two viewports intersect at the same instant.
-  const firstPassDims = await identity.evaluate(node => {
-    for (let step = 0; step < 75; step++) {
-      window.advanceTime(100);
-      if (node.classList.contains('is-dimmed')) return true;
-    }
-    return false;
-  });
-  expect(firstPassDims).toBe(true);
-  await expect(identity).toHaveCSS('opacity', '0.1');
-  await advance(page, 7500);
-  expect((await snap(page)).dragon).toBeNull();
-  await expect(identity).not.toHaveClass(/is-dimmed/);
-
-  const secondPassDims = await identity.evaluate(node => {
-    for (let step = 0; step < 130; step++) {
-      window.advanceTime(100);
-      if (node.classList.contains('is-dimmed')) return true;
-    }
-    return false;
-  });
-  expect(secondPassDims).toBe(true);
-  expect((await snap(page)).dragon.route).toBe('waterfall');
-  await expect(identity).toHaveCSS('opacity', '0.1');
-  await advance(page, 7500);
-  expect((await snap(page)).dragon).toBeNull();
+  // Expose each pose's opacity while the game clock advances independently of CSS transitions.
+  await page.addStyleTag({ content: '.island-identity, .island-identity > * { transition: none !important; }' });
+  for (const [wait, route] of [[2501, 'volcano'], [10000, 'waterfall']]) {
+    await advance(page, wait);
+    expect((await snap(page)).dragon?.route).toBe(route);
+    const opacities = await identity.evaluate(node => {
+      const parts = [node, ...node.children];
+      const samples = new Set();
+      for (let step = 0; step < 75; step++) {
+        for (const part of parts) samples.add(getComputedStyle(part).opacity);
+        window.advanceTime(100);
+      }
+      return [...samples];
+    });
+    expect(opacities, route).toEqual(['1']);
+    expect((await snap(page)).dragon).toBeNull();
+  }
   await expect(identity).toHaveCSS('opacity', '1');
 });
 

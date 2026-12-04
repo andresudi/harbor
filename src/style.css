@@ -207,12 +207,6 @@ body:not([data-mode="profile"]):not([data-mode="text"]) #harbor { display: block
   font-size: 13px; font-weight: 600; line-height: 1.2;
   letter-spacing: 0.09em; text-transform: capitalize;
 }
-.island-identity.is-dimmed { opacity: 0.1; }
-@media (prefers-reduced-motion: no-preference) {
-  /* Keep the title dim through brief gaps between parts of the same dragon pass. */
-  .island-identity { transition: opacity 360ms ease 150ms; }
-  .island-identity.is-dimmed { transition-delay: 0s; }
-}
 .island-social { grid-column: 3; justify-self: end; display: flex; gap: 8px; }
 .social-pill {
   pointer-events: auto;

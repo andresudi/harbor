@@ -265,11 +265,7 @@ export function createHud(root, handlers) {
       hasTouchSteered = true;
       updateSteeringHint();
     },
-    updateBoatFrame(projectBoat, dragonOverlaps) {
-      if (!identity.hidden) {
-        const overlaps = dragonOverlaps?.(identity.getBoundingClientRect(), root.clientWidth, root.clientHeight);
-        identity.classList.toggle('is-dimmed', Boolean(overlaps));
-      }
+    placeSteeringHint(projectBoat) {
       if (steeringHint.hidden) return;
       const { x, y } = projectBoat();
       const halfWidth = steeringHint.offsetWidth / 2;
@@ -309,7 +305,6 @@ export function createHud(root, handlers) {
       islandNav.hidden = mode !== 'sailing';
       identity.hidden = mode !== 'sailing';
       if (mode !== 'sailing') {
-        identity.classList.remove('is-dimmed');
         setMenuOpen(false);
         bellNote.textContent = '';
       }
