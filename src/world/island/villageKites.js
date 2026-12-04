@@ -3,9 +3,9 @@ import { BOAT_START } from '../../game/island.js';
 import { Builder } from './primitives.js';
 
 const KITES = [
-  { name: 'terracotta', x: 27, y: 24.5, z: -47, size: 1.3, bank: -0.31, phase: 0,
+  { name: 'terracotta', x: 31, y: 22.8, z: -47, size: 1.3, bank: -0.31, phase: 0,
     paper: ['#d66745', '#f3af74', '#bd4c35', '#e68353'], tail: '#dc7451' },
-  { name: 'ochre', x: 34, y: 21.5, z: -54, size: 0.98, bank: 0.21, phase: 1.7,
+  { name: 'ochre', x: 38, y: 20.2, z: -54, size: 0.98, bank: 0.21, phase: 1.7,
     paper: ['#d19938', '#f6ce81', '#aa6b1e', '#eab447'], tail: '#e1a83d' },
 ];
 
@@ -61,7 +61,7 @@ export function buildVillageKites({ reducedMotion }) {
   function pose() {
     // The wider desktop view has more sky to the right. Keep the kites inside the portrait opening too.
     const portrait = aspect < 1;
-    const spread = portrait ? Math.min(0.96, aspect * 1.18) : Math.min(1.15, aspect / 1.6);
+    const spread = portrait ? Math.min(0.96, aspect * 1.04) : Math.min(1.15, aspect / 1.6);
     for (const { kite, mesh, vertices, rest, tailStart } of kites) {
       const sway = time * 0.92 + kite.phase;
       const bob = time * 1.34 + kite.phase;

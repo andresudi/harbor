@@ -2,6 +2,7 @@
 // so it works with a keyboard and a screen reader.
 
 import { PLACE_DOCKS, PROFILE, getProject, getProjectsByGroup } from '../game/catalog.js';
+import { stepHomeIdentity } from '../game/homeIdentity.js';
 import { EXAMPLE_TRACE } from '../game/trace.js';
 
 const COPY = {
@@ -258,6 +259,19 @@ export function createHud(root, handlers) {
   }
 
   let bellTimer = 0;
+  let identityVisible = true;
+
+  function placeSteeringHint(projectBoat) {
+    if (steeringHint.hidden) return;
+    const { x, y } = projectBoat();
+    const halfWidth = steeringHint.offsetWidth / 2;
+    const left = Math.max(EDGE + halfWidth, Math.min(x, root.clientWidth - EDGE - halfWidth));
+    const top = Math.max(EDGE, Math.min(y + 48, root.clientHeight - steeringHint.offsetHeight - 74));
+    const leftPx = `${Math.round(left)}px`;
+    const topPx = `${Math.round(top)}px`;
+    if (steeringHint.style.left !== leftPx) steeringHint.style.left = leftPx;
+    if (steeringHint.style.top !== topPx) steeringHint.style.top = topPx;
+  }
 
   return {
     exhibitRoot,
@@ -265,16 +279,15 @@ export function createHud(root, handlers) {
       hasTouchSteered = true;
       updateSteeringHint();
     },
-    placeSteeringHint(projectBoat) {
-      if (steeringHint.hidden) return;
-      const { x, y } = projectBoat();
-      const halfWidth = steeringHint.offsetWidth / 2;
-      const left = Math.max(EDGE + halfWidth, Math.min(x, root.clientWidth - EDGE - halfWidth));
-      const top = Math.max(EDGE, Math.min(y + 48, root.clientHeight - steeringHint.offsetHeight - 74));
-      const leftPx = `${Math.round(left)}px`;
-      const topPx = `${Math.round(top)}px`;
-      if (steeringHint.style.left !== leftPx) steeringHint.style.left = leftPx;
-      if (steeringHint.style.top !== topPx) steeringHint.style.top = topPx;
+    placeSteeringHint,
+    updateBoatFrame(projectBoat, boat) {
+      placeSteeringHint(projectBoat);
+      if (identity.hidden) return;
+      const next = stepHomeIdentity(identityVisible, boat);
+      if (next !== identityVisible) {
+        identityVisible = next;
+        identity.classList.toggle('is-sailed', !identityVisible);
+      }
     },
     /** Pins each machine's label above it. `projectAnchor(id)` gives the anchor's canvas position. */
     placeLabels(projectAnchor) {
@@ -305,6 +318,8 @@ export function createHud(root, handlers) {
       islandNav.hidden = mode !== 'sailing';
       identity.hidden = mode !== 'sailing';
       if (mode !== 'sailing') {
+        identityVisible = true;
+        identity.classList.remove('is-sailed');
         setMenuOpen(false);
         bellNote.textContent = '';
       }

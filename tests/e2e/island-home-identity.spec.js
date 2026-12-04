@@ -81,3 +81,32 @@ test('the mobile statistics line stays below the identity', async ({ page }) => 
   const identity = await page.getByRole('heading', { name: 'Andre Sudi Yudatama' }).locator('..').boundingBox();
   expect(statsBox.y).toBeGreaterThanOrEqual(identity.y + identity.height);
 });
+
+test('on desktop the hero identity clears the village peak at start and fades out when sailing away', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop viewport clearance check');
+  await page.setViewportSize({ width: 1288, height: 677 });
+  await setSail(page, '?quality=low');
+
+  const identity = page.getByRole('heading', { name: 'Andre Sudi Yudatama' }).locator('..');
+  await expect(identity).toHaveCSS('opacity', '1');
+  const box = await identity.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(115);
+
+  await page.evaluate(() => window.placeBoat(4, 35));
+  await expect(identity).toHaveCSS('opacity', '0');
+
+  await page.evaluate(() => window.placeBoat(4, -4));
+  await expect(identity).toHaveCSS('opacity', '1');
+});
+
+test('under reduced motion the hero identity hides immediately when sailing away', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop reduced motion check');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setSail(page, '?quality=low');
+
+  const identity = page.getByRole('heading', { name: 'Andre Sudi Yudatama' }).locator('..');
+  await expect(identity).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.placeBoat(4, 35));
+  const opacity = await identity.evaluate(node => getComputedStyle(node).opacity);
+  expect(opacity).toBe('0');
+});

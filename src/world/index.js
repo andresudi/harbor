@@ -220,7 +220,7 @@ export async function createWorld({
     harbor.beforeRender?.({ camera: rig.camera, boat, dt, snap, clock });
     if (harbor.render) harbor.render();
     else renderer.render(scene, rig.camera);
-    onBoatFrame?.(projectBoat);
+    onBoatFrame?.(projectBoat, boat);
     if (loadMs === null && startedAt) loadMs = Math.round(performance.now() - startedAt);
   }
 
