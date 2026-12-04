@@ -14,7 +14,7 @@ import { buildHeightGrid, mergeIntoChunks, updateChunkFades } from './chunks.js'
 import { buildWater } from './water.js';
 import { buildLife } from './life.js';
 import { buildVolcanicIslets } from './volcanicIslets.js';
-import { buildWesternIslets } from './westernIslets.js';
+import { buildWesternIslets, buildWesternPennant } from './westernIslets.js';
 import { createPost } from './post.js';
 import { buildDragon } from './dragonMesh.js';
 
@@ -106,7 +106,8 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   }
   const water = buildWater({ reducedMotion, tier });
   const life = buildLife({ reducedMotion, plan, boatScale: boat.scale });
-  scene.add(water.mesh, water.far, life.group, buildVolcanicIslets());
+  const pennant = buildWesternPennant({ reducedMotion });
+  scene.add(water.mesh, water.far, life.group, buildVolcanicIslets(), pennant.mesh);
   const dragon = reducedMotion ? null : buildDragon();
   if (dragon) {
     renderer.localClippingEnabled = true;
@@ -123,6 +124,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     update(dt, { clock, boat }) {
       water.update(clock);
       life.update(clock, boat, dt);
+      pennant.update(clock);
     },
     triggerFishermanWave(clock) {
       life.triggerFishermanWave(clock);
