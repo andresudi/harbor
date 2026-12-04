@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { Vector3 } from 'three';
-import { BOAT_START, PLACES, SEA, isWater } from '../../src/game/island.js';
+import { BOAT_START, PLACES, SEA, WESTERN_ISLETS, isWater } from '../../src/game/island.js';
 import { BOTTLE } from '../../src/game/bottle.js';
+import { FISHERMAN_WAYPOINTS } from '../../src/game/coastalLife.js';
 import { naraLoop } from '../../src/game/nara.js';
 import { OCTOPUS, createOctopusState, stepOctopus } from '../../src/game/octopus.js';
 import { WHALE_POD } from '../../src/game/whaleFamily.js';
@@ -29,14 +30,18 @@ describe('where the octopus is', () => {
     // Its tentacles reach 10; Nara's hull is about 5 long.
     for (const p of naraLoop(480)) expect(distance(OCTOPUS, p)).toBeGreaterThanOrEqual(20);
     for (const whale of WHALE_POD) expect(distance(OCTOPUS, whale)).toBeGreaterThanOrEqual(40);
-    // Its tentacles reach 10: well apart from the bottle.
+    // Its tentacles reach ~11.5: well apart from the bottle, fisherman, western islets, and docks.
     expect(distance(OCTOPUS, BOTTLE)).toBeGreaterThanOrEqual(30);
+    for (const [fx, fz] of FISHERMAN_WAYPOINTS) expect(distance(OCTOPUS, { x: fx, z: fz })).toBeGreaterThanOrEqual(25);
+    for (const islet of WESTERN_ISLETS) {
+      for (const [wx, wz] of islet.polygon) expect(distance(OCTOPUS, { x: wx, z: wz })).toBeGreaterThanOrEqual(30);
+    }
     for (const place of Object.values(PLACES)) expect(distance(OCTOPUS, place.dock)).toBeGreaterThanOrEqual(40);
   });
 
-  test("from Andre's screenshot spot it is up and in frame; from the start it is not in frame", () => {
-    const andre = { x: 11.5, z: 35.5 };
-    expect(distance(OCTOPUS, andre)).toBeGreaterThan(OCTOPUS.dive);
+  test('from the offshore panorama it sits in the north-west open water in front of the basalt rocks', () => {
+    const panorama = { x: 4, z: 45 };
+    expect(distance(OCTOPUS, panorama)).toBeGreaterThan(OCTOPUS.dive);
     const project = (boat, width, height) => {
       const rig = createCameraRig(width / height, view);
       rig.follow(boat, 0, true);
@@ -44,11 +49,11 @@ describe('where the octopus is', () => {
       const p = new Vector3(OCTOPUS.x, 4, OCTOPUS.z).project(rig.camera);
       return [(p.x + 1) / 2 * width, (1 - p.y) / 2 * height];
     };
-    const [ax, ay] = project(andre, 1288, 677);
-    expect(ax).toBeGreaterThan(644);
-    expect(ax).toBeLessThan(1288);
-    expect(ay).toBeGreaterThan(410);
-    expect(ay).toBeLessThan(677);
+    const [ax, ay] = project(panorama, 1288, 677);
+    expect(ax).toBeGreaterThan(80);
+    expect(ax).toBeLessThan(400);
+    expect(ay).toBeGreaterThan(130);
+    expect(ay).toBeLessThan(260);
     const [sx, sy] = project(BOAT_START, 1280, 800);
     expect(sx >= 0 && sx <= 1280 && sy >= 0 && sy <= 800).toBe(false);
   });

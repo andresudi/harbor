@@ -1,24 +1,26 @@
-// A large, realistic octopus: a mottled mauve mantle swept back from its face, gold eyes on the
-// sides of the neck, and six tentacles arching low around it with curled tips. The model faces -x
-// locally and turns toward the visitor in the harbor. The separate meshes let the tentacles draw
-// in and go under before the head.
+// A large, realistic octopus: a mottled warm coral-plum mantle swept back from its face, gold eyes
+// on the sides of the neck, and six tentacles arching low around it with curled tips. The model
+// faces -x locally and turns south-east toward the harbor. The separate meshes let the tentacles
+// draw in and go under before the head.
 import { DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry } from 'three';
 import { OCTOPUS } from '../../game/octopus.js';
 import { rideWaves } from './backdrop.js';
 import { Builder } from './primitives.js';
 
-const SKIN = ['#a86a8f', '#9a5d84', '#b97ba0', '#8f5579'];
-const FACE = '#d4a0b8';
+const SKIN = ['#c85c66', '#b74d5a', '#d67077', '#a64352'];
+const FACE = '#e69ea3';
 /** The darker blotches on the mantle; the brows over the eyes have their own shade. */
-export const BLOTCH_COLOUR = '#7a4566';
-const BROW = '#74425f';
-// [height, degrees round the mantle from +x (back) toward +z (south, the visitor's side), radius]
-export const BLOTCHES = [[4.6, 70, 0.5], [5.6, 35, 0.45], [3.4, 115, 0.4], [3.9, 10, 0.38], [6.3, 90, 0.36]];
+export const BLOTCH_COLOUR = '#873344';
+const BROW = '#7d2f40';
+// [height, degrees round the mantle from +x (back) toward +z] placed on the south-facing flank
+// under the 130° SE heading so the mottled spots read from the bay.
+export const BLOTCHES = [[4.6, 250, 0.5], [5.6, 285, 0.45], [3.4, 215, 0.4], [3.9, 305, 0.38], [6.3, 235, 0.36]];
 const GOLD = '#e8c46a';
 const PUPIL = '#1d1424';
-const SUCKER = '#e9b9cc';
+const SUCKER = '#f0c2c4';
 const TENTACLE_ANGLES = [125, 75, 25, -25, -75, -125];
-const BODY_HEADING = 50 * Math.PI / 180;
+const BODY_HEADING = 130 * Math.PI / 180;
+const OCTOPUS_SCALE = 1.15;
 const HEAD_DROP = 8.5;
 const RING_OPACITY = 0.4;
 
@@ -227,7 +229,7 @@ export function buildOctopus({ reducedMotion = false, time = { value: 0 } } = {}
   eyes(headArt);
   const skin = new MeshStandardMaterial({
     flatShading: true, vertexColors: true, roughness: 0.68, metalness: 0.02,
-    emissive: '#3a2048', emissiveIntensity: 0.12, side: FrontSide,
+    emissive: '#4a1d28', emissiveIntensity: 0.12, side: FrontSide,
   });
   const head = new Mesh(headArt.finish(), skin);
   head.name = 'octopus-head';
@@ -257,6 +259,7 @@ export function buildOctopus({ reducedMotion = false, time = { value: 0 } } = {}
   body.rotation.y = BODY_HEADING;
   body.add(head, arms);
   group.add(body, rings);
+  group.scale.setScalar(OCTOPUS_SCALE);
   group.position.set(OCTOPUS.x, 0, OCTOPUS.z);
 
   return {

@@ -54,23 +54,24 @@ describe('the octopus', () => {
     for (const v of tips) expect(Math.abs(degrees(v) - 180)).toBeGreaterThan(40);
   });
 
-  test('mottled mauve skin with pale suckers, and no smile', () => {
-    const skin = [...head, ...arms].filter((v) => !isGold(v) && luminance(v) > 0.05 && v.r < 0.75);
+  test('warm coral-plum skin with pale suckers, and no smile', () => {
+    const skin = [...head, ...arms].filter((v) => !isGold(v) && luminance(v) > 0.05 && v.r < 0.82);
     for (const v of skin) {
       expect(v.r).toBeGreaterThan(v.b);
-      expect(v.b).toBeGreaterThan(v.g);
+      expect(v.r).toBeGreaterThan(v.g);
+      expect(v.r - v.g).toBeGreaterThan(0.15);
     }
     const tones = new Set(skin.map((v) => `${v.r.toFixed(2)},${v.g.toFixed(2)},${v.b.toFixed(2)}`));
     expect(tones.size).toBeGreaterThanOrEqual(3);
-    expect(arms.some((v) => v.r > 0.75 && v.g > 0.45 && v.b > 0.5)).toBe(true);
+    expect(arms.some((v) => v.r > 0.78 && v.g > 0.45 && v.b > 0.45)).toBe(true);
     // Only the pupils are near black, and they sit at eye height: nothing dark below them.
     for (const v of head.filter((u) => luminance(u) < 0.03)) expect(v.y).toBeGreaterThan(1.8);
   });
 
   test('the darker blotches sit on the skin of the mantle, not inside it or floating off it', () => {
     expect(BLOTCHES.length).toBeGreaterThanOrEqual(4);
-    // Painted where they show from the south, where the visitor sees it from.
-    expect(BLOTCHES.filter(([, degrees]) => degrees > 20 && degrees < 160).length).toBeGreaterThanOrEqual(3);
+    // Painted on the south-facing flank under the 130° SE heading so they show from the harbor.
+    expect(BLOTCHES.filter(([, degrees]) => degrees > 195 && degrees < 325).length).toBeGreaterThanOrEqual(4);
     const blotch = new Color(BLOTCH_COLOUR);
     const spots = head.filter((v) => Math.abs(v.r - blotch.r) < 0.004 && Math.abs(v.g - blotch.g) < 0.004 && Math.abs(v.b - blotch.b) < 0.004);
     expect(spots.length).toBeGreaterThan(20 * BLOTCHES.length);
@@ -153,7 +154,7 @@ describe('the octopus', () => {
       const direction = mesh.getWorldDirection(new Vector3());
       return Math.atan2(direction.x, direction.z);
     };
-    const turn = 50 * Math.PI / 180;
+    const turn = 130 * Math.PI / 180;
     for (const [subject, reducedMotion] of [[octopus, false], [still, true]]) {
       const arms = subject.group.getObjectByName('octopus-tentacles');
       const head = subject.group.getObjectByName('octopus-head');

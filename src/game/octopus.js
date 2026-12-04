@@ -1,21 +1,21 @@
-// A large octopus in the open water south-east of the island. It dives when the visitor's boat
-// comes close, tentacles first, and surfaces again once the boat has gone. Scenery only: it
-// blocks nothing and offers no action. World coordinates. No Three.js.
+// A large octopus in the open water north-west of the island, in front of the basalt rocks.
+// It dives when the visitor's boat comes close, tentacles first, and surfaces again once the
+// boat has gone. Scenery only: it blocks nothing and offers no action. World coordinates. No Three.js.
 
 export const OCTOPUS = {
-  // South of the eastern shoal, in the foreground water between the boat and the lookout.
-  x: 27,
-  z: 28,
+  // North-west of the harbor, in clear navigable water beyond the western village and lighthouse.
+  x: -82,
+  z: -62,
   // Starts diving inside `dive`; surfaces again beyond `surface`, so a boat idling between the
   // two never makes it bob up and down.
-  dive: 13,
-  surface: 19,
+  dive: 14.5,
+  surface: 20.5,
   diveTime: 0.66,
   // The tentacles are under by this share of the dive, the head by HEAD_UNDER.
   tentaclesUnder: 0.36,
-  // How far its tentacles and head reach from its centre.
-  reach: 10,
-  headRadius: 4,
+  // How far its 1.15x-scaled tentacles and head reach from its centre.
+  reach: 11.5,
+  headRadius: 4.6,
 };
 
 // The head starts down once the tentacles are well on their way, and is under early enough that
