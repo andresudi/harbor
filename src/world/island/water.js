@@ -148,7 +148,7 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       float openDepth = smoothstep(95.0, 210.0, length(vWaterXZ - vec2(0.0, -35.0)));
       vec3 deepTone = mix(uDeep, uDeepFar, openDepth);
       float bandStrength = openSea * (1.0 - shoal * 0.85) * (1.0 - openDepth * 0.75);
-      deepTone = mix(deepTone * 0.94, uSwellLight, horizBand * 0.42 * bandStrength);
+      deepTone = mix(deepTone * 0.97, uSwellLight, horizBand * 0.18 * bandStrength);
       vec3 water = mix(uShallows, deepTone, smoothstep(0.0, 1.0, d));
       vec3 lagoon = mix(uLagoon, uLagoonLight, shoal * shoal);
       water = mix(water, lagoon, shoal * 0.70);
@@ -179,7 +179,7 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       float chop = sin(vWaterXZ.x * 0.32 + uWaterTime * 0.45);
       float patches = smoothstep(0.76, 0.98, sin(vWaterXZ.x * 0.26 + uWaterTime * 0.13)
         * sin(vWaterXZ.y * 0.38 - uWaterTime * 0.09) * 1.45);
-      float crest = smoothstep(0.955, 0.996, peak) * smoothstep(0.15, 0.85, chop) * patches * openSea * 0.042;
+      float crest = smoothstep(0.955, 0.996, peak) * smoothstep(0.15, 0.85, chop) * patches * openSea * 0.028;
       // Far off, a crest is thinner than a pixel and would break into a row of dots.
       #ifdef USE_FOG
         crest *= 1.0 - smoothstep(110.0, 190.0, vFogDepth);
