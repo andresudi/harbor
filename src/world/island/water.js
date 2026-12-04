@@ -153,16 +153,20 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       vec3 lagoon = mix(uLagoon, uLagoonLight, shoal * shoal);
       water = mix(water, lagoon, shoal * 0.70);
 
-      // Stretch the distant mirror sideways in bands of water, then cut it at the foreground shore.
+      // Softly blur and ripple the distant mirror across horizontal water bands, cut at the shore.
       vec2 reflectionUv = vWaterClip.xy / vWaterClip.w * 0.5 + 0.5;
       float ripplePhase = vWaterXZ.y * 0.52 - uWaterTime * 1.25
         + 0.49 * sin(dot(vWaterXZ, vec2(0.18, 0.11)))
         + 0.32 * sin(vWaterXZ.y * 0.27 + uWaterTime * 0.38);
       float ripple = sin(ripplePhase);
-      reflectionUv += vec2(ripple * 0.003 + 0.0009 * swell, ripple * 0.0007);
-      vec4 reflection = texture2D(uReflection, reflectionUv);
-      float bands = 0.5 + 0.36 * ripple + 0.14 * sin(vWaterXZ.x * 0.37 + ripplePhase * 1.53);
-      float weight = mix(0.36, 0.84, bands) * smoothstep(0.12, 0.72, d) * (1.0 - shoal * 0.85);
+      reflectionUv += vec2(ripple * 0.0028 + 0.0008 * swell, ripple * 0.0005);
+      vec4 reflection = (
+        texture2D(uReflection, reflectionUv) * 0.5
+        + texture2D(uReflection, reflectionUv + vec2(-0.0036, 0.0012)) * 0.25
+        + texture2D(uReflection, reflectionUv + vec2(0.0036, -0.0012)) * 0.25
+      );
+      float bands = 0.5 + 0.16 * ripple + 0.06 * sin(vWaterXZ.x * 0.37 + ripplePhase * 1.53);
+      float weight = mix(0.52, 0.68, bands) * smoothstep(0.12, 0.72, d) * (1.0 - shoal * 0.85);
       water += weight * (reflection.rgb - water * reflection.a);
 
       // Two foam rings hug the coast: a crisp line on the sand and a lapping ring further out.
