@@ -1,7 +1,7 @@
 // A large, realistic octopus: a mottled mauve mantle swept back from its face, gold eyes on the
-// sides of the neck, and six tentacles arching low around it with curled tips. It faces -x (the
-// whales and the island). Head and tentacles are separate meshes, so the tentacles can go under
-// first and draw in as they sink.
+// sides of the neck, and six tentacles arching low around it with curled tips. The model faces -x
+// locally and turns toward the visitor in the harbor. The separate meshes let the tentacles draw
+// in and go under before the head.
 import { DoubleSide, Float32BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry } from 'three';
 import { OCTOPUS } from '../../game/octopus.js';
 import { rideWaves } from './backdrop.js';
@@ -18,6 +18,7 @@ const GOLD = '#e8c46a';
 const PUPIL = '#1d1424';
 const SUCKER = '#e9b9cc';
 const TENTACLE_ANGLES = [125, 75, 25, -25, -75, -125];
+const BODY_HEADING = 50 * Math.PI / 180;
 const HEAD_DROP = 8.5;
 const RING_OPACITY = 0.4;
 
@@ -252,7 +253,10 @@ export function buildOctopus({ reducedMotion = false, time = { value: 0 } } = {}
     ring.scale.set(1, 1, 0.85);
     rings.add(ring);
   }
-  group.add(head, arms, rings);
+  const body = new Group();
+  body.rotation.y = BODY_HEADING;
+  body.add(head, arms);
+  group.add(body, rings);
   group.position.set(OCTOPUS.x, 0, OCTOPUS.z);
 
   return {

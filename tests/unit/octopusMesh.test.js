@@ -26,7 +26,7 @@ describe('the octopus', () => {
   const head = vertices(octopus.group.getObjectByName('octopus-head').geometry);
   const arms = vertices(octopus.group.getObjectByName('octopus-tentacles').geometry);
 
-  test('it faces left: the eyes are on the -x half, the mantle sweeps back to +x', () => {
+  test('in local geometry the eyes are on the -x half and the mantle sweeps back to +x', () => {
     const eyes = head.filter(isGold);
     expect(eyes.length).toBeGreaterThan(20);
     for (const v of eyes) expect(v.x).toBeLessThan(0);
@@ -90,13 +90,17 @@ describe('the octopus', () => {
     const spot = { x: OCTOPUS.x, z: OCTOPUS.z + 21 };
     expect(isWater(spot.x, spot.z)).toBe(true);
     expect(Math.hypot(spot.x - OCTOPUS.x, spot.z - OCTOPUS.z)).toBeGreaterThan(OCTOPUS.dive);
-    const above = [...head, ...arms].filter((v) => v.y > 0);
+    const meshes = ['octopus-head', 'octopus-tentacles'].map(name => octopus.group.getObjectByName(name));
+    octopus.group.updateMatrixWorld(true);
+    const above = meshes.flatMap(mesh => vertices(mesh.geometry)
+      .filter(v => v.y > 0)
+      .map(v => mesh.localToWorld(new Vector3(v.x, v.y, v.z))));
     for (const [w, h] of [[390, 844], [320, 640]]) {
       const rig = createCameraRig(w / h, view);
       rig.follow(spot, 0, true);
       rig.camera.updateMatrixWorld();
       for (const v of above) {
-        const p = new Vector3(OCTOPUS.x + v.x, v.y, OCTOPUS.z + v.z).project(rig.camera);
+        const p = v.clone().project(rig.camera);
         expect(Math.abs(p.x) <= 0.98 && Math.abs(p.y) <= 0.98, `${w}x${h}`).toBe(true);
       }
     }
@@ -145,17 +149,27 @@ describe('the octopus', () => {
 
   test('the six arms bend at different phases and stay still with reduced motion', () => {
     const still = buildOctopus({ reducedMotion: true });
+    const heading = (mesh) => {
+      const direction = mesh.getWorldDirection(new Vector3());
+      return Math.atan2(direction.x, direction.z);
+    };
+    const turn = 50 * Math.PI / 180;
     for (const [subject, reducedMotion] of [[octopus, false], [still, true]]) {
       const arms = subject.group.getObjectByName('octopus-tentacles');
+      const head = subject.group.getObjectByName('octopus-head');
       const shape = arms.geometry.getAttribute('aTentacle');
       const phases = new Set(Array.from({ length: shape.count }, (_, i) => shape.getZ(i)));
       expect(phases.size).toBe(6);
       const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>' };
       arms.material.onBeforeCompile(shader);
       subject.apply({ progress: 0, tentacleSink: 0, headSink: 0, sway: 0 }, 2);
+      expect(heading(head)).toBeCloseTo(turn, 6);
+      expect(heading(arms)).toBeCloseTo(turn, 6);
       expect(shader.uniforms.uTentacleTime.value).toBe(reducedMotion ? 0 : 2);
       expect(shader.uniforms.uTentacleStrength.value).toBe(reducedMotion ? 0 : 1);
-      subject.apply({ progress: 0.3, tentacleSink: 0.7, headSink: 0, sway: 0 }, 3);
+      subject.apply({ progress: 0.3, tentacleSink: 0.7, headSink: 0, sway: reducedMotion ? 0 : 1 }, 3);
+      expect(heading(head)).toBeCloseTo(turn, 6);
+      expect(heading(arms)).toBeCloseTo(turn + (reducedMotion ? 0 : 0.03), 6);
       expect(shader.uniforms.uTentacleStrength.value).toBeCloseTo(reducedMotion ? 0 : 0.3);
     }
     still.dispose();
