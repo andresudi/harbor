@@ -7,6 +7,8 @@ import { buildShack } from './shack.js';
 
 const [cottages, pennant] = WESTERN_ISLETS;
 const FLAG = { x: -56.1, z: -2.4, top: pennant.height + 4.15, length: 2.1 };
+// The planks meet the shore with a low step, clear of the coplanar sand cap.
+const PIER_STEP = 0.1;
 
 export function buildWesternIslets() {
   const houses = [
@@ -18,7 +20,7 @@ export function buildWesternIslets() {
       ground: pennant.height, wallColor: '#599d88', roofColor: '#2a9d8f', shutterColor: '#b55340' },
   ].map(house => buildShack({ ...house, roofKind: 'tin', extras: { flowerBox: true } }));
   const palm = buildTree({ x: -88.6, z: -22.2, kind: 'palm', scale: 0.85 });
-  const piers = WESTERN_ISLETS.map(({ pier, height }) => ({ solid: pierDeck(pier, height).finish() }));
+  const piers = WESTERN_ISLETS.map(({ pier, height }) => ({ solid: pierDeck(pier, height + PIER_STEP).finish() }));
 
   const pole = new Builder();
   const { x, z, top } = FLAG;
