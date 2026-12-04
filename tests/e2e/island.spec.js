@@ -95,6 +95,7 @@ test('?quality forces the tier and the post-processing with it', async ({ page }
 });
 
 test('post-processing follows the canvas through a rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await setSail(page, '?quality=high');
   await page.setViewportSize({ width: 844, height: 390 });
   // Wait for the rotated buffer first: before the resize runs, the stale composer and the
@@ -108,6 +109,7 @@ test('post-processing follows the canvas through a rotation', async ({ page }) =
 });
 
 test('ambient occlusion runs at half the canvas resolution, through a rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await setSail(page, '?quality=high');
   const aoSize = async () => (await snap(page)).aoSize;
   const halfCanvas = () => page.locator('#sea').evaluate((c) => [Math.ceil(c.width / 2), Math.ceil(c.height / 2)]);

@@ -14,6 +14,7 @@ import { buildHeightGrid, mergeIntoChunks, updateChunkFades } from './chunks.js'
 import { buildWater } from './water.js';
 import { buildLife } from './life.js';
 import { buildVolcanicIslets } from './volcanicIslets.js';
+import { buildVillageKites } from './villageKites.js';
 import { buildWesternIslets, buildWesternPennant } from './westernIslets.js';
 import { buildBackdropReflections } from './backdropReflections.js';
 import { createPost } from './post.js';
@@ -107,7 +108,8 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   }
   const life = buildLife({ reducedMotion, plan, boatScale: boat.scale });
   const pennant = buildWesternPennant({ reducedMotion });
-  scene.add(life.group, buildVolcanicIslets(), pennant.mesh);
+  const kites = buildVillageKites({ reducedMotion });
+  scene.add(life.group, buildVolcanicIslets(), pennant.mesh, kites.group);
   const reflections = buildBackdropReflections(scene);
   const water = buildWater({ reducedMotion, tier, reflectionTexture: reflections.texture });
   scene.add(water.mesh, water.far);
@@ -128,6 +130,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       water.update(clock);
       life.update(clock, boat, dt);
       pennant.update(clock);
+      kites.update(clock);
     },
     triggerFishermanWave(clock) {
       life.triggerFishermanWave(clock);
@@ -150,6 +153,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     },
     pixelRatioLimit: () => tier === 'low' ? 1.5 : 2,
     setSize(width, height) {
+      kites.setFraming(viewCamera.aspect);
       reflections.setSize(width, height, tier);
       if (tier !== 'high') return;
       if (post) post.setSize(width, height);
@@ -184,6 +188,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     dispose() {
       post?.dispose();
       dragon?.dispose();
+      kites.dispose();
       reflections.dispose();
       water.dispose();
       life.dispose();
