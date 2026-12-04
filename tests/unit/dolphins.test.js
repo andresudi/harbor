@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { FrontSide } from 'three';
 import { isWater, RING } from '../../src/game/island.js';
 import { shoalFactorAt } from '../../src/game/waterSurface.js';
 import { NARA } from '../../src/game/nara.js';
@@ -7,6 +8,7 @@ import { OCTOPUS } from '../../src/game/octopus.js';
 import {
   DOLPHINS, DOLPHIN_MEMBERS, createDolphinPod, stepDolphins, triggerDolphinBellLeap,
 } from '../../src/game/dolphins.js';
+import { buildDolphinPod } from '../../src/world/island/dolphinMesh.js';
 
 function minDistToPolyline(x, z, points, closed = false) {
   let best = Infinity;
@@ -159,5 +161,95 @@ describe('dolphin pod idle leaps, approach hysteresis, bell leap, and hull avoid
         expect(Number.isFinite(r.scale) && r.opacity >= 0 && r.opacity <= 1).toBe(true);
       }
     }
+  });
+});
+
+describe('dolphinMesh procedural sculpture', () => {
+  test('builds 4 instanced meshes within draw-call & triangle budgets, FrontSide outward normals, flush eyes, and clean disposal', () => {
+    const dp = buildDolphinPod({ reducedMotion: false, time: { value: 0 } });
+    expect(dp.group.name).toBe('dolphin-pod');
+
+    const bodies = dp.group.getObjectByName('dolphin-bodies');
+    const eyes = dp.group.getObjectByName('dolphin-eyes');
+    const rings = dp.group.getObjectByName('dolphin-rings');
+    const droplets = dp.group.getObjectByName('dolphin-droplets');
+    expect(bodies).toBeTruthy();
+    expect(eyes).toBeTruthy();
+    expect(rings).toBeTruthy();
+    expect(droplets).toBeTruthy();
+
+    expect(bodies.renderOrder).toBe(0);
+    expect(bodies.castShadow).toBe(false);
+    expect(bodies.material.side).toBe(FrontSide);
+    expect(eyes.renderOrder).toBe(0);
+    expect(eyes.material.side).toBe(FrontSide);
+    expect(rings.renderOrder).toBe(2);
+    expect(rings.material.depthWrite).toBe(false);
+    expect(droplets.renderOrder).toBe(2);
+    expect(droplets.material.depthWrite).toBe(false);
+
+    let tris = 0;
+    let meshes = 0;
+    dp.group.traverse((obj) => {
+      if (!obj.isMesh) return;
+      meshes += 1;
+      const { index, attributes } = obj.geometry;
+      tris += ((index?.count ?? attributes.position.count) / 3) * (obj.isInstancedMesh ? obj.count : 1);
+    });
+    expect(meshes).toBeLessThanOrEqual(4);
+    expect(tris).toBeGreaterThan(400);
+    expect(tris).toBeLessThanOrEqual(2200);
+
+    // Torso triangles (first 180 triangles = 8 loft bands x 10 quads x 2 tris + 20 nose/tail cap tris)
+    // must wind strictly outward around the dolphin's arched spine.
+    const pos = bodies.geometry.getAttribute('position');
+    let inwardTorso = 0;
+    const torsoVerts = 180 * 3;
+    for (let i = 0; i < Math.min(pos.count, torsoVerts); i += 3) {
+      const ax = pos.getX(i), ay = pos.getY(i), az = pos.getZ(i);
+      const bx = pos.getX(i + 1), by = pos.getY(i + 1), bz = pos.getZ(i + 1);
+      const cx = pos.getX(i + 2), cy = pos.getY(i + 2), cz = pos.getZ(i + 2);
+      const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+      const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+      const nx = e1y * e2z - e1z * e2y;
+      const ny = e1z * e2x - e1x * e2z;
+      const nz = e1x * e2y - e1y * e2x;
+      const mx = (ax + bx + cx) / 3;
+      const my = (ay + by + cy) / 3;
+      const mz = (az + bz + cz) / 3;
+      // Local spine axis center roughly y = 0.08 at chest, tapering to -0.23 at tail and -0.06 at beak.
+      const spineY = mx < 0 ? 0.08 + (mx / 1.66) * 0.31 : 0.08 - (mx / 1.94) * 0.14;
+      const rx = mx - Math.max(-1.6, Math.min(1.75, mx));
+      const ry = my - spineY;
+      const rz = mz;
+      if (nx * rx + ny * ry + nz * rz < -0.002) inwardTorso += 1;
+    }
+    expect(inwardTorso).toBe(0);
+
+    // Eyes sit cleanly outside the cheek (|z| >= 0.35) and catchlight sits proud of the pupil.
+    const eyePos = eyes.geometry.getAttribute('position');
+    const eyeCol = eyes.geometry.getAttribute('color');
+    let minAbsZ = Infinity;
+    let maxPupilProj = -Infinity;
+    let minGlintProj = Infinity;
+    for (let i = 0; i < eyePos.count; i++) {
+      const vx = eyePos.getX(i), vy = eyePos.getY(i), vz = eyePos.getZ(i);
+      const side = Math.sign(vz);
+      minAbsZ = Math.min(minAbsZ, Math.abs(vz));
+      const proj = vx * 0.30 + vy * 0.14 + vz * 0.943 * side;
+      const r = eyeCol.getX(i), g = eyeCol.getY(i), b = eyeCol.getZ(i);
+      if (r < 0.05 && g < 0.05 && b < 0.05) maxPupilProj = Math.max(maxPupilProj, proj);
+      if (r > 0.95 && g > 0.95 && b > 0.95 && proj > 0.70) minGlintProj = Math.min(minGlintProj, proj);
+    }
+    expect(minAbsZ).toBeGreaterThanOrEqual(0.35);
+    expect(minGlintProj).toBeLessThan(Infinity);
+    expect(minGlintProj).toBeGreaterThan(maxPupilProj + 0.005);
+
+    const nearBoat = { x: DOLPHINS.x - 10, z: DOLPHINS.z };
+    dp.update(0.5, nearBoat, 0.5);
+    expect(dp.snapshot()).toMatchObject({ state: 'sync', leaps: 1, count: 3 });
+    expect(dp.triggerBellLeap({ x: DOLPHINS.x - 18, z: DOLPHINS.z })).toBe(true);
+    expect(dp.snapshot().bellLeaps).toBe(1);
+    dp.dispose();
   });
 });
