@@ -64,7 +64,7 @@ export function buildShack(house) {
   const art = new Builder();
   const wall = house.wallColor ?? WALLS[house.wall], roofColor = house.roofColor ?? ROOFS[house.roof];
   const trimColor = house.shutterColor ?? ROOFS[(house.wall + 1) % ROOFS.length];
-  const ground = TERRACES[house.level].height;
+  const ground = house.ground ?? TERRACES[house.level].height;
   const seed = x + 2 * z;
   art.box(0, 0.13, 0, w + 0.12, 0.26, d + 0.12, '#5b4439');
   art.box(0, h / 2, 0, w - 0.035, h, d - 0.035, '#563e35');

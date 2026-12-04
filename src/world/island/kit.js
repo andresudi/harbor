@@ -14,6 +14,7 @@ import { buildHeightGrid, mergeIntoChunks, updateChunkFades } from './chunks.js'
 import { buildWater } from './water.js';
 import { buildLife } from './life.js';
 import { buildVolcanicIslets } from './volcanicIslets.js';
+import { buildWesternIslets } from './westernIslets.js';
 import { createPost } from './post.js';
 import { buildDragon } from './dragonMesh.js';
 
@@ -95,7 +96,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   const terrain = buildTerrain();
   const places = [...Object.keys(layout.PLACES), 'arch'];
   const chunks = mergeIntoChunks([
-    ...terrain, ...places.map(buildLandmark), ...plan.houses.map(buildShack),
+    ...terrain, ...places.map(buildLandmark), ...plan.houses.map(buildShack), ...buildWesternIslets(),
     ...plan.trees.map(buildTree), ...plan.stairs.map(buildStairs),
     ...plan.props.filter(p => p.kind !== 'rowboat').map(buildProp), ...buildFences(plan),
   ]);

@@ -15,10 +15,33 @@ export const ARCH = { from: [35.5, -42], to: [43, -42], height: 9 };
 // A low islet east of the arch, at the arch's depth: from the east approach it stands under the
 // waterfall. Its pier runs east to the dock.
 export const LOOKOUT = { height: 1.4, polygon: [[63,-31],[64,-34],[67,-36],[71,-35],[74,-32],[74,-29],[71,-27],[67,-26],[64,-27]] };
+export const WESTERN_ISLETS = [
+  {
+    name: 'western-cottages',
+    height: 1.15,
+    polygon: [[-91,-23],[-89,-26],[-83,-27],[-78,-26],[-75.5,-23],[-76,-19.5],[-80,-17.8],[-86,-17.6],[-90,-19.2]],
+    pier: { name: 'western-cottages-pier', minX: -80.2, maxX: -77.6, minZ: -19.3, maxZ: -14.5 },
+  },
+  {
+    name: 'western-pennant',
+    height: 1.05,
+    polygon: [[-67.8,-6],[-65.2,-9],[-60.4,-9.4],[-57.2,-7.7],[-56,-4.3],[-58.2,-1.7],[-63.4,-1.2],[-66.6,-2.5]],
+    pier: { name: 'western-pennant-pier', minX: -58.6, maxX: -52.9, minZ: -4.1, maxZ: -1.3 },
+  },
+];
+const ISLETS = [SEA_STACK, LOOKOUT, ...WESTERN_ISLETS];
+export const SHORELINES = [COAST, ...ISLETS.map(({ polygon }) => polygon)];
+// Route planning samples thousands of points. Skip edge checks at shores well outside the hull.
+const SHORE_BOUNDS = SHORELINES.map(polygon => {
+  const xs = polygon.map(([x]) => x);
+  const zs = polygon.map(([, z]) => z);
+  return { polygon, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+});
 export const PIERS = [
   { name: 'workshop-pier', minX: -6.5, maxX: -3, minZ: -27, maxZ: -25.5 },
   { name: 'ampera-pier', minX: 9, maxX: 14.8, minZ: -24, maxZ: -21.5 },
   { name: 'lookout-pier', minX: 73.6, maxX: 79, minZ: -30.4, maxZ: -28.8 },
+  ...WESTERN_ISLETS.map(({ pier }) => pier),
 ];
 export const PLACES = {
   workshop:   { x: -9,   z: -28,    level: 0, dock: { x: -1, z: -22 } },
@@ -35,7 +58,8 @@ export const RING = [[8,-6],[-20,-8],[-38,-12],[-56,-24],[-56,-40],[-46,-48],[-4
 export function isWater(x, z, pad = BOAT_RADIUS) {
   if (Math.hypot(x - SEA.x, z - SEA.z) > SEA.radius - pad) return false;
   const point = [x, z];
-  for (const polygon of [COAST, SEA_STACK.polygon, LOOKOUT.polygon]) {
+  for (const { polygon, minX, maxX, minZ, maxZ } of SHORE_BOUNDS) {
+    if (x < minX - pad || x > maxX + pad || z < minZ - pad || z > maxZ + pad) continue;
     if (insidePolygon(polygon, point) || distanceToPolygon(polygon, point) <= pad) return false;
   }
   return !PIERS.some(pier => x >= pier.minX - pad && x <= pier.maxX + pad
@@ -65,6 +89,5 @@ export function groundHeightAt(x, z) {
   for (let i = TERRACES.length - 1; i >= 0; i--) {
     if (insidePolygon(TERRACES[i].polygon, point)) return TERRACES[i].height;
   }
-  if (insidePolygon(LOOKOUT.polygon, point)) return LOOKOUT.height;
-  return insidePolygon(SEA_STACK.polygon, point) ? SEA_STACK.height : 0;
+  return ISLETS.find(({ polygon }) => insidePolygon(polygon, point))?.height ?? 0;
 }

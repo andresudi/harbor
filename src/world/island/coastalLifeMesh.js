@@ -141,8 +141,8 @@ function buildBuoyGeometry() {
   return b.finish();
 }
 
-/** Sleek low-poly silver fish oriented with nose pointing along +X for InstancedMesh. */
-function buildSilverFishGeometry() {
+/** Sleek low-poly silver fish oriented with its nose pointing along +X. */
+export function buildSilverFishGeometry(flying = false) {
   const b = new Builder();
   const nose = [0.46, 0.0, 0.0];
   const top = [0.06, 0.14, 0.0];
@@ -172,6 +172,16 @@ function buildSilverFishGeometry() {
   b.tri(top, dorsal, [-0.12, 0.08, 0], '#7ea7c9');
   b.tri(top, [-0.12, 0.08, 0], dorsal, '#7ea7c9');
 
+  if (flying) {
+    for (const side of [-1, 1]) {
+      const shoulder = [0.18, 0, side * 0.08];
+      const elbow = [-0.1, 0.06, side * 0.43];
+      const tip = [-0.48, 0.12, side * 0.75];
+      const root = [-0.24, 0, side * 0.05];
+      b.tri(shoulder, elbow, root, '#e3f2f8');
+      b.tri(elbow, tip, root, '#b5d6e7');
+    }
+  }
   return b.finish();
 }
 

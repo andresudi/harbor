@@ -5,6 +5,7 @@ import {
 } from 'three';
 import { waveShader } from './water.js';
 import { buildCoastalLife } from './coastalLifeMesh.js';
+import { buildFlyingFish } from './flyingFish.js';
 import { buildWaterDetails } from './waterDetails.js';
 import { buildWhaleFamily } from './whaleFamilyMesh.js';
 import { buildVolcano } from './volcanoMesh.js';
@@ -107,6 +108,8 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   boats.receiveShadow = true;
   for (const mesh of [boats, gulls]) mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   const coastal = buildCoastalLife({ reducedMotion });
+  const flyingFish = reducedMotion ? null : buildFlyingFish(time);
+  if (flyingFish) group.add(flyingFish.group);
   const waterDetails = buildWaterDetails({ reducedMotion, time, playerStern: 1.25 * boatScale });
   const whales = buildWhaleFamily({ reducedMotion, time });
   const volcano = buildVolcano({ reducedMotion, time });
@@ -185,7 +188,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   pose(0);
   return {
     group, gullSample: () => ({ ...sample }),
-    coastalSnapshot: () => coastal.snapshot(),
+    coastalSnapshot: () => ({ ...coastal.snapshot(), flyingFish: flyingFish?.count() ?? 0 }),
     waterSnapshot: () => waterDetails.snapshot(),
     whaleSnapshot: () => whales.snapshot(),
     volcanoSnapshot: () => volcano.snapshot(),
@@ -210,6 +213,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       shadow.position.set(boat.x, 0.06, boat.z);
       shadow.rotation.y = -boat.heading;
       coastal.update(clock, boat, dt);
+      flyingFish?.update(clock, boat);
       naraPose = stepNara(naraState, { dt: dt ?? 0, boat, reducedMotion });
       nara.apply(naraPose, clock);
       placeNaraShadow();
@@ -225,6 +229,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
     },
     dispose() {
       coastal.dispose();
+      flyingFish?.dispose();
       waterDetails.dispose();
       whales.dispose();
       volcano.dispose();

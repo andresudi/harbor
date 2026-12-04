@@ -2,15 +2,14 @@ import {
   BufferGeometry, Color, DataTexture, Float32BufferAttribute, LinearFilter, Mesh,
   MeshStandardMaterial, PlaneGeometry, RedFormat,
 } from 'three';
-import { COAST, LOOKOUT, PIERS, SEA, SEA_STACK } from '../../game/island.js';
+import { PIERS, SEA, SHORELINES } from '../../game/island.js';
 import { shoreDistanceField } from '../../game/shore.js';
 import { SHOALS, SHOAL_EDGE, SHOAL_WOBBLE } from '../../game/waterSurface.js';
 
 const SIZE = 480;
-// The shore field only needs to cover the island, the lookout islet and their near water: 0.35
-// units per texel keeps the foam a crisp line instead of the soft halo a whole-sea texture gave.
-// It sits east of the sea's centre so the islet's shallows fade out before the field ends.
-export const SHORE_FIELD = { x: 8, z: -36, size: 180, cells: 512, maxDistance: 14 };
+// Cover the village islets through the lookout, with room for the shallows to fade at both ends.
+// About 0.35 units per texel keeps the foam line crisp.
+export const SHORE_FIELD = { x: -6, z: -36, size: 204, cells: 576, maxDistance: 14 };
 const FIELD = SHORE_FIELD;
 const MAX_DISTANCE = SHORE_FIELD.maxDistance;
 const DEEP = '#2f7fd8';
@@ -48,7 +47,7 @@ const shoalShader = /* glsl */`
 export function shorePolygons() {
   const piers = PIERS.map(({ minX, minZ, maxX, maxZ }) =>
     [[minX, minZ], [maxX, minZ], [maxX, maxZ], [minX, maxZ]]);
-  return [COAST, SEA_STACK.polygon, LOOKOUT.polygon, ...piers];
+  return [...SHORELINES, ...piers];
 }
 
 function shorelineTexture() {

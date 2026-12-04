@@ -27,7 +27,7 @@ function landmark(name, pieces, glowArt, placement) {
 }
 
 /** Planks across a pier rectangle, with posts down into the water. */
-function pierDeck({ minX, maxX, minZ, maxZ }, top = 1) {
+export function pierDeck({ minX, maxX, minZ, maxZ }, top = 1) {
   const art = new Builder();
   const alongX = maxX - minX >= maxZ - minZ;
   const length = alongX ? maxX - minX : maxZ - minZ;

@@ -33,6 +33,18 @@ test('the arch can be sailed under', () => {
   expect(isWater(39.2, -42)).toBe(true);
 });
 
+test('the western villages and their piers are solid, with a channel between them', () => {
+  for (const [x, z] of [[-83, -22], [-62, -5]]) {
+    expect(groundHeightAt(x, z)).toBeGreaterThan(0);
+    expect(isWater(x, z, 0)).toBe(false);
+  }
+  for (const [x, z] of [[-79, -15.5], [-54, -2]]) {
+    expect(groundHeightAt(x, z)).toBe(0);
+    expect(isWater(x, z, 0)).toBe(false);
+  }
+  for (let z = -32; z <= 12; z += 0.5) expect(isWater(-73, z), `channel at ${z}`).toBe(true);
+});
+
 test('the hull radius keeps the boat off the shore', () => {
   expect(isWater(-11.65, -15.56, 0)).toBe(true); // 1 unit off the south coast
   expect(isWater(-11.65, -15.56)).toBe(false);
