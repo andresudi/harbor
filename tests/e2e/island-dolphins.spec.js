@@ -21,9 +21,9 @@ test('approaching triggers one sync leap with re-arm, Ring bell triggers a bonus
   await setSail(page, '?quality=low');
   expect((await snap(page)).dolphins).toMatchObject({ state: 'idle', armed: true, leaps: 0, bellLeaps: 0 });
 
-  // Jump within 15 u trigger radius of (50, 12) -> triggers celebratory sync leap #1.
-  expect(await page.evaluate(() => window.placeBoat(39, 12))).toBe(true);
-  await advance(page, 750);
+  // Jump within 15 u trigger radius of (49.5, 13.5) -> triggers celebratory sync leap #1.
+  expect(await page.evaluate(() => window.placeBoat(39, 13.5))).toBe(true);
+  await advance(page, 950);
   const leaping = await snap(page);
   expect(leaping.dolphins.state).toBe('sync');
   expect(leaping.dolphins.leaps).toBe(1);
@@ -34,10 +34,10 @@ test('approaching triggers one sync leap with re-arm, Ring bell triggers a bonus
   const settled = await snap(page);
   expect(settled.dolphins).toMatchObject({ state: 'idle', armed: false, leaps: 1, bellLeaps: 0 });
 
-  // Ring bell within 22 u (at 18 u west) while proximity is disarmed: triggers bonus sync leap!
-  expect(await page.evaluate(() => window.placeBoat(32, 12))).toBe(true);
+  // Ring bell within 22 u (at 17.5 u west) while proximity is disarmed: triggers bonus sync leap!
+  expect(await page.evaluate(() => window.placeBoat(32, 13.5))).toBe(true);
   await page.getByRole('button', { name: 'Ring bell' }).click();
-  await advance(page, 750);
+  await advance(page, 950);
   const bellLeap = await snap(page);
   expect(bellLeap.dolphins.state).toBe('sync');
   expect(bellLeap.dolphins.bellLeaps).toBe(1);
@@ -50,9 +50,9 @@ test('approaching triggers one sync leap with re-arm, Ring bell triggers a bonus
   await advance(page, 150);
   expect((await snap(page)).dolphins.armed).toBe(true);
 
-  // Park directly along the pod's south oval arc and verify hull avoidance ducks dolphins under water.
-  expect(await page.evaluate(() => window.placeBoat(48.5, 16.8))).toBe(true);
-  await advance(page, 150);
+  // Park at the pod center (49.5, 13.5), within <= 5.5 u of the inner oval, and verify hull avoidance ducks dolphins under water.
+  expect(await page.evaluate(() => window.placeBoat(49.5, 13.5))).toBe(true);
+  await advance(page, 500);
   expect((await snap(page)).dolphins.minY).toBeLessThan(-1.5);
 });
 
@@ -80,14 +80,14 @@ test('captures desktop and mobile visual craft shots of the dolphin pod', async 
   await page.screenshot({ path: `artifacts/dolphins-wide-${info.project.name}.png`, animations: 'disabled' });
 
   // 2. Centered close-up parked 20 u south (outside 15 u proximity trigger, inside 22 u bell radius).
-  expect(await page.evaluate(() => window.placeBoat(48.5, 33))).toBe(true);
+  expect(await page.evaluate(() => window.placeBoat(49.5, 33.5))).toBe(true);
   await advance(page, 250);
   await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: `artifacts/dolphins-closeup-${info.project.name}.png`, animations: 'disabled' });
 
   // 3. Synchronized triad celebratory leap triggered by Ring bell right in front of the boat!
   await page.getByRole('button', { name: 'Ring bell' }).click();
-  await advance(page, 850);
+  await advance(page, 1050);
   await page.evaluate(() => document.activeElement?.blur());
   await page.screenshot({ path: `artifacts/dolphins-sync-${info.project.name}.png`, animations: 'disabled' });
 });

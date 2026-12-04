@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { FrontSide } from 'three';
+import { FrontSide, Matrix4 } from 'three';
 import { isWater, RING } from '../../src/game/island.js';
 import { planIsland } from '../../src/game/islandPlan.js';
 import { shoalFactorAt } from '../../src/game/waterSurface.js';
@@ -98,42 +98,83 @@ describe('dolphin pod idle leaps, approach hysteresis, bell leap, and hull avoid
     expect(hit2.leaps).toBe(2);
   });
 
-  test('ringing the bell within 22 u triggers a synchronized leap even when proximity is disarmed', () => {
+  test('pod members maintain non-overlapping separation and smooth 60 fps motion across idle/sync transitions', () => {
+    const pod = createDolphinPod();
+    const farBoat = { x: 4, z: -4 };
+    const nearBoat = { x: DOLPHINS.x - 11, z: DOLPHINS.z };
+
+    // Pairwise separation across a full 30 s orbit exceeds combined body half-lengths (zero interpenetration).
+    let prev = stepDolphins(pod, { boat: farBoat, dt: 0 });
+    let maxDy = 0;
+    let maxDpitch = 0;
+    for (let stepIdx = 0; stepIdx < 1875; stepIdx++) {
+      // Trigger approach sync at t ~ 4 s while dolphins are mid-idle-leap, then settle back to idle.
+      const boat = stepIdx >= 250 && stepIdx < 420 ? nearBoat : farBoat;
+      const cur = stepDolphins(pod, { boat, dt: 0.016 });
+      for (let i = 0; i < cur.members.length; i++) {
+        for (let j = i + 1; j < cur.members.length; j++) {
+          const a = cur.members[i];
+          const b = cur.members[j];
+          const d = Math.hypot(a.x - b.x, a.z - b.z);
+          expect(d, `pair ${i}-${j} at step ${stepIdx}`).toBeGreaterThan((a.scale + b.scale) * 2.02);
+        }
+        maxDy = Math.max(maxDy, Math.abs(cur.members[i].y - prev.members[i].y));
+        maxDpitch = Math.max(maxDpitch, Math.abs(cur.members[i].pitch - prev.members[i].pitch));
+      }
+      prev = { members: cur.members.map((m) => ({ ...m })) };
+    }
+    expect(maxDy).toBeLessThanOrEqual(0.45);
+    expect(maxDpitch).toBeLessThanOrEqual(0.25);
+  });
+
+  test('ringing the bell within 22 u triggers a synchronized leap when idle and ignores mid-sync re-triggers', () => {
     const pod = createDolphinPod();
     // Too far: ignored.
     expect(triggerDolphinBellLeap(pod, { x: 4, z: -4 })).toBe(false);
     expect(pod.bellLeaps).toBe(0);
 
-    // Disarm via proximity and let it settle.
+    // Disarm via proximity; ringing mid-sync is ignored so airborne dolphins never snap downward.
     const near = { x: DOLPHINS.x - 12, z: DOLPHINS.z };
     stepDolphins(pod, { boat: near, dt: 0.1 });
+    expect(pod.state).toBe('sync');
+    expect(triggerDolphinBellLeap(pod, near)).toBe(false);
+    expect(pod.bellLeaps).toBe(0);
+
+    // Let proximity sync settle back to idle (stays disarmed).
     for (let i = 0; i < 30; i++) stepDolphins(pod, { boat: near, dt: 0.1 });
     expect(pod.state).toBe('idle');
     expect(pod.armed).toBe(false);
 
-    // Ring bell within 22 u: triggers sync leap immediately.
+    // Ring bell within 22 u while idle & disarmed: triggers sync leap immediately.
     const bellBoat = { x: DOLPHINS.x - 18, z: DOLPHINS.z };
     expect(triggerDolphinBellLeap(pod, bellBoat)).toBe(true);
     expect(pod.state).toBe('sync');
     expect(pod.bellLeaps).toBe(1);
     expect(pod.leaps).toBe(2);
-    const frame = stepDolphins(pod, { boat: bellBoat, dt: 0.75 });
-    expect(Math.max(...frame.members.map((m) => m.y))).toBeGreaterThan(2.2);
+    let peak = -Infinity;
+    for (let i = 0; i < 16; i++) {
+      const f = stepDolphins(pod, { boat: bellBoat, dt: 0.08 });
+      peak = Math.max(peak, ...f.members.map((m) => m.y));
+    }
+    expect(peak).toBeGreaterThan(2.2);
   });
 
-  test('a boat directly over a dolphin smoothly ducks it underwater so the hull never clips', () => {
+  test('hull avoidance submerges dolphins before bow contact (<= 5.7 u) and latches through the active leap', () => {
     const pod = createDolphinPod();
     const initial = stepDolphins(pod, { boat: { x: 4, z: -4 }, dt: 0 });
     const lead = initial.members[0];
-    // Park boat directly over the lead dolphin while triggering sync leap.
-    const overBoat = { x: lead.x, z: lead.z };
-    triggerDolphinBellLeap(pod, overBoat);
-    const frame = stepDolphins(pod, { boat: overBoat, dt: 0.7 });
-    const leadNow = frame.members[0];
-    expect(leadNow.y).toBeLessThan(-1.8);
-    expect(leadNow.avoidance).toBeGreaterThan(0.8);
-    // Lead dolphin's droplets (indices 0..3) are suppressed while submerged under the hull.
+    // Park boat 5.7 u ahead of the lead dolphin (within combined boat+dolphin reach) during a sync leap.
+    const bowBoat = { x: lead.x - 5.7, z: lead.z };
+    triggerDolphinBellLeap(pod, bowBoat);
+    let frame = initial;
+    for (let i = 0; i < 12; i++) frame = stepDolphins(pod, { boat: bowBoat, dt: 0.06 });
+    expect(frame.members[0].y).toBeLessThan(-1.8);
+    expect(frame.members[0].avoidance).toBe(1);
     for (let i = 0; i < 4; i++) expect(frame.droplets[i].active).toBe(false);
+
+    // Boat moves away mid-leap: latch prevents the ducked dolphin from popping straight back into mid-air.
+    const afterLeave = stepDolphins(pod, { boat: { x: 4, z: -4 }, dt: 0.08 });
+    expect(afterLeave.members[0].y).toBeLessThan(-0.5);
   });
 
   test('reducedMotion freezes all three dolphins in a graceful static arch and ignores approach & bell', () => {
@@ -247,9 +288,22 @@ describe('dolphinMesh procedural sculpture', () => {
     expect(minGlintProj).toBeLessThan(Infinity);
     expect(minGlintProj).toBeGreaterThan(maxPupilProj + 0.005);
 
+    // Active splash rings scale only in XZ (Y-scale === 1) so waveHeight(xz) + lift is never distorted.
+    const mat = new Matrix4();
+    let checkedRing = false;
+    for (let i = 0; i < rings.count; i++) {
+      rings.getMatrixAt(i, mat);
+      if (mat.elements[0] > 0.01) {
+        expect(mat.elements[5]).toBeCloseTo(1, 5);
+        checkedRing = true;
+      }
+    }
+    expect(checkedRing).toBe(true);
+
     const nearBoat = { x: DOLPHINS.x - 10, z: DOLPHINS.z };
     dp.update(0.5, nearBoat, 0.5);
     expect(dp.snapshot()).toMatchObject({ state: 'sync', leaps: 1, count: 3 });
+    for (let i = 0; i < 30; i++) dp.update(0.5 + (i + 1) * 0.1, nearBoat, 0.1);
     expect(dp.triggerBellLeap({ x: DOLPHINS.x - 18, z: DOLPHINS.z })).toBe(true);
     expect(dp.snapshot().bellLeaps).toBe(1);
     dp.dispose();
@@ -272,6 +326,7 @@ describe('dolphinMesh procedural sculpture', () => {
       expect(life.dolphinSnapshot()).toMatchObject({ state: 'idle', armed: true, leaps: 0, bellLeaps: 0, count: 3 });
       life.update(0.5, { x: DOLPHINS.x - 10, z: DOLPHINS.z, heading: 0 }, 0.5);
       expect(life.dolphinSnapshot()).toMatchObject({ state: 'sync', leaps: 1 });
+      for (let i = 0; i < 30; i++) life.update(0.6 + i * 0.1, { x: DOLPHINS.x - 10, z: DOLPHINS.z, heading: 0 }, 0.1);
       expect(life.triggerDolphinLeap({ x: DOLPHINS.x - 18, z: DOLPHINS.z })).toBe(true);
       expect(life.dolphinSnapshot().bellLeaps).toBe(1);
       life.dispose();

@@ -44,6 +44,8 @@ function addFinBlade(b, rootFront, rootBack, tip, halfThick, colorMain, colorEdg
   addOutwardTri(b, fB, bB, tip, center, colorMain);
   addOutwardTri(b, fA, fB, tip, center, colorEdge);
   addOutwardTri(b, bA, bB, tip, center, colorEdge);
+  addOutwardTri(b, fA, bA, bB, center, colorEdge);
+  addOutwardTri(b, fA, bB, fB, center, colorEdge);
 }
 
 /**
@@ -145,12 +147,12 @@ function buildDolphinBodyGeometry() {
   // Swept-back falcate dorsal fin welded cleanly into the mid-spine.
   addFinBlade(b, [0.34, 0.52, 0], [-0.36, 0.42, 0], [-0.52, 1.16, 0], [0, 0, 0.07], FIN_TONE, FIN_EDGE);
 
-  // Paired swept pectoral flippers on starboard (+Z) and port (-Z).
+  // Paired swept pectoral flippers tucked cleanly into lower chest sides.
   for (const side of [-1, 1]) {
     addFinBlade(
       b,
-      [0.60, -0.16, side * 0.44],
-      [0.12, -0.20, side * 0.42],
+      [0.60, -0.14, side * 0.34],
+      [0.12, -0.17, side * 0.34],
       [-0.16, -0.60, side * 1.04],
       [0, 0.055, 0],
       FIN_TONE,
@@ -158,14 +160,14 @@ function buildDolphinBodyGeometry() {
     );
   }
 
-  // Notched horizontal tail flukes (two symmetric swept lobes).
+  // Notched horizontal tail flukes tucked cleanly inside the tail peduncle.
   for (const side of [-1, 1]) {
     addFinBlade(
       b,
-      [-1.48, -0.25, side * 0.06],
-      [-1.78, -0.28, side * 0.04],
-      [-2.08, -0.32, side * 0.86],
-      [0, 0.05, 0],
+      [-1.44, -0.23, side * 0.03],
+      [-1.66, -0.24, side * 0.02],
+      [-2.06, -0.30, side * 0.86],
+      [0, 0.045, 0],
       FIN_TONE,
       FIN_EDGE,
     );
@@ -357,13 +359,15 @@ export function buildDolphinPod({ reducedMotion = false, time } = {}) {
         anyRing = true;
         transform.position.set(r.x, 0, r.z);
         transform.rotation.set(0, 0, 0);
-        transform.scale.setScalar(r.scale);
+        // Scale strictly in XZ (Y=1) so waveHeight(xz) + 0.05 is never multiplied by ring radius.
+        transform.scale.set(r.scale, 1, r.scale);
         transform.updateMatrix();
         ringsMesh.setMatrixAt(i, transform.matrix);
         ringOpacities.setX(i, r.opacity);
       } else {
         transform.position.set(r.x, -10, r.z);
-        transform.scale.setScalar(0);
+        transform.rotation.set(0, 0, 0);
+        transform.scale.set(0, 1, 0);
         transform.updateMatrix();
         ringsMesh.setMatrixAt(i, transform.matrix);
         ringOpacities.setX(i, 0);
@@ -398,7 +402,7 @@ export function buildDolphinPod({ reducedMotion = false, time } = {}) {
 
   return {
     group,
-    update(clock, boat = null, dt = 0) {
+    update(_clock, boat = null, dt = 0) {
       lastResult = stepDolphins(pod, { boat, dt, reducedMotion });
       apply(lastResult);
     },
