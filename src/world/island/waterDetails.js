@@ -33,8 +33,8 @@ function rideWaves(material, time, { lift, alphaAttribute = false }) {
 /** Sandy lagoon floors under each shoal plus the reef mounds resting on them: one draw call. */
 function buildReefGeometry() {
   const b = new Builder();
-  const sand = new Color('#f1dfa8');
-  const rim = new Color('#5fb7c4');
+  const sand = new Color('#d5c79e');
+  const rim = new Color('#3d8ea2');
   const ringColor = (t) => `#${sand.clone().lerp(rim, t).getHexString()}`;
   for (const shoal of SHOALS) {
     const cos = Math.cos(shoal.rotation), sin = Math.sin(shoal.rotation);

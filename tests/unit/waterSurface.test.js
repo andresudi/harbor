@@ -21,6 +21,12 @@ describe('lagoon shoals', () => {
     // isWater is the single source of truth for collisions and autopilot; shoals are paint only.
     for (const [x, z] of RING) expect(isWater(x, z)).toBe(true);
   });
+
+  test('the center-front shoal stays slim so the approach channel south of start stays deep', () => {
+    expect(shoalFactorAt(BOAT_START.x, 8)).toBeLessThan(0.15);
+    expect(SHOALS[2].rx).toBeLessThanOrEqual(11);
+    expect(SHOALS[2].rz).toBeLessThanOrEqual(6);
+  });
 });
 
 describe('submerged reef mounds', () => {
@@ -33,6 +39,10 @@ describe('submerged reef mounds', () => {
       expect(m.topY).toBeLessThanOrEqual(MOUND_CEILING);
       expect(m.y + m.ry).toBeCloseTo(m.topY, 6);
     }
+  });
+
+  test('clear the deepest dusk wave trough (-0.19) with safe margin', () => {
+    for (const m of SUBMERGED_MOUNDS) expect(m.topY).toBeLessThanOrEqual(-0.35);
   });
 
   test('are deterministic across loads', async () => {

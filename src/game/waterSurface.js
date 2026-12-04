@@ -15,12 +15,12 @@ import { isWater } from './island.js';
 export const SHOALS = [
   { x: -18, z: 3, rx: 15, rz: 9.5, rotation: 0.32, strength: 1 },
   { x: 27, z: 1, rx: 16, rz: 10.5, rotation: -0.38, strength: 1 },
-  { x: 2, z: 18, rx: 13, rz: 7, rotation: 0.12, strength: 0.85 },
+  { x: 2, z: 19.5, rx: 10.5, rz: 5.5, rotation: 0.12, strength: 0.78 },
 ];
 
 // The edge wobble keeps shoals from reading as perfect ovals. The shader uses the same terms.
 export const SHOAL_WOBBLE = 0.08;
-export const SHOAL_EDGE = [0.55, 1.0];
+export const SHOAL_EDGE = [0.28, 1.0];
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));

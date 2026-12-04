@@ -13,16 +13,17 @@ export const SHORE_FIELD = { x: 14, z: -36, size: 248, cells: 704, maxDistance: 
 const FIELD = SHORE_FIELD;
 const MAX_DISTANCE = SHORE_FIELD.maxDistance;
 const rangeByPolygon = new Map(EASTERN_SKERRIES.map(({ polygon, shoreReach }) => [polygon, shoreReach]));
-const DEEP = '#2f7fd8';
+const DEEP_NEAR = '#2673c8';
+const DEEP_FAR = '#2c7fd6';
 // The far sea: a floor below the reef mounds under the detailed sea, and beyond it a ring just
-// under the lowest wave trough, out past the end of the haze.
-const FAR = { floor: -2.4, surface: -0.15, reach: 2000, tuck: 1 };
+// under the lowest wave trough (-0.16), out past the end of the haze.
+const FAR = { floor: -2.4, surface: -0.21, reach: 2000, tuck: 1 };
 
 // Shared with the boat shadow and the wakes so they stay just above the passing waves.
 export const waveShader = /* glsl */`
   uniform highp float uWaterTime;
   float waveHeight(vec2 xz) {
-    return 0.06 * (sin(0.35 * xz.x + 1.1 * uWaterTime) + sin(0.27 * xz.y - 0.8 * uWaterTime));
+    return 0.08 * (sin(0.35 * xz.x + 1.1 * uWaterTime) + sin(0.27 * xz.y - 0.8 * uWaterTime));
   }
 `;
 
@@ -96,14 +97,15 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
   const shore = shorelineTexture();
   // Transparent only so the lagoon can show the reef beneath it: alpha is 1 everywhere else.
   const material = new MeshStandardMaterial({
-    flatShading: true, roughness: 0.35, metalness: 0, precision: 'highp', transparent: true,
+    flatShading: true, roughness: 0.31, metalness: 0, precision: 'highp', transparent: true,
   });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uWaterTime: time, uShore: { value: shore }, uSparkle: sparkle, uReflection: { value: reflectionTexture },
-      uShallows: { value: new Color('#7fd3e6') }, uDeep: { value: new Color(DEEP) },
-      uLagoon: { value: new Color('#58dde8') }, uLagoonLight: { value: new Color('#7ef0ec') },
-      uFoam: { value: new Color('#f4fbff') },
+      uShallows: { value: new Color('#5ec4d4') }, uDeep: { value: new Color(DEEP_NEAR) },
+      uDeepFar: { value: new Color(DEEP_FAR) },
+      uLagoon: { value: new Color('#41b1c4') }, uLagoonLight: { value: new Color('#64cbd1') },
+      uFoam: { value: new Color('#edf5fc') }, uSunGlint: { value: new Color('#ffe3b3') },
     });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
       ${waveShader}
@@ -116,7 +118,7 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       uniform highp float uWaterTime;
       uniform float uSparkle;
       uniform sampler2D uShore, uReflection;
-      uniform vec3 uShallows, uDeep, uLagoon, uLagoonLight, uFoam;
+      uniform vec3 uShallows, uDeep, uDeepFar, uLagoon, uLagoonLight, uFoam, uSunGlint;
       varying highp vec2 vWaterXZ;
       varying highp vec4 vWaterClip;
       ${shoalShader}
@@ -130,12 +132,17 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       // Field rows run from minZ upward (game/shore.js), the same way as texture v: no flip.
       float d = inField ? texture2D(uShore, shoreUv).r : 1.0;
       float shoal = shoalAt(vWaterXZ);
+      float openSea = smoothstep(0.35, 0.8, d);
       float swell = sin(dot(vWaterXZ, vec2(0.86, 0.57)) + uWaterTime);
 
-      // Depth colour: shallow at the coast and over the lagoon, deep everywhere else.
-      vec3 water = mix(uShallows, uDeep, smoothstep(0.0, 1.0, d));
+      // Dusk depth colour: sea-glass shallows near land, deep painterly cerulean in the bay,
+      // softening gently with aerial perspective toward the misty horizon.
+      float openDepth = smoothstep(95.0, 210.0, length(vWaterXZ - vec2(0.0, -35.0)));
+      vec3 deepTone = mix(uDeep, uDeepFar, openDepth);
+      deepTone *= mix(0.94, 1.05, (0.5 + 0.5 * swell) * openSea * (1.0 - openDepth));
+      vec3 water = mix(uShallows, deepTone, smoothstep(0.0, 1.0, d));
       vec3 lagoon = mix(uLagoon, uLagoonLight, shoal * shoal);
-      water = mix(water, lagoon, shoal * 0.96);
+      water = mix(water, lagoon, shoal * 0.70);
 
       // Stretch the distant mirror sideways in bands of water, then cut it at the foreground shore.
       vec2 reflectionUv = vWaterClip.xy / vWaterClip.w * 0.5 + 0.5;
@@ -146,40 +153,55 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       reflectionUv += vec2(ripple * 0.003 + 0.0009 * swell, ripple * 0.0007);
       vec4 reflection = texture2D(uReflection, reflectionUv);
       float bands = 0.5 + 0.36 * ripple + 0.14 * sin(vWaterXZ.x * 0.37 + ripplePhase * 1.53);
-      float weight = mix(0.36, 0.84, bands) * smoothstep(0.12, 0.72, d) * (1.0 - shoal);
+      float weight = mix(0.36, 0.84, bands) * smoothstep(0.12, 0.72, d) * (1.0 - shoal * 0.85);
       water += weight * (reflection.rgb - water * reflection.a);
 
       // Two foam rings hug the coast: a crisp line on the sand and a lapping ring further out.
       float foam = 1.0 - smoothstep(0.03, 0.085, d + 0.022 * swell);
       float ringAt = 0.175 + 0.018 * sin(uWaterTime * 0.9 + dot(vWaterXZ, vec2(0.21, -0.17)));
-      float ring = (smoothstep(ringAt - 0.022, ringAt, d) - smoothstep(ringAt, ringAt + 0.022, d)) * 0.6;
-      // A lacy line where the lagoon drops off into deep water.
-      float lip = (smoothstep(0.08, 0.16, shoal) - smoothstep(0.16, 0.26, shoal)) * 0.32
+      float ring = (smoothstep(ringAt - 0.022, ringAt, d) - smoothstep(ringAt, ringAt + 0.022, d)) * 0.56;
+      // A whisper of foam where a shoal shelves into deep water.
+      float lip = (smoothstep(0.16, 0.26, shoal) - smoothstep(0.26, 0.38, shoal)) * 0.025
         * (0.6 + 0.4 * sin(uWaterTime * 1.3 + dot(vWaterXZ, vec2(0.5, 0.3))));
 
-      // Stylised whitecaps: thin, gently bent lines along the wave peaks, cut into short arcs
-      // by slow drifting patches. A product of two sines alone gave solid white ovals.
-      float openSea = smoothstep(0.35, 0.8, d);
-      float bend = 0.9 * sin(dot(vWaterXZ, vec2(0.13, -0.21)) + uWaterTime * 0.2);
-      float peak = sin(dot(vWaterXZ, vec2(0.55, 0.36)) + bend - uWaterTime * 1.1);
-      float patches = smoothstep(0.72, 0.98, sin(vWaterXZ.x * 0.23 + uWaterTime * 0.11)
-        * sin(vWaterXZ.y * 0.29 - uWaterTime * 0.07) * 1.4);
-      float crest = smoothstep(0.95, 0.995, peak) * patches * openSea * 0.10;
+      // Organic short wave-crest flecks broken up across swells, never long stiff bars.
+      float bend = 1.35 * sin(dot(vWaterXZ, vec2(0.17, -0.23)) + uWaterTime * 0.25);
+      float peak = sin(dot(vWaterXZ, vec2(0.32, 0.68)) + bend - uWaterTime * 0.95);
+      float chop = sin(dot(vWaterXZ, vec2(-0.46, 0.28)) + uWaterTime * 0.65);
+      float patches = smoothstep(0.78, 0.98, sin(vWaterXZ.x * 0.37 + uWaterTime * 0.13)
+        * sin(vWaterXZ.y * 0.43 - uWaterTime * 0.09) * 1.45);
+      float crest = smoothstep(0.955, 0.996, peak) * smoothstep(0.15, 0.85, chop) * patches * openSea * 0.036;
       // Far off, a crest is thinner than a pixel and would break into a row of dots.
       #ifdef USE_FOG
         crest *= 1.0 - smoothstep(110.0, 190.0, vFogDepth);
       #endif
 
-      // Sun glints: rare, tiny flecks that twinkle in and out (high tier only).
+      // Subtle warm sun-path sheen and concentrated golden sparkles along the west-southwest sun axis.
+      vec2 toCam = normalize(cameraPosition.xz - vWaterXZ);
+      float align = max(0.0, dot(-toCam, normalize(vec2(-0.45, -0.89))));
+      float sunAxis = pow(align, 4.0) * openSea * (1.0 - shoal * 0.85);
+      float sunFade = 1.0;
+      #ifdef USE_FOG
+        sunFade = 1.0 - smoothstep(75.0, 125.0, vFogDepth);
+      #endif
+      float sunSheen = sunAxis * sunFade * 0.022 * uSparkle;
+
+      // Sun glints: warm diamond flecks that twinkle more densely along the sun path (high tier only).
       vec2 cell = floor(vWaterXZ * 1.4);
       float pick = hash12(cell + floor(uWaterTime * 0.5));
       vec2 inCell = fract(vWaterXZ * 1.4) - 0.5;
-      float glint = step(0.993, pick) * (1.0 - smoothstep(0.05, 0.14, length(inCell)))
+      float glintFloor = mix(0.994, 0.976, sunAxis * sunFade);
+      float glint = step(glintFloor, pick) * (1.0 - smoothstep(0.04, 0.15, length(inCell)))
         * (0.5 + 0.5 * sin(uWaterTime * 4.0 + pick * 40.0)) * uSparkle;
+      #ifdef USE_FOG
+        glint *= 1.0 - smoothstep(100.0, 180.0, vFogDepth);
+      #endif
 
-      float white = clamp(max(max(foam * 0.9, ring), max(lip, crest)) + glint, 0.0, 1.0);
-      diffuseColor.rgb *= mix(water, uFoam, white);
-      diffuseColor.a = max(mix(1.0, 0.56, shoal), white);`);
+      float white = clamp(max(max(foam * 0.9, ring), max(lip, crest)), 0.0, 1.0);
+      vec3 lit = mix(water, uFoam, white);
+      lit = mix(lit, uSunGlint, clamp(sunSheen + glint * 0.88, 0.0, 0.82));
+      diffuseColor.rgb *= lit;
+      diffuseColor.a = max(mix(1.0, 0.74, shoal), max(white, glint));`);
   };
 
   // Offset interior grid points to break up square reflections on the faceted sea.
@@ -201,7 +223,7 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
   // Drawn after the opaque reef below it, before the foam that rides on top of it.
   mesh.renderOrder = 1;
   const farGeometry = farSeaGeometry();
-  const farMaterial = new MeshStandardMaterial({ color: DEEP, roughness: 0.35, metalness: 0 });
+  const farMaterial = new MeshStandardMaterial({ color: DEEP_FAR, roughness: 0.31, metalness: 0 });
   const far = new Mesh(farGeometry, farMaterial);
   far.name = 'far-sea';
   far.position.set(SEA.x, 0, SEA.z);
