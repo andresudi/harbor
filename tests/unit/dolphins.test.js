@@ -228,7 +228,7 @@ describe('dolphinMesh procedural sculpture', () => {
     }
     expect(inwardTorso).toBe(0);
 
-    // Eyes sit cleanly outside the cheek (|z| >= 0.35) and catchlight sits proud of the pupil.
+    // Eyes sit cleanly outside the cheek (|z| >= 0.44) and catchlight sits proud of the pupil.
     const eyePos = eyes.geometry.getAttribute('position');
     const eyeCol = eyes.geometry.getAttribute('color');
     let minAbsZ = Infinity;
@@ -241,9 +241,9 @@ describe('dolphinMesh procedural sculpture', () => {
       const proj = vx * 0.30 + vy * 0.14 + vz * 0.943 * side;
       const r = eyeCol.getX(i), g = eyeCol.getY(i), b = eyeCol.getZ(i);
       if (r < 0.05 && g < 0.05 && b < 0.05) maxPupilProj = Math.max(maxPupilProj, proj);
-      if (r > 0.95 && g > 0.95 && b > 0.95 && proj > 0.70) minGlintProj = Math.min(minGlintProj, proj);
+      if (r > 0.95 && g > 0.95 && b > 0.95 && proj > 0.80) minGlintProj = Math.min(minGlintProj, proj);
     }
-    expect(minAbsZ).toBeGreaterThanOrEqual(0.35);
+    expect(minAbsZ).toBeGreaterThanOrEqual(0.44);
     expect(minGlintProj).toBeLessThan(Infinity);
     expect(minGlintProj).toBeGreaterThan(maxPupilProj + 0.005);
 

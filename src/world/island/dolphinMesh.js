@@ -8,12 +8,12 @@ import {
 import { Builder } from './primitives.js';
 import { waveShader } from './water.js';
 
-// Slate-blue bottlenose dorsal palette with warm cream counter-shaded belly.
-const CROWN_TONES = ['#85a0c5', '#7994ba', '#8ea8cc', '#728db4'];
-const FLANK_TONES = ['#6d88ae', '#647fa6', '#7691b7', '#5d789f'];
-const BELLY_TONES = ['#f4eee2', '#ebe2d2', '#f7f2e8'];
-const FIN_TONE = '#5c769d';
-const FIN_EDGE = '#6b86ad';
+// Bright faceted slate-blue bottlenose dorsal palette with crisp warm-ivory counter-shaded belly.
+const CROWN_TONES = ['#97b1d8', '#89a4cc', '#a1bae0', '#819dc6'];
+const FLANK_TONES = ['#7a96c0', '#708cb6', '#839ec7', '#6783ad'];
+const BELLY_TONES = ['#fffdf7', '#f8f0e2', '#fffbf2'];
+const FIN_TONE = '#637ea8';
+const FIN_EDGE = '#7490ba';
 
 /** Adds a triangle guaranteed to face outward from `refCenter` (strict FrontSide winding). */
 function addOutwardTri(b, p0, p1, p2, refCenter, color) {
@@ -79,17 +79,17 @@ function rideWavesInstanced(material, time, lift = 0.05) {
 function buildDolphinBodyGeometry() {
   const b = new Builder();
 
-  // [x, halfWidth, yTop, yBot] with gentle arched dorsal camber from tail peduncle to beak.
+  // [x, halfWidth, yTop, yBot] with chunky charming Harbor proportions & supple dorsal arch.
   const stations = [
-    [-1.66, 0.07, -0.16, -0.30],
-    [-1.18, 0.14, 0.04, -0.28],
-    [-0.62, 0.28, 0.34, -0.26],
-    [-0.05, 0.41, 0.52, -0.30],
-    [0.52, 0.46, 0.55, -0.34],
-    [0.96, 0.40, 0.47, -0.30],
-    [1.30, 0.29, 0.28, -0.24],
-    [1.54, 0.15, 0.06, -0.18],
-    [1.82, 0.08, 0.00, -0.13],
+    [-1.66, 0.09, -0.18, -0.34],
+    [-1.18, 0.18, 0.05, -0.32],
+    [-0.62, 0.35, 0.40, -0.30],
+    [-0.05, 0.50, 0.62, -0.35],
+    [0.52, 0.56, 0.65, -0.40],
+    [0.96, 0.49, 0.58, -0.35],
+    [1.26, 0.37, 0.40, -0.28],
+    [1.52, 0.19, 0.09, -0.22],
+    [1.82, 0.11, 0.01, -0.17],
   ];
 
   const radialSteps = 10;
@@ -143,16 +143,16 @@ function buildDolphinBodyGeometry() {
   }
 
   // Swept-back falcate dorsal fin welded cleanly into the mid-spine.
-  addFinBlade(b, [0.30, 0.44, 0], [-0.34, 0.36, 0], [-0.46, 0.98, 0], [0, 0, 0.055], FIN_TONE, FIN_EDGE);
+  addFinBlade(b, [0.34, 0.52, 0], [-0.36, 0.42, 0], [-0.52, 1.16, 0], [0, 0, 0.07], FIN_TONE, FIN_EDGE);
 
   // Paired swept pectoral flippers on starboard (+Z) and port (-Z).
   for (const side of [-1, 1]) {
     addFinBlade(
       b,
-      [0.58, -0.14, side * 0.36],
-      [0.14, -0.18, side * 0.35],
-      [-0.12, -0.52, side * 0.88],
-      [0, 0.045, 0],
+      [0.60, -0.16, side * 0.44],
+      [0.12, -0.20, side * 0.42],
+      [-0.16, -0.60, side * 1.04],
+      [0, 0.055, 0],
       FIN_TONE,
       FIN_EDGE,
     );
@@ -162,10 +162,10 @@ function buildDolphinBodyGeometry() {
   for (const side of [-1, 1]) {
     addFinBlade(
       b,
-      [-1.50, -0.22, side * 0.05],
-      [-1.78, -0.24, side * 0.03],
-      [-2.04, -0.28, side * 0.72],
-      [0, 0.04, 0],
+      [-1.48, -0.25, side * 0.06],
+      [-1.78, -0.28, side * 0.04],
+      [-2.08, -0.32, side * 0.86],
+      [0, 0.05, 0],
       FIN_TONE,
       FIN_EDGE,
     );
@@ -213,13 +213,13 @@ function buildDolphinEyesGeometry() {
       }
     };
 
-    const r = 0.088;
+    const r = 0.125;
     const bx = 1.08;
-    const by = 0.06;
-    const bz = side * 0.39;
+    const by = 0.08;
+    const bz = side * 0.485;
     addDisc(bx, by, bz, 0.000, 0, 0, r, '#e8f3ff', 12);
-    addDisc(bx, by, bz, 0.008, 0.005, -0.004, r * 0.87, '#111622', 12);
-    addDisc(bx, by, bz, 0.016, -0.018, 0.022, r * 0.26, '#ffffff', 8);
+    addDisc(bx, by, bz, 0.010, 0.006, -0.005, r * 0.87, '#111622', 12);
+    addDisc(bx, by, bz, 0.020, -0.024, 0.030, r * 0.27, '#ffffff', 8);
   }
 
   return b.finish();
@@ -229,8 +229,8 @@ function buildDolphinEyesGeometry() {
 function buildSplashRingGeometry(segments = 36) {
   const positions = [];
   const radiiPairs = [
-    [1.10, 1.24, 0.88, 1.00],
-    [1.56, 1.68, 1.26, 1.37],
+    [1.12, 1.30, 0.90, 1.06],
+    [1.64, 1.80, 1.32, 1.46],
   ];
   for (const [rxIn, rxOut, rzIn, rzOut] of radiiPairs) {
     for (let i = 0; i < segments; i++) {
@@ -269,10 +269,10 @@ export function buildDolphinPod({ reducedMotion = false, time } = {}) {
   const bodyMaterial = new MeshStandardMaterial({
     flatShading: true,
     vertexColors: true,
-    roughness: 0.70,
-    metalness: 0.03,
-    emissive: '#33486b',
-    emissiveIntensity: 0.14,
+    roughness: 0.68,
+    metalness: 0.02,
+    emissive: '#40567d',
+    emissiveIntensity: 0.22,
     side: FrontSide,
   });
   const eyeMaterial = new MeshBasicMaterial({
@@ -286,7 +286,7 @@ export function buildDolphinPod({ reducedMotion = false, time } = {}) {
   ringGeometry.setAttribute('aOpacity', ringOpacities);
 
   const ringMaterial = new MeshBasicMaterial({
-    color: '#bceeff',
+    color: '#c6f3ff',
     transparent: true,
     opacity: 1,
     depthWrite: false,

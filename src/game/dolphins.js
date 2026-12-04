@@ -3,9 +3,9 @@
 // underwater hull avoidance so boats never clip, and reduced-motion stillness. Zero Three.js.
 
 export const DOLPHINS = {
-  x: 50,
-  z: 12,
-  rx: 4.6,
+  x: 48.5,
+  z: 13,
+  rx: 4.8,
   rz: 3.4,
   triggerRadius: 15,
   rearmRadius: 22,
@@ -16,28 +16,28 @@ export const DOLPHINS = {
 };
 
 export const DOLPHIN_MEMBERS = [
-  { id: 'lead', scale: 1.12, phaseOffset: 0.0, radialOffset: 0.25, idleLeapOffset: 0.55, syncDelay: 0.0 },
-  { id: 'wing-inner', scale: 0.94, phaseOffset: -0.44, radialOffset: -0.95, idleLeapOffset: 2.15, syncDelay: 0.22 },
-  { id: 'wing-outer', scale: 0.88, phaseOffset: -0.84, radialOffset: 1.15, idleLeapOffset: 3.75, syncDelay: 0.44 },
+  { id: 'lead', scale: 1.62, phaseOffset: 0.0, radialOffset: 0.45, idleLeapOffset: 0.55, syncDelay: 0.0 },
+  { id: 'wing-inner', scale: 1.48, phaseOffset: -0.86, radialOffset: -1.65, idleLeapOffset: 1.45, syncDelay: 0.24 },
+  { id: 'wing-outer', scale: 1.38, phaseOffset: -1.56, radialOffset: 1.45, idleLeapOffset: 2.30, syncDelay: 0.48 },
 ];
 
-const BASE_ANGLE = 0.54 * Math.PI; // Facing gracefully west-northwest across the south camera view
-const ORBIT_SPEED = 0.26; // rad/s (~24 s per smooth oval lap)
-const IDLE_CYCLE = 4.8;
-const IDLE_LEAP_WINDOW = 1.35;
-const SYNC_LEAP_WINDOW = 1.65;
+const BASE_ANGLE = 0.56 * Math.PI; // Facing gracefully west-northwest across the south camera view
+const ORBIT_SPEED = 0.24; // rad/s (~26 s per smooth oval lap)
+const IDLE_CYCLE = 3.2;
+const IDLE_LEAP_WINDOW = 1.95;
+const SYNC_LEAP_WINDOW = 1.70;
 
 const REDUCED_POSES = [
-  { xOff: -3.2, zOff: 1.1, heading: Math.PI - 0.14, y: 1.45, pitch: 0.28 },
-  { xOff: 0.5, zOff: -1.3, heading: Math.PI - 0.18, y: 2.05, pitch: 0.04 },
-  { xOff: 3.1, zOff: 1.9, heading: Math.PI - 0.10, y: 1.15, pitch: -0.32 },
+  { xOff: -4.2, zOff: 1.2, heading: Math.PI - 0.16, y: 1.75, pitch: 0.26 },
+  { xOff: 0.4, zOff: -1.9, heading: Math.PI - 0.20, y: 2.35, pitch: 0.04 },
+  { xOff: 4.0, zOff: 2.0, heading: Math.PI - 0.12, y: 1.35, pitch: -0.30 },
 ];
 
 const DROPLET_SEEDS = [
-  { angle: -0.65, speed: 1.35, lift: 1.35, scale: 0.14 },
-  { angle: -0.20, speed: 1.75, lift: 1.70, scale: 0.11 },
-  { angle: 0.30, speed: 1.55, lift: 1.45, scale: 0.13 },
-  { angle: 0.78, speed: 1.25, lift: 1.15, scale: 0.10 },
+  { angle: -0.70, speed: 1.65, lift: 1.75, scale: 0.19 },
+  { angle: -0.22, speed: 2.15, lift: 2.15, scale: 0.16 },
+  { angle: 0.32, speed: 1.85, lift: 1.85, scale: 0.18 },
+  { angle: 0.80, speed: 1.55, lift: 1.50, scale: 0.14 },
 ];
 
 function smoothstep(x) {
@@ -216,7 +216,7 @@ export function stepDolphins(pod, { boat = null, dt = 0, reducedMotion = false }
     if (pod.state === 'sync') {
       const localU = (pod.syncElapsed - desc.syncDelay) / SYNC_LEAP_WINDOW;
       if (localU > 0 && localU < 1) {
-        const arc = computeArc(localU, 3.05, -0.38, pos.speed, SYNC_LEAP_WINDOW);
+        const arc = computeArc(localU, 3.45, -0.45, pos.speed, SYNC_LEAP_WINDOW);
         rawY = arc.y;
         rawPitch = arc.pitch;
         leapU = localU;
@@ -226,7 +226,7 @@ export function stepDolphins(pod, { boat = null, dt = 0, reducedMotion = false }
       const cycleT = ((pod.clock + desc.idleLeapOffset) % IDLE_CYCLE + IDLE_CYCLE) % IDLE_CYCLE;
       if (cycleT < IDLE_LEAP_WINDOW) {
         const u = cycleT / IDLE_LEAP_WINDOW;
-        const arc = computeArc(u, 2.02, -0.30, pos.speed, IDLE_LEAP_WINDOW);
+        const arc = computeArc(u, 2.38, -0.36, pos.speed, IDLE_LEAP_WINDOW);
         rawY = arc.y;
         rawPitch = arc.pitch;
         leapU = u;
