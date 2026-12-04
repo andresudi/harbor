@@ -129,6 +129,9 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     triggerFishermanWave(clock) {
       life.triggerFishermanWave(clock);
     },
+    triggerDolphinLeap(boat) {
+      return life.triggerDolphinLeap(boat);
+    },
     beforeRender({ camera, boat, dt, snap, clock }) {
       fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
       dragon?.update(clock);
@@ -164,7 +167,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       return {
         houses: plan.houses.length, triangles, drawCalls: renderer.info.render.calls,
         animated: !reducedMotion, waterTime: water.time(), gulls: 14, gullSample: life.gullSample(),
-        ...life.coastalSnapshot(), ...life.waterSnapshot(), whales: life.whaleSnapshot(), volcano: life.volcanoSnapshot(),
+        ...life.coastalSnapshot(), ...life.waterSnapshot(), whales: life.whaleSnapshot(), dolphins: life.dolphinSnapshot(), volcano: life.volcanoSnapshot(),
         cliffs: life.cliffsSnapshot(), nara: life.naraSnapshot(), bottle: life.bottleSnapshot(),
         octopus: life.octopusSnapshot(), supplyBoat: life.supplySnapshot(),
         dragon: dragon?.snapshot() ?? null,

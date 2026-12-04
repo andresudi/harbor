@@ -8,6 +8,7 @@ import { buildCoastalLife } from './coastalLifeMesh.js';
 import { buildFlyingFish } from './flyingFish.js';
 import { buildWaterDetails } from './waterDetails.js';
 import { buildWhaleFamily } from './whaleFamilyMesh.js';
+import { buildDolphinPod } from './dolphinMesh.js';
 import { buildVolcano } from './volcanoMesh.js';
 import { buildCliffs } from './cliffsMesh.js';
 import { buildNara } from './naraMesh.js';
@@ -112,6 +113,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   if (flyingFish) group.add(flyingFish.group);
   const waterDetails = buildWaterDetails({ reducedMotion, time, playerStern: 1.25 * boatScale });
   const whales = buildWhaleFamily({ reducedMotion, time });
+  const dolphins = buildDolphinPod({ reducedMotion, time });
   const volcano = buildVolcano({ reducedMotion, time });
   const cliffs = buildCliffs({ reducedMotion, time });
   const nara = buildNara({ reducedMotion });
@@ -130,7 +132,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
   placeNaraShadow();
   const bottle = buildBottle({ reducedMotion, time });
   bottle.apply(bottlePose(0, { reducedMotion }), 0);
-  group.add(boats, gulls, shadow, coastal.group, waterDetails.group, whales.group, volcano.group, cliffs.group,
+  group.add(boats, gulls, shadow, coastal.group, waterDetails.group, whales.group, dolphins.group, volcano.group, cliffs.group,
     nara.group, naraShadow, bottle.group);
   const octopus = buildOctopus({ reducedMotion, time });
   const octopusState = createOctopusState();
@@ -191,6 +193,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
     coastalSnapshot: () => ({ ...coastal.snapshot(), flyingFish: flyingFish?.count() ?? 0 }),
     waterSnapshot: () => waterDetails.snapshot(),
     whaleSnapshot: () => whales.snapshot(),
+    dolphinSnapshot: () => dolphins.snapshot(),
     volcanoSnapshot: () => volcano.snapshot(),
     cliffsSnapshot: () => cliffs.snapshot(),
     naraSnapshot: () => ({
@@ -205,6 +208,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       onDeck: supplyPose.crates.onDeck, onPier: supplyPose.crates.onPier,
     }),
     triggerFishermanWave: (clock) => coastal.triggerWave(clock),
+    triggerDolphinLeap: (boat) => dolphins.triggerBellLeap(boat),
     update(clock, boat, dt) {
       if (!reducedMotion && time.value !== clock) {
         time.value = clock;
@@ -224,6 +228,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       placeSupply(clock);
       waterDetails.update(boat, coastal.snapshot().fisherman, dt ?? 0, naraPose);
       whales.update(clock, boat, dt ?? 0);
+      dolphins.update(clock, boat, dt ?? 0);
       volcano.update(clock, dt ?? 0);
       cliffs.update(clock, dt ?? 0);
     },
@@ -232,6 +237,7 @@ export function buildLife({ reducedMotion, plan, boatScale = 1 }) {
       flyingFish?.dispose();
       waterDetails.dispose();
       whales.dispose();
+      dolphins.dispose();
       volcano.dispose();
       cliffs.dispose();
       nara.dispose();

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { FrontSide } from 'three';
 import { isWater, RING } from '../../src/game/island.js';
+import { planIsland } from '../../src/game/islandPlan.js';
 import { shoalFactorAt } from '../../src/game/waterSurface.js';
 import { NARA } from '../../src/game/nara.js';
 import { SUPPLY } from '../../src/game/supplyBoat.js';
@@ -9,6 +10,7 @@ import {
   DOLPHINS, DOLPHIN_MEMBERS, createDolphinPod, stepDolphins, triggerDolphinBellLeap,
 } from '../../src/game/dolphins.js';
 import { buildDolphinPod } from '../../src/world/island/dolphinMesh.js';
+import { buildLife } from '../../src/world/island/life.js';
 
 function minDistToPolyline(x, z, points, closed = false) {
   let best = Infinity;
@@ -251,5 +253,30 @@ describe('dolphinMesh procedural sculpture', () => {
     expect(dp.triggerBellLeap({ x: DOLPHINS.x - 18, z: DOLPHINS.z })).toBe(true);
     expect(dp.snapshot().bellLeaps).toBe(1);
     dp.dispose();
+  });
+
+  test('buildLife mounts dolphin-pod, steps leap state, exposes dolphinSnapshot & triggerDolphinLeap, and disposes cleanly', () => {
+    const prevDoc = globalThis.document;
+    globalThis.document = {
+      createElement: () => ({
+        width: 64, height: 64,
+        getContext: () => ({
+          createRadialGradient: () => ({ addColorStop() {} }),
+          fillRect() {},
+        }),
+      }),
+    };
+    try {
+      const life = buildLife({ reducedMotion: false, plan: planIsland(391), boatScale: 1.4 });
+      expect(life.group.getObjectByName('dolphin-pod')).toBeTruthy();
+      expect(life.dolphinSnapshot()).toMatchObject({ state: 'idle', armed: true, leaps: 0, bellLeaps: 0, count: 3 });
+      life.update(0.5, { x: DOLPHINS.x - 10, z: DOLPHINS.z, heading: 0 }, 0.5);
+      expect(life.dolphinSnapshot()).toMatchObject({ state: 'sync', leaps: 1 });
+      expect(life.triggerDolphinLeap({ x: DOLPHINS.x - 18, z: DOLPHINS.z })).toBe(true);
+      expect(life.dolphinSnapshot().bellLeaps).toBe(1);
+      life.dispose();
+    } finally {
+      globalThis.document = prevDoc;
+    }
   });
 });

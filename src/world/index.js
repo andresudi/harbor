@@ -383,6 +383,7 @@ export async function createWorld({
       if (!result.rung) return { rung: false, greeted: false };
       bellState = result.state;
       if (result.greeted) harbor.triggerFishermanWave?.(clock);
+      harbor.triggerDolphinLeap?.(boat);
       playBellChime();
       draw(0, true);
       return { rung: true, greeted: result.greeted };
