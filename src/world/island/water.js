@@ -21,12 +21,12 @@ const FAR = { floor: -2.4, surface: -0.18, reach: 2000, tuck: 1 };
 
 // Shared with the boat shadow and the wakes so they stay just above the passing waves.
 // Primary swells run horizontally (along z) with gentle lateral undulation to match the
-// horizontal landmark reflections, plus a subtle secondary cross-swell for faceted motion.
+// horizontal landmark reflections.
 export const waveShader = /* glsl */`
   uniform highp float uWaterTime;
   float waveHeight(vec2 xz) {
-    return 0.072 * sin(0.38 * xz.y - 0.95 * uWaterTime + 0.45 * sin(0.14 * xz.x + 0.3 * uWaterTime))
-         + 0.024 * sin(0.24 * xz.x + 0.18 * xz.y + 0.75 * uWaterTime);
+    return 0.075 * sin(0.42 * xz.y - 0.95 * uWaterTime + 0.25 * sin(0.12 * xz.x + 0.25 * uWaterTime))
+         + 0.015 * sin(0.22 * xz.x + 0.12 * xz.y + 0.7 * uWaterTime);
   }
 `;
 
@@ -106,7 +106,7 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
     Object.assign(shader.uniforms, {
       uWaterTime: time, uShore: { value: shore }, uSparkle: sparkle, uReflection: { value: reflectionTexture },
       uShallows: { value: new Color('#5ec4d4') }, uDeep: { value: new Color(DEEP_NEAR) },
-      uDeepFar: { value: new Color(DEEP_FAR) },
+      uDeepFar: { value: new Color(DEEP_FAR) }, uSwellLight: { value: new Color('#3c96e6') },
       uLagoon: { value: new Color('#41b1c4') }, uLagoonLight: { value: new Color('#64cbd1') },
       uFoam: { value: new Color('#edf5fc') }, uSunGlint: { value: new Color('#ffe3b3') },
     });
@@ -121,7 +121,7 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       uniform highp float uWaterTime;
       uniform float uSparkle;
       uniform sampler2D uShore, uReflection;
-      uniform vec3 uShallows, uDeep, uDeepFar, uLagoon, uLagoonLight, uFoam, uSunGlint;
+      uniform vec3 uShallows, uDeep, uDeepFar, uSwellLight, uLagoon, uLagoonLight, uFoam, uSunGlint;
       varying highp vec2 vWaterXZ;
       varying highp vec4 vWaterClip;
       ${shoalShader}
@@ -136,15 +136,19 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
       float d = inField ? texture2D(uShore, shoreUv).r : 1.0;
       float shoal = shoalAt(vWaterXZ);
       float openSea = smoothstep(0.35, 0.8, d);
-      float swell = sin(vWaterXZ.y * 0.52 - uWaterTime * 1.15
-        + 0.45 * sin(vWaterXZ.x * 0.16 + vWaterXZ.y * 0.10)
-        + 0.28 * sin(vWaterXZ.x * 0.09 - uWaterTime * 0.35));
+      float wavePhase = vWaterXZ.y * 0.62 - uWaterTime * 1.1
+        + 0.35 * sin(vWaterXZ.x * 0.11 + vWaterXZ.y * 0.06)
+        + 0.20 * sin(vWaterXZ.x * 0.07 - uWaterTime * 0.3);
+      float swell = sin(wavePhase);
+      float lateralBreak = 0.55 + 0.45 * sin(vWaterXZ.x * 0.14 - vWaterXZ.y * 0.05 + uWaterTime * 0.18);
+      float horizBand = smoothstep(0.05, 0.85, 0.5 + 0.5 * swell) * lateralBreak;
 
-      // Dusk depth colour: sea-glass shallows near land, deep painterly cerulean in the bay,
-      // softening gently with aerial perspective toward the misty horizon.
+      // Dusk depth colour: sea-glass shallows near land, deep cerulean troughs with
+      // soft horizontal sunlit cerulean bands matching the distant reflection rhythm.
       float openDepth = smoothstep(95.0, 210.0, length(vWaterXZ - vec2(0.0, -35.0)));
       vec3 deepTone = mix(uDeep, uDeepFar, openDepth);
-      deepTone *= mix(0.95, 1.04, (0.5 + 0.5 * swell) * openSea * (1.0 - openDepth));
+      float bandStrength = openSea * (1.0 - shoal * 0.85) * (1.0 - openDepth * 0.75);
+      deepTone = mix(deepTone * 0.94, uSwellLight, horizBand * 0.42 * bandStrength);
       vec3 water = mix(uShallows, deepTone, smoothstep(0.0, 1.0, d));
       vec3 lagoon = mix(uLagoon, uLagoonLight, shoal * shoal);
       water = mix(water, lagoon, shoal * 0.70);
@@ -170,12 +174,12 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
         * (0.6 + 0.4 * sin(uWaterTime * 1.3 + dot(vWaterXZ, vec2(0.5, 0.3))));
 
       // Organic short horizontal wave-crest flecks aligned with the swells and landmark reflections.
-      float bend = 0.95 * sin(vWaterXZ.x * 0.16 + vWaterXZ.y * 0.09 + uWaterTime * 0.25);
-      float peak = sin(vWaterXZ.y * 0.65 + bend - uWaterTime * 0.95);
-      float chop = sin(vWaterXZ.x * 0.42 - vWaterXZ.y * 0.14 + uWaterTime * 0.55);
-      float patches = smoothstep(0.78, 0.98, sin(vWaterXZ.x * 0.33 + uWaterTime * 0.13)
-        * sin(vWaterXZ.y * 0.41 - uWaterTime * 0.09) * 1.45);
-      float crest = smoothstep(0.955, 0.996, peak) * smoothstep(0.15, 0.85, chop) * patches * openSea * 0.036;
+      float bend = 0.25 * sin(vWaterXZ.x * 0.14 + uWaterTime * 0.25);
+      float peak = sin(vWaterXZ.y * 0.72 + bend - uWaterTime * 0.95);
+      float chop = sin(vWaterXZ.x * 0.32 + uWaterTime * 0.45);
+      float patches = smoothstep(0.76, 0.98, sin(vWaterXZ.x * 0.26 + uWaterTime * 0.13)
+        * sin(vWaterXZ.y * 0.38 - uWaterTime * 0.09) * 1.45);
+      float crest = smoothstep(0.955, 0.996, peak) * smoothstep(0.15, 0.85, chop) * patches * openSea * 0.042;
       // Far off, a crest is thinner than a pixel and would break into a row of dots.
       #ifdef USE_FOG
         crest *= 1.0 - smoothstep(110.0, 190.0, vFogDepth);
