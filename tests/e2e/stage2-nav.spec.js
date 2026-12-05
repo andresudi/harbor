@@ -151,6 +151,50 @@ test('autopilot sails to Contact, cancels on manual input, and opens Repo Q&A MC
   await expect(page.locator('#radio')).toBeFocused();
 });
 
+test('the Workshop lantern pulses on approach, steadies near the pier, and clears when sailing ends', async ({ page }) => {
+  // Let advance() drive the pulse and the boat so neither depends on the browser's frame rate.
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 1; });
+  await setSail(page, '?quality=low');
+  expect(await page.evaluate(() => window.placeBoat(5, 16))).toBe(true);
+  const lantern = async () => (await snap(page)).workshopLantern;
+  const chooseProject = async (id) => {
+    await page.locator('#nav-projects').click();
+    await page.locator(`#projects-menu button[data-project="${id}"]`).click();
+    await advance(page, 0);
+  };
+  const steer = async () => {
+    await page.locator('#sea').focus();
+    await page.keyboard.down('KeyD');
+    await advance(page, 100);
+    await page.keyboard.up('KeyD');
+  };
+
+  expect(await lantern()).toEqual({ active: false, intensity: 0 });
+  await chooseProject('repo-qa-mcp');
+  const first = await lantern();
+  expect(first.active).toBe(true);
+  await advance(page, 800);
+  expect(Math.abs((await lantern()).intensity - first.intensity)).toBeGreaterThan(0.05);
+  await steer();
+  expect(await lantern()).toEqual({ active: false, intensity: 0 });
+
+  await chooseProject('palembang-3d');
+  expect(await lantern()).toEqual({ active: false, intensity: 0 });
+  await steer();
+
+  expect(await page.evaluate(() => window.placeBoat(-1, -15))).toBe(true);
+  await chooseProject('mysql-mcp-go');
+  const near = await lantern();
+  expect(near.active).toBe(true);
+  expect(near.intensity).toBeGreaterThan(0);
+  await advance(page, 260);
+  expect(await lantern()).toEqual(near);
+  await advance(page, 1000);
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'exhibit');
+  await expect(page.getByRole('region', { name: 'Cargo Ledger' })).toBeVisible();
+  expect(await lantern()).toEqual({ active: false, intensity: 0 });
+});
+
 test('reduced motion jumps straight to a destination without sailing animation', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setSail(page, '?quality=low');
@@ -169,6 +213,12 @@ test('reduced motion jumps straight to a destination without sailing animation',
   await page.locator('#exhibit-hud').getByRole('button', { name: 'Explore the project' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-mode', 'panel');
   await expect(page.locator('#panel-title')).toHaveText('Palembang 3D');
+
+  await page.locator('#panel-back').click();
+  await page.locator('#nav-projects').click();
+  await page.locator('#projects-menu button[data-project="repo-qa-mcp"]').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mode', 'workshop');
+  expect((await snap(page)).workshopLantern).toEqual({ active: false, intensity: 0 });
 });
 
 test('shared docks show distinct actions and About opens the Software Engineer summary', async ({ page }) => {

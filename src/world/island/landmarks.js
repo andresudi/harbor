@@ -13,6 +13,7 @@ const RED = '#c8423a';
 const BRICK = '#a5442f';
 const BRICK_LIGHT = '#c96a4c';
 const ROCKS = ['#bb693c', '#cb7849', '#b7673e', '#c26f40'];
+export const WORKSHOP_LANTERN_POSITION = [-3.3, 3.05, -25.7];
 
 /** One landmark is one part: its pieces are shaded on their own ground, then merged. */
 function landmark(name, pieces, glowArt, placement) {
@@ -66,7 +67,7 @@ function workshop() {
   const pier = pierDeck(PIERS.find((p) => p.name === 'workshop-pier'));
   pier.beam([-3.3, 1, -25.7], [-3.3, 2.9, -25.7], 0.05, 0.05, '#2b3440', 5); // lamp post at the pier's end
   const pierGlow = new Builder();
-  pierGlow.rock(-3.3, 3.05, -25.7, 0.2, 0.22, 0.2, GLOW);
+  pierGlow.rock(...WORKSHOP_LANTERN_POSITION, 0.2, 0.22, 0.2, GLOW);
   const glowGeometry = mergeGeometries([glow.finish(place.x, ground, place.z, angle), pierGlow.finish()]);
   return {
     name: 'workshop',

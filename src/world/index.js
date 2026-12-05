@@ -204,6 +204,7 @@ export async function createWorld({
   }
 
   function draw(dt, snap) {
+    harbor.updateDestinationLantern?.({ boat, clock, destination: autopilot?.place });
     if (view !== 'harbor') {
       const exhibit = exhibits.get(view);
       if (exhibit?.render) exhibit.render(renderer, rig.camera);

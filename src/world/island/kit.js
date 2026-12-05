@@ -15,6 +15,7 @@ import { buildWater } from './water.js';
 import { buildLife } from './life.js';
 import { buildVolcanicIslets } from './volcanicIslets.js';
 import { buildVillageKites } from './villageKites.js';
+import { buildWorkshopLantern } from './workshopLantern.js';
 import { buildWesternIslets, buildWesternPennant } from './westernIslets.js';
 import { buildEasternSkerries } from './easternSkerries.js';
 import { buildBackdropReflections } from './backdropReflections.js';
@@ -110,7 +111,8 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
   const life = buildLife({ reducedMotion, plan, boatScale: boat.scale });
   const pennant = buildWesternPennant({ reducedMotion });
   const kites = buildVillageKites({ reducedMotion });
-  scene.add(life.group, buildVolcanicIslets(), pennant.mesh, kites.group);
+  const workshopLantern = buildWorkshopLantern({ reducedMotion });
+  scene.add(life.group, buildVolcanicIslets(), pennant.mesh, kites.group, workshopLantern.group);
   const reflections = buildBackdropReflections(scene);
   const water = buildWater({ reducedMotion, tier, reflectionTexture: reflections.texture });
   scene.add(water.mesh, water.far);
@@ -139,6 +141,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
     triggerDolphinLeap(boat) {
       return life.triggerDolphinLeap(boat);
     },
+    updateDestinationLantern: workshopLantern.update,
     beforeRender({ camera, boat, dt, snap, clock }) {
       fading = updateChunkFades(chunks, grid, camera.position, boat, dt, reducedMotion || snap);
       dragon?.update(clock);
@@ -181,6 +184,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
         cliffs: life.cliffsSnapshot(), nara: life.naraSnapshot(), bottle: life.bottleSnapshot(),
         octopus: life.octopusSnapshot(), supplyBoat: life.supplySnapshot(),
         dragon: dragon?.snapshot() ?? null,
+        workshopLantern: workshopLantern.snapshot(),
         waterSparkle: water.sparkleEnabled(),
         fading, tier, post: Boolean(post), postSize: post?.size() ?? null, aoSize: post?.aoSize() ?? null,
         antialias: post ? post.antialiased : renderer.getContextAttributes().antialias,
@@ -190,6 +194,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       post?.dispose();
       dragon?.dispose();
       kites.dispose();
+      workshopLantern.dispose();
       reflections.dispose();
       water.dispose();
       life.dispose();
