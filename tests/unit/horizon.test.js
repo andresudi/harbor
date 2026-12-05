@@ -101,4 +101,10 @@ describe('far sea', () => {
     expect(Number(to)).toBeLessThanOrEqual(HAZE.near + 30);
     expect(Number(from)).toBeGreaterThan(90);
   });
+
+  test('the detailed sea stays within 40,000 triangles', () => {
+    const { index, attributes } = water.mesh.geometry;
+    const tris = (index?.count ?? attributes.position.count) / 3;
+    expect(tris).toBeLessThanOrEqual(40000);
+  });
 });

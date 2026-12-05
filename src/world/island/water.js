@@ -218,14 +218,14 @@ export function buildWater({ reducedMotion, tier = 'high', reflectionTexture }) 
   };
 
   // Offset interior grid points to break up square reflections on the faceted sea.
-  const segments = 200;
+  const segments = 128;
   const geometry = new PlaneGeometry(SIZE, SIZE, segments, segments).rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position;
   for (let row = 1; row < segments; row++) {
     for (let col = 1; col < segments; col++) {
       const i = row * (segments + 1) + col;
-      const x = positions.getX(i) + 0.5 * Math.sin(2.3 * col + 4.1 * row);
-      const z = positions.getZ(i) + 0.5 * Math.sin(3.7 * col - 2.1 * row);
+      const x = positions.getX(i) + 0.75 * Math.sin(2.3 * col + 4.1 * row);
+      const z = positions.getZ(i) + 0.75 * Math.sin(3.7 * col - 2.1 * row);
       positions.setXYZ(i, x, 0, z);
     }
   }
