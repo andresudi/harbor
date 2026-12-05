@@ -65,7 +65,7 @@ export function buildBackdropReflections(scene) {
   return {
     texture: target.texture,
     setSize(width, height, tier) {
-      const limit = tier === 'high' ? 960 : 640;
+      const limit = tier === 'high' ? 640 : 480;
       const scale = Math.min(1, limit / Math.max(width, height));
       const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale));
       if (w === target.width && h === target.height) return;

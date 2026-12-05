@@ -152,7 +152,7 @@ export function setup({ renderer, scene, camera: viewCamera, reducedMotion, qual
       if (post) post.render();
       else renderer.render(scene, viewCamera);
     },
-    pixelRatioLimit: () => tier === 'low' ? 1.5 : 2,
+    pixelRatioLimit: () => tier === 'low' ? 1.25 : 1.5,
     setSize(width, height) {
       kites.setFraming(viewCamera.aspect);
       reflections.setSize(width, height, tier);
