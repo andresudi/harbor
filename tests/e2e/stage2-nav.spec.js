@@ -23,7 +23,7 @@ test('default route / opens directly into 3D with LinkedIn and GitHub reachable 
   await expect(page.locator('#nav-contact')).toBeVisible();
 });
 
-test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', async ({ page }) => {
+test('Projects menu describes all 7 projects in 3 groups and closes cleanly on Escape', async ({ page }) => {
   await setSail(page, '?quality=low');
   const navBox = await page.locator('.island-nav').boundingBox();
   const vp = page.viewportSize();
@@ -45,10 +45,30 @@ test('Projects menu lists 7 projects in 3 groups and closes cleanly on Escape', 
   expect(menuBox.y).toBeGreaterThanOrEqual(navBox.y + navBox.height);
   await expect(menu.locator('.projects-group-label')).toHaveText(['Developer Tools', '3D & Apps', 'Blockchain']);
   await expect(menu.locator('.project-item')).toHaveCount(7);
+  await expect(menu.locator('.project-item-summary')).toHaveCount(7);
+  await expect(menu.getByRole('button', { name: 'Sail to Repo Q&A MCP', exact: true }))
+    .toHaveAccessibleDescription('Trace an event across repositories.');
+  await expect(page.locator('.island-identity')).toBeHidden();
 
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(page.locator('#nav-projects')).toBeFocused();
+  await expect(page.locator('.island-identity')).toBeVisible();
+});
+
+test('Projects scrolls inside the menu on a short screen and the last project stays keyboard reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await setSail(page, '?quality=low');
+  await page.locator('#nav-projects').press('Enter');
+  const menu = page.locator('#projects-menu');
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  expect(await menu.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  const last = menu.getByRole('button', { name: 'Sail to DIndieMusicStreaming', exact: true });
+  await last.focus();
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 0.99 });
+  expect(await menu.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('the first touch hint waits for movement and stays dismissed after a project visit', async ({ page }, info) => {

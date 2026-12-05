@@ -268,23 +268,33 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
 .projects-menu {
   pointer-events: auto;
   position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-  width: min(340px, calc(100vw - 24px)); max-height: min(62dvh, 420px); overflow: auto;
-  padding: 12px; border-radius: 14px;
-  background: #faf7eff2; border: 1px solid #1c302a30; box-shadow: 0 8px 28px #1c302a26;
+  width: min(384px, calc(100vw - 28px)); max-height: min(68dvh, 565px); overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 6px;
+  padding: 12px 13px; border-radius: 14px;
+  background: #faf7effa; border: 1px solid #1c302a30; box-shadow: 0 8px 28px #1c302a26;
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  display: grid; gap: 10px;
+  display: grid; gap: 7px;
 }
-.projects-group { display: grid; gap: 4px; }
+.projects-menu-note { padding: 3px 8px 6px; color: #526159; font-size: 12px; line-height: 1.4; }
+.island-top:has(.projects-menu:not([hidden])) .island-identity { visibility: hidden; }
+.projects-group { display: grid; gap: 3px; }
+.projects-group + .projects-group { border-top: 1px solid #1c302a1c; padding-top: 8px; }
 .projects-group-label {
   font: 600 10px/1.4 var(--mono); letter-spacing: 0.09em; text-transform: uppercase;
-  color: var(--rust); padding: 0 6px;
+  color: var(--rust); padding: 0 8px;
 }
 .projects-group-list { display: grid; gap: 2px; }
 .project-item {
-  width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 8px;
-  background: transparent; text-align: left; font-size: 14px; font-weight: 600;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  width: 100%; min-height: 46px; padding: 6px 8px; border: 0; border-radius: 8px;
+  background: transparent; text-align: left;
 }
 .project-item:hover { background: #1c302a14; }
+.project-item-copy { display: grid; gap: 2px; }
+.project-item-title { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.project-item-summary { color: #526159; font-size: 12px; line-height: 1.3; }
+.project-item-arrow { color: #81604f; font-size: 18px; line-height: 1; }
 
 #help {
   padding: 6px 12px; border: 1px solid #a8ad96; border-radius: 4px;

@@ -72,6 +72,7 @@ export function createHud(root, handlers) {
   const projectsMenu = element('div', { id: 'projects-menu', className: 'projects-menu', hidden: true });
   projectsMenu.setAttribute('role', 'region');
   projectsMenu.setAttribute('aria-label', 'Projects menu');
+  projectsMenu.append(element('p', { className: 'projects-menu-note' }, 'Choose a project to sail there.'));
 
   function setMenuOpen(next, restoreFocus = false) {
     if (menuOpen === next) return;
@@ -91,7 +92,15 @@ export function createHud(root, handlers) {
     section.append(element('p', { className: 'projects-group-label' }, group.label));
     const list = element('div', { className: 'projects-group-list' });
     for (const project of group.projects) {
-      const item = element('button', { type: 'button', className: 'project-item' }, project.title);
+      const item = element('button', { type: 'button', className: 'project-item' });
+      const copy = element('span', { className: 'project-item-copy' });
+      const summary = element('span', { id: `${project.id}-menu-summary`, className: 'project-item-summary' }, project.menuSummary);
+      const arrow = element('span', { className: 'project-item-arrow' }, '→');
+      arrow.setAttribute('aria-hidden', 'true');
+      copy.append(element('span', { className: 'project-item-title' }, project.title), summary);
+      item.append(copy, arrow);
+      item.setAttribute('aria-label', `Sail to ${project.title}`);
+      item.setAttribute('aria-describedby', summary.id);
       item.dataset.project = project.id;
       item.addEventListener('click', () => {
         setMenuOpen(false);

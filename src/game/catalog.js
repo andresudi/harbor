@@ -24,6 +24,7 @@ export const PROJECTS = [
     place: 'workshop',
     exhibit: 'workshop',
     actionLabel: 'Enter workshop',
+    menuSummary: 'Trace an event across repositories.',
     summary: 'A local tool that helps developers trace questions across repositories.',
     paragraphs: [
       'A local tool that helps developers trace questions across repositories.',
@@ -39,6 +40,7 @@ export const PROJECTS = [
     place: 'workshop',
     exhibit: 'cargo-ledger',
     actionLabel: 'Cargo ledger',
+    menuSummary: 'Find waiting cargo with a read-only query.',
     summary: 'A read-only Model Context Protocol server in Go for querying MySQL safely.',
     paragraphs: [
       'A read-only Model Context Protocol server in Go for querying MySQL safely.',
@@ -54,6 +56,7 @@ export const PROJECTS = [
     place: 'ampera',
     exhibit: 'ampera',
     actionLabel: 'Palembang 3D',
+    menuSummary: 'Raise the Ampera Bridge for a pinisi.',
     summary: 'Explore Palembang through a satellite map and a miniature 3D diorama.',
     paragraphs: [
       'Raise the Ampera Bridge’s central span to let a pinisi sail through. Then explore the city in Palembang 3D.',
@@ -70,6 +73,7 @@ export const PROJECTS = [
     place: 'gate',
     exhibit: 'wilwatikta',
     actionLabel: 'Wilwatikta',
+    menuSummary: 'Step through a Majapahit-inspired gate.',
     summary: 'Walk through a fictional East Javanese village inspired by the Majapahit era.',
     paragraphs: [
       'Step through a red-brick candi bentar into a quiet Majapahit-era village courtyard. Then explore the walking world in Wilwatikta.',
@@ -83,6 +87,7 @@ export const PROJECTS = [
     place: 'house',
     exhibit: 'pose-study',
     actionLabel: 'Pose study',
+    menuSummary: 'Explore alignment with a 3D yoga pose.',
     summary: 'An interactive visual fieldbook for studying yoga poses and alignment.',
     paragraphs: [
       'Study alignment and angles in your browser with an interactive pose library designed for visual learning.',
@@ -98,6 +103,7 @@ export const PROJECTS = [
     place: 'lighthouse',
     exhibit: 'voting-contract',
     actionLabel: 'Voting contract',
+    menuSummary: 'Cast a vote in a simulated election.',
     summary: 'A Solidity smart contract for transparent electronic elections with one vote per address.',
     paragraphs: [
       'A Solidity smart contract for transparent, publicly verifiable elections: the contract owner opens a voting window, grants voting rights, enforces one vote per address, and exposes the live tally on-chain.',
@@ -112,6 +118,7 @@ export const PROJECTS = [
     place: 'lighthouse',
     exhibit: 'music-stream',
     actionLabel: 'Music stream',
+    menuSummary: 'See how a music payment is split.',
     summary: 'An ERC20 smart contract for peer-to-peer indie music streaming with 90/10 artist payouts.',
     paragraphs: [
       'A decentralized music streaming smart contract using ERC20 tokens: fans pay indie artists directly with an instant 90% artist / 10% platform split, review cashback, and no middlemen.',
