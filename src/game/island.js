@@ -1,4 +1,4 @@
-import { insidePolygon, distanceToPolygon } from './geometry2d.js';
+import { insidePolygon, insidePolygonXY, distanceToPolygon } from './geometry2d.js';
 
 export const BOAT_RADIUS = 1.6;
 export const BOAT_START = { x: 4, z: -4, heading: -Math.PI / 2 };
@@ -109,10 +109,23 @@ export function nearestPlace(x, z, radius = DOCK_RADIUS) {
   return best;
 }
 
-export function groundHeightAt(x, z) {
-  const point = [x, z];
-  for (let i = TERRACES.length - 1; i >= 0; i--) {
-    if (insidePolygon(TERRACES[i].polygon, point)) return TERRACES[i].height;
+const GROUND_REGIONS = [...[...TERRACES].reverse(), ...ISLETS].map(({ height, polygon }) => {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < polygon.length; i++) {
+    const px = polygon[i][0], pz = polygon[i][1];
+    if (px < minX) minX = px;
+    if (px > maxX) maxX = px;
+    if (pz < minZ) minZ = pz;
+    if (pz > maxZ) maxZ = pz;
   }
-  return ISLETS.find(({ polygon }) => insidePolygon(polygon, point))?.height ?? 0;
+  return { height, polygon, minX, maxX, minZ, maxZ };
+});
+
+export function groundHeightAt(x, z) {
+  for (let i = 0; i < GROUND_REGIONS.length; i++) {
+    const r = GROUND_REGIONS[i];
+    if (x < r.minX || x > r.maxX || z < r.minZ || z > r.maxZ) continue;
+    if (insidePolygonXY(r.polygon, x, z)) return r.height;
+  }
+  return 0;
 }

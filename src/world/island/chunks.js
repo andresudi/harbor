@@ -2,7 +2,7 @@ import { Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundHeightAt } from '../../game/island.js';
 import { contactShade } from '../../game/shade.js';
-import { createHeightGrid, raise, sightlineBlockers } from '../../game/occlusion.js';
+import { createHeightGrid, sightlineBlockers } from '../../game/occlusion.js';
 
 export const CHUNK_SIZE = 20;
 // Cells of 1 unit spanning the western cottages through the eastern skerries.
@@ -20,11 +20,17 @@ export function applyContactShade(geometry) {
   const position = geometry.getAttribute('position');
   const normal = geometry.getAttribute('normal');
   const color = geometry.getAttribute('color');
+  const posArr = position.array;
+  const normArr = normal.array;
+  const colArr = color.array;
   const fixedGround = geometry.userData.ground;
-  for (let i = 0; i < position.count; i += 1) {
-    const ground = fixedGround ?? groundHeightAt(position.getX(i), position.getZ(i));
-    const shade = contactShade(position.getY(i) - ground, normal.getY(i));
-    color.setXYZ(i, color.getX(i) * shade, color.getY(i) * shade, color.getZ(i) * shade);
+  const hasFixed = fixedGround !== undefined && fixedGround !== null;
+  for (let i = 0, n = posArr.length; i < n; i += 3) {
+    const ground = hasFixed ? fixedGround : groundHeightAt(posArr[i], posArr[i + 2]);
+    const shade = contactShade(posArr[i + 1] - ground, normArr[i + 1]);
+    colArr[i] *= shade;
+    colArr[i + 1] *= shade;
+    colArr[i + 2] *= shade;
   }
   color.needsUpdate = true;
   geometry.userData.shaded = true;
@@ -105,17 +111,51 @@ export function mergeIntoChunks(parts) {
  */
 export function buildHeightGrid(chunks) {
   const grid = createHeightGrid(HEIGHT_GRID);
-  chunks.forEach((chunk, owner) => {
-    const position = chunk.solid.geometry.getAttribute('position');
-    for (let i = 0; i < position.count; i += 1) raise(grid, position.getX(i), position.getZ(i), position.getY(i), owner);
-  });
-  const owners = new Map(chunks.map((chunk, owner) => [chunk.id, owner]));
-  for (let row = 0; row < grid.rows; row += 1) {
-    for (let col = 0; col < grid.cols; col += 1) {
-      const x = grid.minX + col + 0.5, z = grid.minZ + row + 0.5;
-      const ground = groundHeightAt(x, z);
-      const owner = owners.get(`${Math.floor(x / CHUNK_SIZE)},${Math.floor(z / CHUNK_SIZE)}`);
-      if (ground > 0 && owner !== undefined) raise(grid, x, z, ground, owner);
+  const { minX, minZ, cols, rows, cell, heights, owners } = grid;
+  const invCell = 1 / cell;
+  for (let owner = 0; owner < chunks.length; owner += 1) {
+    const arr = chunks[owner].solid.geometry.getAttribute('position').array;
+    for (let i = 0, n = arr.length; i < n; i += 3) {
+      const col = Math.floor((arr[i] - minX) * invCell);
+      const row = Math.floor((arr[i + 2] - minZ) * invCell);
+      if (col < 0 || row < 0 || col >= cols || row >= rows) continue;
+      const idx = row * cols + col;
+      const y = arr[i + 1];
+      if (y > heights[idx]) {
+        heights[idx] = y;
+        owners[idx] = owner;
+      }
+    }
+  }
+  // Fill terrace/islet flat tops only within existing chunk cells (skipping open-water cells).
+  const chunkOwners = new Map(chunks.map((chunk, owner) => [chunk.id, owner]));
+  const rowCellZ = new Int32Array(rows);
+  for (let row = 0; row < rows; row += 1) rowCellZ[row] = Math.floor((minZ + row + 0.5) / CHUNK_SIZE);
+  const colCellX = new Int32Array(cols);
+  for (let col = 0; col < cols; col += 1) colCellX[col] = Math.floor((minX + col + 0.5) / CHUNK_SIZE);
+
+  // Cache owner lookup by (chunkX, chunkZ) run so we never allocate per-cell strings.
+  for (let row = 0; row < rows; row += 1) {
+    const z = minZ + row + 0.5;
+    const cz = rowCellZ[row];
+    const rowOffset = row * cols;
+    let prevCx = 2147483647;
+    let owner = -1;
+    for (let col = 0; col < cols; col += 1) {
+      const cx = colCellX[col];
+      if (cx !== prevCx) {
+        prevCx = cx;
+        owner = chunkOwners.get(`${cx},${cz}`) ?? -1;
+      }
+      if (owner < 0) continue;
+      const ground = groundHeightAt(minX + col + 0.5, z);
+      if (ground > 0) {
+        const idx = rowOffset + col;
+        if (ground > heights[idx]) {
+          heights[idx] = ground;
+          owners[idx] = owner;
+        }
+      }
     }
   }
   return grid;

@@ -1,12 +1,17 @@
 // Coordinates are [x, z]. A positive yaw turns local +z toward +x.
-export function insidePolygon(polygon, [x, z]) {
+export function insidePolygonXY(polygon, x, z) {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const [ax, az] = polygon[j];
-    const [bx, bz] = polygon[i];
-    if ((az > z) !== (bz > z) && x < ax + (bx - ax) * (z - az) / (bz - az)) inside = !inside;
+    const a = polygon[j];
+    const b = polygon[i];
+    const az = a[1], bz = b[1];
+    if ((az > z) !== (bz > z) && x < a[0] + (b[0] - a[0]) * (z - az) / (bz - az)) inside = !inside;
   }
   return inside;
+}
+
+export function insidePolygon(polygon, [x, z]) {
+  return insidePolygonXY(polygon, x, z);
 }
 
 export function distanceToPolygon(polygon, [x, z]) {
