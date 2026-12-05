@@ -57,18 +57,20 @@ test('Projects menu describes all 7 projects in 3 groups and closes cleanly on E
 });
 
 test('Projects scrolls inside the menu on a short screen and the last project stays keyboard reachable', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 650 });
-  await setSail(page, '?quality=low');
-  await page.locator('#nav-projects').press('Enter');
-  const menu = page.locator('#projects-menu');
-  await expect(menu).toBeInViewport({ ratio: 1 });
-  expect(await menu.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
-  const last = menu.getByRole('button', { name: 'Sail to DIndieMusicStreaming', exact: true });
-  await last.focus();
-  await expect(last).toBeFocused();
-  await expect(last).toBeInViewport({ ratio: 0.99 });
-  expect(await menu.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  for (const viewport of [{ width: 320, height: 650 }, { width: 600, height: 280 }]) {
+    await page.setViewportSize(viewport);
+    await setSail(page, '?quality=low');
+    await page.locator('#nav-projects').press('Enter');
+    const menu = page.locator('#projects-menu');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    expect(await menu.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+    const last = menu.getByRole('button', { name: 'Sail to DIndieMusicStreaming', exact: true });
+    await last.focus();
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    expect(await menu.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+  }
 });
 
 test('the first touch hint waits for movement and stays dismissed after a project visit', async ({ page }, info) => {

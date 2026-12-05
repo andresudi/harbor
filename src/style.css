@@ -268,7 +268,11 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
 .projects-menu {
   pointer-events: auto;
   position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-  width: min(384px, calc(100vw - 28px)); max-height: min(68dvh, 565px); overflow: auto;
+  width: min(384px, calc(100vw - 28px));
+  /* Reserve room for the two-row mobile header and the bottom safe area. */
+  max-height: min(68dvh, 565px,
+    calc(100dvh - max(10px, env(safe-area-inset-top)) - 96px - max(12px, env(safe-area-inset-bottom))));
+  overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 6px;
   padding: 12px 13px; border-radius: 14px;
