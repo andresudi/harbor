@@ -9,13 +9,15 @@ export async function copyText(text) {
     // Fall through to legacy textarea fallback when clipboard API is blocked.
   }
   if (typeof document === 'undefined' || !document.body) return false;
+  const active = document.activeElement;
+  const host = active?.closest?.('dialog') ?? document.body;
   const field = document.createElement('textarea');
   field.value = text;
   field.setAttribute('readonly', '');
   field.style.position = 'fixed';
   field.style.opacity = '0';
   field.style.pointerEvents = 'none';
-  document.body.append(field);
+  host.append(field);
   field.select();
   let ok = false;
   try {
@@ -24,6 +26,9 @@ export async function copyText(text) {
     ok = false;
   } finally {
     field.remove();
+    if (active?.isConnected && typeof active.focus === 'function') {
+      active.focus({ preventScroll: true });
+    }
   }
   return ok;
 }

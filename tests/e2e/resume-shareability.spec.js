@@ -56,7 +56,22 @@ test('Resume pill opens full resume from sailing, About links to resume, and Con
   await expect(page.locator('#project-panel [data-copy-status]')).toContainText('andresudiy@gmail.com');
 });
 
-test('tall phone keeps 44px nav pills and short phone keeps Resume clear of top bar and docked captions', async ({ page }) => {
+test('copy-status live region stays in the accessibility tree when empty, and mobile Resume nav does not cover section headings', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?view=resume&quality=low');
+  const status = page.locator('.hero [data-copy-status]');
+  await expect(status).not.toHaveCSS('display', 'none');
+
+  await page.locator('.site-header nav a[href="#experience"]').click();
+  const headerBox = await page.locator('.site-header').boundingBox();
+  const headingBox = await page.locator('#experience-title').boundingBox();
+  expect(headingBox.y).toBeGreaterThanOrEqual(0);
+  if (await page.locator('.site-header').evaluate((el) => getComputedStyle(el).position === 'sticky')) {
+    expect(headingBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height - 1);
+  }
+});
+
+test('tall phone keeps 44px nav pills and short phone keeps Resume clear of top bar, bell note, help, and docked captions', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setSail(page, '?quality=low');
   const navPillBox = await page.locator('#nav-about').boundingBox();
@@ -68,6 +83,20 @@ test('tall phone keeps 44px nav pills and short phone keeps Resume clear of top 
   const bellBox = await page.getByRole('button', { name: 'Ring bell' }).boundingBox();
   expect(resumeBox.y).toBeGreaterThan(500);
   expect(resumeBox.x + resumeBox.width).toBeLessThan(bellBox.x);
+
+  // Undocked #help (desktop) and #bell-note (all devices) must sit clear above bottom-left #open-resume.
+  const helpVisible = await page.locator('#help').isVisible();
+  if (helpVisible) {
+    const helpBox = await page.locator('#help').boundingBox();
+    expect(helpBox.y + helpBox.height).toBeLessThanOrEqual(resumeBox.y);
+  }
+  await page.getByRole('button', { name: 'Ring bell' }).click();
+  await expect(page.locator('#bell-note')).toContainText('Bell rung');
+  const noteBox = await page.locator('#bell-note').boundingBox();
+  const resumeStillVisible = await page.locator('#open-resume').isVisible();
+  if (resumeStillVisible) {
+    expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(resumeBox.y);
+  }
 
   expect(await page.evaluate(() => window.placeBoat(3, -29))).toBe(true);
   await expect(page.locator('#open-resume')).toBeHidden();

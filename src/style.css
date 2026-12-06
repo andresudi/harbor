@@ -69,7 +69,10 @@ nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
 }
 .copy-email-btn:hover { background: #e8e1cb; border-color: var(--ink); }
 .copy-status { font: 600 13px/1.4 var(--mono); color: var(--rust); }
-.copy-status:empty { display: none; }
+.copy-status:empty {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
 
 .hero { padding: clamp(40px, 9vw, 120px) 0 clamp(36px, 6vw, 80px); }
 .kicker {
@@ -174,6 +177,7 @@ body:not([data-mode="profile"]):not([data-mode="text"]) #harbor { display: block
 
 @media (max-width: 780px) {
   :root { --header-h: 60px; }
+  .site-header { position: static; }
   .projectlist { grid-template-columns: 1fr; gap: 4px; }
   .skills-grid { grid-template-columns: 1fr; gap: 10px; }
 }
@@ -566,6 +570,9 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
     z-index: 9;
   }
   .island-top.is-docked .resume-pill { display: none; }
+  #harbor:has(.island-top:not(.is-docked)):has(#help:not([hidden]), #bell-note:not(:empty)) .hud-bar-info {
+    flex: 1 0 100%;
+  }
   #stats { top: calc(max(8px, env(safe-area-inset-top)) + 96px); }
 }
 

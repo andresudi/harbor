@@ -53,3 +53,40 @@ test('copyText returns false cleanly when clipboard API is absent or rejects', a
     Object.defineProperty(globalThis, 'navigator', { configurable: true, value: origNav });
   }
 });
+
+test('copyText mounts fallback textarea inside active dialog and restores focus', async () => {
+  const origNav = globalThis.navigator;
+  const origDoc = globalThis.document;
+  let appendedTo = null;
+  let focusCalls = 0;
+  const dialog = { append: (el) => { appendedTo = dialog; el.parent = dialog; } };
+  const body = { append: (el) => { appendedTo = body; el.parent = body; } };
+  const active = {
+    isConnected: true,
+    closest: (sel) => (sel === 'dialog' ? dialog : null),
+    focus: () => { focusCalls += 1; },
+  };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {} });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      body,
+      activeElement: active,
+      createElement: () => ({
+        style: {},
+        setAttribute() {},
+        select() {},
+        remove() {},
+      }),
+      execCommand: () => true,
+    },
+  });
+  try {
+    expect(await copyText('andresudiy@gmail.com')).toBe(true);
+    expect(appendedTo).toBe(dialog);
+    expect(focusCalls).toBe(1);
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: origNav });
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: origDoc });
+  }
+});
