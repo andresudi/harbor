@@ -251,6 +251,17 @@ body:not([data-mode="profile"]):not([data-mode="text"]) #harbor { display: block
   letter-spacing: 0.09em; text-transform: capitalize;
 }
 .island-social { grid-column: 3; justify-self: end; display: flex; gap: 8px; }
+.resume-pill {
+  grid-column: 1; grid-row: 1; justify-self: start;
+  pointer-events: auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 16px;
+  border-radius: 22px; background: #faf7ef99; border: 1px solid #ffffffaa;
+  color: var(--ink); font: 600 14px/1 "Helvetica Neue", Arial, sans-serif;
+  box-shadow: 0 4px 18px #1c302a14; white-space: nowrap;
+  backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2);
+}
+.resume-pill:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
 .social-pill {
   pointer-events: auto;
   display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 12px;
@@ -383,6 +394,10 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
 #project-panel::backdrop { background: #1c302a99; }
 #project-panel h2 { margin: 10px 0 14px; font: normal clamp(30px, 5vw, 42px)/1.1 var(--serif); letter-spacing: -0.04em; }
 #project-panel p { margin: 0 0 12px; }
+.panel-highlights {
+  margin: 0 0 14px; padding-left: 18px;
+  display: grid; gap: 5px; font-size: 14px; color: var(--muted);
+}
 #project-panel .note { color: var(--muted); font-size: 14px; }
 #project-panel a { font-weight: 600; }
 
@@ -502,7 +517,7 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
   .sketchbook-page h3:not(:first-child) { margin-top: 20px; }
 }
 
-.panel-links { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.panel-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 #stats {
   position: absolute; top: 64px; right: clamp(12px, 3vw, 28px); z-index: 12;
@@ -510,7 +525,7 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .social-pill, .island-nav { background: #faf7efe8; border-color: #1c302a26; }
+  .social-pill, .resume-pill, .island-nav { background: #faf7efe8; border-color: #1c302a26; }
 }
 
 @media (max-width: 819px) {
@@ -544,6 +559,13 @@ body[data-mode="sailing"] .hud-bar-info { flex: 1 1 180px; }
   .island-nav { padding: 0; gap: 2px; }
   .nav-pill { min-width: 44px; min-height: 44px; padding-inline: 7px; }
   .island-identity { grid-row: 2; margin-top: 5px; }
+  .resume-pill {
+    position: fixed;
+    left: clamp(12px, 3vw, 24px);
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 9;
+  }
+  .island-top.is-docked .resume-pill { display: none; }
   #stats { top: calc(max(8px, env(safe-area-inset-top)) + 96px); }
 }
 

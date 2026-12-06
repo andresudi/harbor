@@ -13,6 +13,10 @@ test('default route focuses the water without outlining the viewport', async ({ 
   expect((await snap(page)).boat).toMatchObject({ x: 4, z: -4 });
 
   await page.keyboard.press('Tab');
+  const resume = page.locator('#open-resume');
+  await expect(resume).toBeFocused();
+  await expect(resume).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
   const about = page.locator('#nav-about');
   await expect(about).toBeFocused();
   await expect(about).toHaveCSS('outline-style', 'solid');

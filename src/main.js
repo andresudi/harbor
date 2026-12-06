@@ -1,9 +1,11 @@
-import { PLACE_DOCKS } from './game/catalog.js';
+import { PLACE_DOCKS, PROFILE } from './game/catalog.js';
 import { initial, transition } from './game/journey.js';
+import { copyText } from './ui/clipboard.js';
 import { createHud } from './ui/hud.js';
 import { createProjectPanel } from './ui/projectPanel.js';
 
 const returnHarborButton = document.querySelector('#return-harbor');
+const printResumeButton = document.querySelector('#print-resume');
 const sketchbookDialog = document.querySelector('#sketchbook-panel');
 const harbor = document.querySelector('#harbor');
 const sea = () => harbor.querySelector('#sea');
@@ -47,7 +49,23 @@ const panel = createProjectPanel(document.querySelector('#project-panel'), {
     else focusSea();
   },
   onBackToBoat: backToBoat,
+  onShowText: showTextVersion,
 });
+
+function syncMainLandmark(mode) {
+  const inWorld = mode !== 'profile' && mode !== 'text';
+  if (inWorld) harbor.setAttribute('role', 'main');
+  else harbor.removeAttribute('role');
+}
+
+function syncResumeUrl(inResume) {
+  const url = new URL(location.href);
+  if (inResume) url.searchParams.set('view', 'resume');
+  else url.searchParams.delete('view');
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  const current = `${location.pathname}${location.search}${location.hash}`;
+  if (next !== current) history.replaceState(null, '', next);
+}
 
 /** Applies a journey event. Returns false when the event did not apply in the current state. */
 function dispatch(event) {
@@ -55,6 +73,7 @@ function dispatch(event) {
   if (next === state) return false;
   state = next;
   document.body.dataset.mode = state.mode;
+  syncMainLandmark(state.mode);
   returnHarborButton.hidden = state.mode !== 'text';
   hud.render(state);
   if (state.mode !== 'panel') panel.close(); // e.g. the world failed while the panel was open
@@ -238,26 +257,44 @@ function showTextVersion() {
   }
   world?.pause();
   dispatch({ type: 'showText' });
+  syncResumeUrl(true);
   window.scrollTo({ top: 0 });
 }
 
 function closeTextVersion() {
+  syncResumeUrl(false);
   if (!dispatch({ type: 'closeText' })) return;
   if (state.mode === 'sailing') {
     world?.resume();
     focusSea();
+  } else if (state.mode === 'profile' || state.mode === 'failed') {
+    setSail();
   } else if (state.mode === 'loading') {
     // Re-trigger load if the world was lost while reading the text version.
     if (!pending && !world) {
       state = { ...state, mode: 'failed', loaded: false };
       setSail();
     }
-  } else if (state.mode === 'failed') {
-    setSail();
   }
 }
 
 returnHarborButton.addEventListener('click', closeTextVersion);
+if (printResumeButton) {
+  printResumeButton.hidden = false;
+  printResumeButton.addEventListener('click', () => window.print());
+}
+for (const button of document.querySelectorAll('[data-copy-email]')) {
+  button.hidden = false;
+  const status = button.parentElement?.querySelector('[data-copy-status]');
+  let timer = 0;
+  button.addEventListener('click', async () => {
+    const copied = await copyText(PROFILE.email);
+    if (!status) return;
+    clearTimeout(timer);
+    status.textContent = copied ? 'Email copied' : `Copy unavailable — ${PROFILE.email}`;
+    timer = setTimeout(() => { status.textContent = ''; }, 2600);
+  });
+}
 
 // Enter on the water opens the primary dock action; KeyB rings the boat bell.
 harbor.addEventListener('keydown', (event) => {
@@ -308,6 +345,11 @@ if (query.get('stats') === '1') {
 }
 
 document.body.dataset.mode = state.mode;
+syncMainLandmark(state.mode);
 hud.render(state);
-// Open directly into the 3D harbor (the HTML text page remains intact for no-JS and Text version).
-setSail();
+// ?view=resume lands straight on the scannable static resume without fetching Three.js until Return to harbor.
+if (query.get('view') === 'resume') {
+  dispatch({ type: 'showText' });
+} else {
+  setSail();
+}

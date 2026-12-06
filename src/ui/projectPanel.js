@@ -2,40 +2,95 @@
 // closes it on Escape, and hands focus back to the control that opened it.
 
 import { getPanelContent } from '../game/catalog.js';
+import { copyText } from './clipboard.js';
 
-export function createProjectPanel(dialog, { onClose, onBackToBoat }) {
+export function createProjectPanel(dialog, { onClose, onBackToBoat, onShowText }) {
   const kicker = dialog.querySelector('#panel-kicker');
   const title = dialog.querySelector('#panel-title');
   const body = dialog.querySelector('#panel-body');
   const note = dialog.querySelector('#panel-note');
   const links = dialog.querySelector('#panel-links');
+  const actions = dialog.querySelector('.panel-actions');
+  const closeBtn = dialog.querySelector('#panel-close');
+
+  const resumeBtn = Object.assign(document.createElement('button'), {
+    id: 'panel-resume',
+    type: 'button',
+    className: 'hud-button quiet',
+    hidden: true,
+    textContent: 'Open full resume',
+  });
+  resumeBtn.addEventListener('click', () => onShowText?.());
+  actions.insertBefore(resumeBtn, closeBtn);
+
+  let copyTimer = 0;
 
   // Fires after every close, including Escape. It only reports; it never moves focus.
-  dialog.addEventListener('close', () => onClose());
-  dialog.querySelector('#panel-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    clearTimeout(copyTimer);
+    onClose();
+  });
+  closeBtn.addEventListener('click', () => dialog.close());
   dialog.querySelector('#panel-back').addEventListener('click', () => {
     dialog.close();
     onBackToBoat();
   });
 
   function renderContent(panelId) {
+    clearTimeout(copyTimer);
     const content = getPanelContent(panelId);
     kicker.textContent = content.kicker;
     title.textContent = content.title;
-    body.replaceChildren(...content.paragraphs.map((text) => {
+
+    const bodyNodes = content.paragraphs.map((text) => {
       const p = document.createElement('p');
       p.textContent = text;
       return p;
-    }));
+    });
+    if (content.highlights?.length) {
+      const list = document.createElement('ul');
+      list.className = 'panel-highlights';
+      for (const item of content.highlights) {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.append(li);
+      }
+      bodyNodes.push(list);
+    }
+    body.replaceChildren(...bodyNodes);
+
     note.textContent = content.note;
     note.hidden = !content.note;
-    links.replaceChildren(...content.links.map((item) => {
+
+    const linkNodes = content.links.map((item) => {
       const a = document.createElement('a');
       a.id = item.id;
       a.href = item.href;
       a.textContent = item.label;
       return a;
-    }));
+    });
+    if (content.copyEmail) {
+      const copyBtn = Object.assign(document.createElement('button'), {
+        id: 'panel-copy-email',
+        type: 'button',
+        className: 'copy-email-btn',
+        textContent: 'Copy email',
+      });
+      const copyStatus = Object.assign(document.createElement('span'), {
+        className: 'copy-status',
+      });
+      copyStatus.setAttribute('data-copy-status', '');
+      copyStatus.setAttribute('aria-live', 'polite');
+      copyBtn.addEventListener('click', async () => {
+        const copied = await copyText(content.copyEmail);
+        clearTimeout(copyTimer);
+        copyStatus.textContent = copied ? 'Email copied' : `Copy unavailable — ${content.copyEmail}`;
+        copyTimer = setTimeout(() => { copyStatus.textContent = ''; }, 2600);
+      });
+      linkNodes.push(copyBtn, copyStatus);
+    }
+    links.replaceChildren(...linkNodes);
+    resumeBtn.hidden = !content.resumeAction;
   }
 
   return {

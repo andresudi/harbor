@@ -60,6 +60,17 @@ export function createHud(root, handlers) {
 
   // --- Thin corner overlay -----------------------------------------------
   const overlayTop = element('header', { className: 'island-top' });
+  const resumeBtn = element('button', {
+    id: 'open-resume',
+    type: 'button',
+    className: 'resume-pill',
+  }, 'Resume');
+  resumeBtn.setAttribute('aria-label', 'Open resume and text view');
+  resumeBtn.addEventListener('pointerdown', (event) => event.stopPropagation());
+  resumeBtn.addEventListener('click', () => {
+    setMenuOpen(false);
+    handlers.onShowText?.();
+  });
   const overlaySocial = element('div', { className: 'island-social' });
   const liLink = element('a', { href: PROFILE.linkedin, className: 'social-pill' }, 'in');
   liLink.setAttribute('aria-label', 'LinkedIn');
@@ -147,7 +158,7 @@ export function createHud(root, handlers) {
     element('h1', { className: 'island-name' }, PROFILE.fullName),
     element('p', { className: 'island-role' }, PROFILE.role),
   );
-  overlayTop.append(navWrap, overlaySocial, identity);
+  overlayTop.append(resumeBtn, navWrap, overlaySocial, identity);
 
   // Close the Projects popover when clicking outside it.
   document.addEventListener('pointerdown', (event) => {
@@ -336,6 +347,7 @@ export function createHud(root, handlers) {
       const atDesk = mode === 'workshop' || (mode === 'panel' && state.panelReturnMode === 'workshop');
       const inExhibit = mode === 'exhibit' || (mode === 'panel' && state.panelReturnMode === 'exhibit');
       const atPlace = mode === 'sailing' && Boolean(state.nearPlace) && !state.autopilot;
+      overlayTop.classList.toggle('is-docked', atPlace || Boolean(state.autopilot));
 
       canShowSailingHelp = mode === 'sailing' && !atPlace && !state.autopilot;
       help.hidden = coarse || !canShowSailingHelp;
