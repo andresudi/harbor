@@ -3,10 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#faf7ef">
-  <meta name="description" content="Andre Sudi Yudatama is a software engineer in Jakarta with 7+ years of experience building reliable systems, developer tools, and explorable browser worlds.">
+  <meta name="description" content="Andre Sudi Yudatama is a software engineer in Jakarta with 7+ years of experience building reliable distributed systems, fintech and inventory backends, developer tools, and explorable browser worlds.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://andresudi.github.io/harbor/">
+  <meta property="og:title" content="Andre Sudi Yudatama · Software engineer">
+  <meta property="og:description" content="Software engineer in Jakarta with 7+ years building reliable distributed systems, fintech and inventory backends, developer tools, and interactive 3D browser worlds.">
+  <meta property="og:image" content="https://andresudi.github.io/harbor/og-harbor.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Harbor — Andre Sudi Yudatama’s interactive 3D island portfolio at dusk">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Andre Sudi Yudatama · Software engineer">
+  <meta name="twitter:description" content="Software engineer in Jakarta with 7+ years building reliable distributed systems, fintech and inventory backends, developer tools, and interactive 3D browser worlds.">
+  <meta name="twitter:image" content="https://andresudi.github.io/harbor/og-harbor.jpg">
   <title>Andre Sudi Yudatama · Software engineer</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body data-mode="profile">
@@ -15,8 +28,10 @@
       <a class="brand" href="#top"><span class="mark" aria-hidden="true">a.</span>Andre Sudi</a>
       <nav aria-label="Main navigation">
         <a href="#profile">Profile</a>
+        <a href="#experience">Experience</a>
         <a href="#projects">Projects</a>
         <a href="#contact">Contact</a>
+        <button id="print-resume" class="print-button" type="button" hidden>Print / Save PDF</button>
         <button id="return-harbor" class="return-button" type="button" hidden>Return to harbor</button>
       </nav>
     </div>
@@ -26,17 +41,106 @@
     <section class="hero" aria-labelledby="hello">
       <p class="kicker">Software engineer</p>
       <h1 id="hello">Hi, I’m <em>Andre.</em></h1>
-      <p class="bio">I build reliable systems and developer tools. In my spare time, I make interactive worlds you can explore in your browser.</p>
+      <p class="bio">Distributed systems, fintech, and inventory management engineer in Jakarta. In my spare time, I build developer tools and interactive 3D worlds in the browser.</p>
       <div class="actions">
+        <a href="mailto:andresudiy@gmail.com">andresudiy@gmail.com ↗</a>
+        <button type="button" class="copy-email-btn" data-copy-email hidden>Copy email</button>
         <a href="https://www.linkedin.com/in/andresudi/">LinkedIn ↗</a>
         <a href="https://github.com/andresudi">GitHub ↗</a>
+        <span class="copy-status" data-copy-status aria-live="polite"></span>
       </div>
     </section>
 
     <section class="block" id="profile" aria-labelledby="profile-title">
       <h2 id="profile-title">About Andre</h2>
-      <p>I’m Andre Sudi Yudatama, a Software Engineer in Jakarta with 7+ years of experience building reliable systems for fintech and SaaS products — working on inventory, warehouse, stock movement, and costing workflows where data correctness and transaction consistency matter most.</p>
-      <p>My core stack spans Go, Ruby on Rails, JavaScript/TypeScript, MySQL, PostgreSQL, Redis, Sidekiq, Docker, Kubernetes, Datadog, and Grafana, and I also build across React, Java, Solidity, and interactive 3D worlds in Three.js.</p>
+      <p>Software Engineer with 7+ years of experience building scalable, high-reliability systems across fintech and SaaS. Specialized in Golang and Ruby, with deep experience in distributed systems, financial data integrity, high-throughput transaction processing, concurrency-safe workflows, and complex production debugging.</p>
+      <h3 class="group-title">Core Strengths</h3>
+      <ul class="strengths-list">
+        <li>Backend services</li>
+        <li>Financial reconciliation</li>
+        <li>Distributed systems</li>
+        <li>Concurrency-safe workflows</li>
+        <li>Inventory and costing engines</li>
+        <li>Production incident debugging</li>
+      </ul>
+      <h3 class="group-title">Technical Skills</h3>
+      <dl class="skills-grid">
+        <div><dt>Languages</dt><dd>Golang, Ruby, JavaScript, TypeScript, Java</dd></div>
+        <div><dt>Backend</dt><dd>Distributed Systems, Microservices, API Design, Event-driven Architecture</dd></div>
+        <div><dt>Infrastructure</dt><dd>Docker, Kubernetes, Redis, Sidekiq</dd></div>
+        <div><dt>Databases</dt><dd>MySQL, PostgreSQL, MongoDB</dd></div>
+        <div><dt>Observability</dt><dd>Datadog, Grafana</dd></div>
+        <div><dt>Cloud</dt><dd>AWS, GCP, AliCloud</dd></div>
+      </dl>
+    </section>
+
+    <section class="block" id="experience" aria-labelledby="experience-title">
+      <h2 id="experience-title">Experience</h2>
+      <div class="experience-list">
+        <article class="role-card">
+          <div class="role-head">
+            <div>
+              <h3>Mekari (Jurnal) — Software Engineer</h3>
+              <p class="role-meta">Jakarta, Indonesia</p>
+            </div>
+            <p class="role-period">Mar 2022 – Present</p>
+          </div>
+          <ul>
+            <li>Designed and optimized inventory systems handling high-volume stock and financial transactions across multiple warehouses.</li>
+            <li>Built Golang and Ruby services for stock movements, costing, warehouse operations, and financial reconciliation pipelines.</li>
+            <li>Developed concurrency-safe workflows using Redis and Sidekiq, preventing race conditions in financial updates.</li>
+            <li>Resolved data inconsistencies, migration failures, and financial discrepancies; built tools for large-scale correction and validation.</li>
+          </ul>
+        </article>
+
+        <article class="role-card">
+          <div class="role-head">
+            <div>
+              <h3>Warung Pintar — Backend Engineer</h3>
+              <p class="role-meta">Jakarta, Indonesia</p>
+            </div>
+            <p class="role-period">Aug 2021 – Mar 2022</p>
+          </div>
+          <ul>
+            <li>Built high-performance backend services in Golang for a high-traffic sales platform.</li>
+            <li>Optimized database queries, API latency, and real-time interaction APIs supporting gamification features.</li>
+          </ul>
+        </article>
+
+        <article class="role-card">
+          <div class="role-head">
+            <div>
+              <h3>Bizzy Marketplace — Fullstack Engineer</h3>
+              <p class="role-meta">Jakarta, Indonesia</p>
+            </div>
+            <p class="role-period">Aug 2019 – Aug 2021</p>
+          </div>
+          <ul>
+            <li>Designed and developed the Tokosmart application and CMS for supply chain operations.</li>
+            <li>Improved user engagement by 25% through notification enhancements while maintaining digital goods platform reliability.</li>
+          </ul>
+        </article>
+
+        <article class="role-card">
+          <div class="role-head">
+            <div>
+              <h3>KlikCair — Fullstack Developer</h3>
+              <p class="role-meta">Jakarta, Indonesia</p>
+            </div>
+            <p class="role-period">Dec 2018 – Jul 2019</p>
+          </div>
+          <ul>
+            <li>Built fintech application features used by 100,000+ users and integrated third-party financial APIs.</li>
+            <li>Designed database schemas and backend services for core product features.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="education-card">
+        <h3 class="group-title">Education</h3>
+        <p class="education-title"><strong>Swiss German University</strong> — Mechatronics Engineering</p>
+        <p class="education-note">Double Degree Program: FH Südwestfalen, Germany</p>
+      </div>
     </section>
 
     <section class="block" id="projects" aria-labelledby="projects-title">
@@ -104,11 +208,14 @@
 
     <section class="block" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">Get in touch</h2>
-      <p>Connect with me on LinkedIn or explore what I’m building on GitHub.</p>
-      <p class="links">
+      <p>Reach out directly by email, connect on LinkedIn, or explore what I’m building on GitHub.</p>
+      <div class="links">
+        <a href="mailto:andresudiy@gmail.com">andresudiy@gmail.com ↗</a>
+        <button type="button" class="copy-email-btn" data-copy-email hidden>Copy email</button>
         <a href="https://www.linkedin.com/in/andresudi/">LinkedIn ↗</a>
         <a href="https://github.com/andresudi">GitHub ↗</a>
-      </p>
+        <span class="copy-status" data-copy-status aria-live="polite"></span>
+      </div>
     </section>
   </main>
 
