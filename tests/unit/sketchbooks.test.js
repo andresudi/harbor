@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from 'vitest';
 import {
   SKETCHBOOK_ORDER,
@@ -7,6 +9,9 @@ import {
   stepSketchbookId,
 } from '../../src/game/sketchbooks.js';
 import { getPanelContent } from '../../src/game/catalog.js';
+import { createSketchbook } from '../../src/ui/sketchbook.js';
+
+const root = path.resolve(import.meta.dirname, '../..');
 
 function isValidRichTokens(parts) {
   return Array.isArray(parts)
@@ -101,4 +106,151 @@ test('getPanelContent attaches sketchbookId to about and the 3 documented projec
   expect(getPanelContent('dindie-music').sketchbookId).toBeNull();
   expect('sketchbookId' in getPanelContent('lookout-note')).toBe(false);
   expect('sketchbookId' in getPanelContent('contact')).toBe(false);
+});
+
+test('index.html mounts #sketchbook-panel outside #harbor, preserves exact 7 GitHub links, and hides JS triggers', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const harborClose = html.indexOf('</section>\n\n  <dialog id="sketchbook-panel"');
+  expect(harborClose).toBeGreaterThan(-1);
+  expect(html).toContain('id="sketchbook-prev"');
+  expect(html).toContain('aria-label="Previous project note"');
+  expect(html).toContain('id="sketchbook-next"');
+  expect(html).toContain('aria-label="Next project note"');
+  expect(html).toContain('id="sketchbook-counter"');
+  expect(html).toContain('class="sketchbook-intro" hidden');
+
+  const projectsMatch = html.match(/<section class="block" id="projects"[\s\S]*?<\/section>/);
+  expect(projectsMatch).not.toBeNull();
+  const githubLinks = projectsMatch[0].match(/<a href="https:\/\/github\.com\/andresudi\/[^"]+"/g) ?? [];
+  expect(githubLinks).toHaveLength(7);
+
+  const triggers = projectsMatch[0].match(/data-open-sketchbook="[^"]+"/g) ?? [];
+  expect(triggers).toHaveLength(4);
+  for (const id of SKETCHBOOK_ORDER) {
+    expect(projectsMatch[0]).toContain(`data-open-sketchbook="${id}" hidden`);
+  }
+
+  const rendererSrc = fs.readFileSync(path.join(root, 'src/ui/sketchbook.js'), 'utf8');
+  expect(rendererSrc).not.toContain('innerHTML');
+  expect(rendererSrc).not.toContain('insertAdjacentHTML');
+});
+
+function makeNode(tag, ns = null) {
+  const listeners = new Map();
+  const attrs = new Map();
+  const node = {
+    tagName: tag,
+    ns,
+    className: '',
+    textContent: '',
+    href: '',
+    scrollTop: 0,
+    open: false,
+    isConnected: true,
+    children: [],
+    focusCount: 0,
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.get(k) ?? null; },
+    append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.children = [...items]; },
+    addEventListener(type, fn) {
+      const list = listeners.get(type) ?? [];
+      list.push(fn);
+      listeners.set(type, list);
+    },
+    dispatch(type, event = {}) {
+      for (const fn of listeners.get(type) ?? []) fn(event);
+    },
+    focus() { this.focusCount += 1; },
+    closest() { return null; },
+    showModal() { this.open = true; },
+    close() {
+      if (!this.open) return;
+      this.open = false;
+      this.dispatch('close');
+    },
+  };
+  return node;
+}
+
+test('createSketchbook renders safe DOM/SVG, handles Arrow navigation, and skips focus restore on involuntary close', () => {
+  const origDoc = globalThis.document;
+  globalThis.document = {
+    createTextNode: (text) => ({ nodeType: 3, textContent: text }),
+    createElement: (tag) => makeNode(tag),
+    createElementNS: (ns, tag) => makeNode(tag, ns),
+  };
+
+  const els = {
+    '#sketchbook-prev': makeNode('button'),
+    '#sketchbook-next': makeNode('button'),
+    '#sketchbook-counter': makeNode('span'),
+    '#sketchbook-close': makeNode('button'),
+    '.sketchbook-reading': makeNode('div'),
+    '#sketchbook-project': makeNode('p'),
+    '#sketchbook-title': makeNode('h2'),
+    '#sketchbook-problem': makeNode('p'),
+    '#sketchbook-diagram': makeNode('figure'),
+    '#sketchbook-decision': makeNode('p'),
+    '#sketchbook-tradeoff': makeNode('p'),
+    '#sketchbook-note': makeNode('p'),
+    '#sketchbook-links': makeNode('div'),
+  };
+  const dialog = makeNode('dialog');
+  dialog.querySelector = (sel) => els[sel] ?? null;
+
+  let closedCalls = 0;
+  try {
+    const book = createSketchbook(dialog, { onClose: () => { closedCalls += 1; } });
+    const opener = makeNode('button');
+    els['.sketchbook-reading'].scrollTop = 140;
+
+    book.open('mysql-mcp-go', { closeLabel: 'Back to resume', returnFocusEl: opener });
+    expect(book.isOpen()).toBe(true);
+    expect(els['#sketchbook-close'].textContent).toBe('Back to resume');
+    expect(els['#sketchbook-close'].focusCount).toBe(1);
+    expect(els['#sketchbook-counter'].textContent).toBe('2 / 4');
+    expect(els['#sketchbook-project'].textContent).toBe('MySQL MCP Go');
+    expect(els['.sketchbook-reading'].scrollTop).toBe(0);
+
+    const svg = els['#sketchbook-diagram'].children[0];
+    expect(svg.ns).toBe('http://www.w3.org/2000/svg');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 360 116');
+    expect(svg.children.length).toBeGreaterThan(5);
+
+    // Modified ArrowRight is ignored; plain ArrowRight advances to palembang-3d.
+    let prevented = false;
+    dialog.dispatch('keydown', { key: 'ArrowRight', metaKey: true, preventDefault: () => { prevented = true; } });
+    expect(els['#sketchbook-counter'].textContent).toBe('2 / 4');
+    expect(prevented).toBe(false);
+
+    dialog.dispatch('keydown', { key: 'ArrowRight', preventDefault: () => { prevented = true; } });
+    expect(prevented).toBe(true);
+    expect(els['#sketchbook-counter'].textContent).toBe('3 / 4');
+    expect(els['#sketchbook-links'].children).toHaveLength(2);
+
+    // Plain user close restores focus to opener.
+    els['#sketchbook-close'].dispatch('click');
+    expect(book.isOpen()).toBe(false);
+    expect(opener.focusCount).toBe(1);
+    expect(closedCalls).toBe(1);
+
+    // Involuntary close (e.g. mode change) skips focus restoration.
+    book.open('harbor', { closeLabel: 'Back to details', returnFocusEl: opener });
+    expect(els['#sketchbook-counter'].textContent).toBe('4 / 4');
+    book.close({ restoreFocus: false });
+    expect(opener.focusCount).toBe(1);
+    expect(closedCalls).toBe(2);
+
+    // Closed enclosing dialog skips focus restoration even on normal close.
+    const closedParent = makeNode('dialog');
+    closedParent.open = false;
+    const panelBtn = makeNode('button');
+    panelBtn.closest = (sel) => (sel === 'dialog' ? closedParent : null);
+    book.open('repo-qa-mcp', { closeLabel: 'Back to details', returnFocusEl: panelBtn });
+    book.close();
+    expect(panelBtn.focusCount).toBe(0);
+  } finally {
+    globalThis.document = origDoc;
+  }
 });

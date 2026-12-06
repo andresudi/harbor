@@ -145,6 +145,7 @@
 
     <section class="block" id="projects" aria-labelledby="projects-title">
       <h2 id="projects-title">Selected projects</h2>
+      <p class="sketchbook-intro" hidden>Read architecture notes &amp; trade-offs — <button type="button" class="sketchbook-inline-btn" data-open-sketchbook="harbor" hidden>How Harbor was built</button></p>
 
       <div class="project-group">
         <h3 class="group-title">Developer Tools</h3>
@@ -152,12 +153,18 @@
           <article>
             <h4>Repo Q&amp;A MCP</h4>
             <p>A local tool that helps developers trace questions across repositories.</p>
-            <p class="project-links"><a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a></p>
+            <p class="project-links">
+              <a href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a>
+              <button type="button" class="sketchbook-inline-btn" data-open-sketchbook="repo-qa-mcp" hidden aria-label="Behind the Build — Repo Q&amp;A MCP">Behind the Build</button>
+            </p>
           </article>
           <article>
             <h4>MySQL MCP Go</h4>
             <p>A read-only Model Context Protocol server in Go for querying MySQL safely.</p>
-            <p class="project-links"><a href="https://github.com/andresudi/mysql-mcp-go">View source ↗</a></p>
+            <p class="project-links">
+              <a href="https://github.com/andresudi/mysql-mcp-go">View source ↗</a>
+              <button type="button" class="sketchbook-inline-btn" data-open-sketchbook="mysql-mcp-go" hidden aria-label="Behind the Build — MySQL MCP Go">Behind the Build</button>
+            </p>
           </article>
         </div>
       </div>
@@ -171,6 +178,7 @@
             <p class="project-links">
               <a href="https://andresudi.github.io/palembang-3d/">Explore Palembang 3D ↗</a>
               <a href="https://github.com/andresudi/palembang-3d">View source ↗</a>
+              <button type="button" class="sketchbook-inline-btn" data-open-sketchbook="palembang-3d" hidden aria-label="Behind the Build — Palembang 3D">Behind the Build</button>
             </p>
           </article>
           <article>
@@ -241,53 +249,60 @@
         <button id="panel-back" type="button" class="hud-button">Back to boat</button>
       </div>
     </dialog>
+  </section>
 
-    <dialog id="sketchbook-panel" aria-labelledby="sketchbook-title">
-      <div class="sketchbook-toolbar">
-        <button id="sketchbook-close" type="button" class="hud-button quiet" autofocus>Back to workshop</button>
+  <dialog id="sketchbook-panel" aria-labelledby="sketchbook-title">
+    <div class="sketchbook-toolbar">
+      <div class="sketchbook-pager">
+        <button id="sketchbook-prev" type="button" class="hud-button quiet" aria-label="Previous project note"><span aria-hidden="true">←</span><span class="sketchbook-pager-label"> Prev</span></button>
+        <span id="sketchbook-counter" class="sketchbook-counter" aria-live="polite">1 / 4</span>
+        <button id="sketchbook-next" type="button" class="hud-button quiet" aria-label="Next project note"><span class="sketchbook-pager-label">Next </span><span aria-hidden="true">→</span></button>
       </div>
-      <div class="sketchbook-reading">
-        <div class="sketchbook-spread">
-          <div class="sketchbook-page">
-            <p class="sketchbook-project">Repo Q&amp;A MCP</p>
-            <h2 id="sketchbook-title">Behind the Build</h2>
-            <h3>Problem</h3>
-            <p>New engineers ask “Where is this handled?”, “Who owns this?”, and “Which service consumes this event?” dozens of times in their first weeks. In a microservices workspace, one flow can span several repositories.</p>
-            <figure class="sketch-diagram">
-              <svg viewBox="0 0 360 116" role="img" aria-label="Ink diagram showing a workspace folder with multiple repositories linked by an event arrow to repo-qa-mcp over stdio">
-                <rect x="8" y="10" width="212" height="96" rx="8" fill="none" stroke="#1c302a" stroke-width="2" stroke-dasharray="5 4"/>
-                <text x="20" y="27" font-family="monospace" font-size="11" fill="#a73d25" font-weight="700">workspace/</text>
-                <rect x="20" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
-                <text x="58" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo A</text>
-                <line x1="32" y1="74" x2="84" y2="74" stroke="#1c302a" stroke-width="1.5"/>
-                <line x1="32" y1="82" x2="72" y2="82" stroke="#1c302a" stroke-width="1.5"/>
-                <path d="M98 66 L128 66" stroke="#a73d25" stroke-width="2.2" fill="none"/>
-                <path d="M123 61 L130 66 L123 71" stroke="#a73d25" stroke-width="2.2" fill="none"/>
-                <text x="114" y="57" text-anchor="middle" font-family="monospace" font-size="9" fill="#a73d25">event</text>
-                <rect x="132" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
-                <text x="170" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo B</text>
-                <line x1="144" y1="74" x2="196" y2="74" stroke="#1c302a" stroke-width="1.5"/>
-                <line x1="144" y1="82" x2="184" y2="82" stroke="#1c302a" stroke-width="1.5"/>
-                <path d="M222 66 L246 66" stroke="#1c302a" stroke-width="2" fill="none"/>
-                <path d="M241 61 L248 66 L241 71" stroke="#1c302a" stroke-width="2" fill="none"/>
-                <rect x="252" y="34" width="100" height="62" rx="8" fill="#1c302a"/>
-                <text x="302" y="59" text-anchor="middle" font-family="monospace" font-size="11" fill="#faf7ef" font-weight="700">repo-qa-mcp</text>
-                <text x="302" y="77" text-anchor="middle" font-family="monospace" font-size="10" fill="#e6dab8">Go · stdio</text>
-              </svg>
-            </figure>
-          </div>
-          <div class="sketchbook-page">
-            <h3>Decision</h3>
-            <p>A single local Go binary over stdio uses plain regex and <code>git</code>. Point it at a folder of repos and it works right away, with no embeddings, API keys, or indexing step.</p>
-            <h3>Trade-off</h3>
-            <p>The search matches words and patterns across repos. Code that uses different terms can be missed. Use <code>read_source</code> to verify the exact lines behind an answer.</p>
-            <p class="note">The services on the desk (<code>checkout-api</code>, <code>invoice-worker</code>, <code>email-worker</code>) are made-up examples.</p>
+      <button id="sketchbook-close" type="button" class="hud-button quiet" autofocus>Back to workshop</button>
+    </div>
+    <div class="sketchbook-reading">
+      <div class="sketchbook-spread">
+        <div class="sketchbook-page">
+          <p class="sketchbook-project" id="sketchbook-project">Repo Q&amp;A MCP</p>
+          <h2 id="sketchbook-title">Behind the Build</h2>
+          <h3>Problem</h3>
+          <p id="sketchbook-problem">New engineers ask “Where is this handled?”, “Who owns this?”, and “Which service consumes this event?” dozens of times in their first weeks. In a microservices workspace, one flow can span several repositories.</p>
+          <figure class="sketch-diagram" id="sketchbook-diagram">
+            <svg viewBox="0 0 360 116" role="img" aria-label="Ink diagram showing a workspace folder with multiple repositories linked by an event arrow to repo-qa-mcp over stdio">
+              <rect x="8" y="10" width="212" height="96" rx="8" fill="none" stroke="#1c302a" stroke-width="2" stroke-dasharray="5 4"/>
+              <text x="20" y="27" font-family="monospace" font-size="11" fill="#a73d25" font-weight="700">workspace/</text>
+              <rect x="20" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
+              <text x="58" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo A</text>
+              <line x1="32" y1="74" x2="84" y2="74" stroke="#1c302a" stroke-width="1.5"/>
+              <line x1="32" y1="82" x2="72" y2="82" stroke="#1c302a" stroke-width="1.5"/>
+              <path d="M98 66 L128 66" stroke="#a73d25" stroke-width="2.2" fill="none"/>
+              <path d="M123 61 L130 66 L123 71" stroke="#a73d25" stroke-width="2.2" fill="none"/>
+              <text x="114" y="57" text-anchor="middle" font-family="monospace" font-size="9" fill="#a73d25">event</text>
+              <rect x="132" y="40" width="76" height="52" rx="5" fill="#faf2dc" stroke="#1c302a" stroke-width="2"/>
+              <text x="170" y="62" text-anchor="middle" font-family="monospace" font-size="11" fill="#1c302a" font-weight="700">repo B</text>
+              <line x1="144" y1="74" x2="196" y2="74" stroke="#1c302a" stroke-width="1.5"/>
+              <line x1="144" y1="82" x2="184" y2="82" stroke="#1c302a" stroke-width="1.5"/>
+              <path d="M222 66 L246 66" stroke="#1c302a" stroke-width="2" fill="none"/>
+              <path d="M241 61 L248 66 L241 71" stroke="#1c302a" stroke-width="2" fill="none"/>
+              <rect x="252" y="34" width="100" height="62" rx="8" fill="#1c302a"/>
+              <text x="302" y="59" text-anchor="middle" font-family="monospace" font-size="11" fill="#faf7ef" font-weight="700">repo-qa-mcp</text>
+              <text x="302" y="77" text-anchor="middle" font-family="monospace" font-size="10" fill="#e6dab8">Go · stdio</text>
+            </svg>
+          </figure>
+        </div>
+        <div class="sketchbook-page">
+          <h3>Decision</h3>
+          <p id="sketchbook-decision">A single local Go binary over stdio uses plain regex and <code>git</code>. Point it at a folder of repos and it works right away, with no embeddings, API keys, or indexing step.</p>
+          <h3>Trade-off</h3>
+          <p id="sketchbook-tradeoff">The search matches words and patterns across repos. Code that uses different terms can be missed. Use <code>read_source</code> to verify the exact lines behind an answer.</p>
+          <p class="note" id="sketchbook-note">The services on the desk (<code>checkout-api</code>, <code>invoice-worker</code>, <code>email-worker</code>) are made-up examples.</p>
+          <div class="sketchbook-links" id="sketchbook-links">
             <a class="hud-button sketchbook-source" href="https://github.com/andresudi/repo-qa-mcp">View source ↗</a>
           </div>
         </div>
       </div>
-    </dialog>
-  </section>
+    </div>
+  </dialog>
 
   <script type="module" src="./src/main.js"></script>
 </body>
