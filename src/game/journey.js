@@ -35,9 +35,12 @@ export function transition(state, event) {
 
     case 'loadFailed':
       // Also reached when the WebGL context is lost: the world is gone, so the next Set sail reloads it.
-      // A world lost while reading the profile or text version fails quietly; there is nothing to show yet.
-      if (mode === 'profile' || mode === 'text') {
+      // A world lost while reading the profile or text version fails quietly; text remembers to retry on return.
+      if (mode === 'profile') {
         return loaded ? { ...initial, mode } : state;
+      }
+      if (mode === 'text') {
+        return { ...initial, mode: 'text', textReturnMode: 'failed' };
       }
       if (mode !== 'loading' && !IN_WORLD.includes(mode)) return state;
       return { ...initial, mode: 'failed' };
@@ -145,14 +148,14 @@ export function transition(state, event) {
         mode: 'text',
         activeExhibit: null,
         autopilot: null,
-        textReturnMode: mode === 'failed' ? 'failed' : (loaded ? 'sailing' : 'loading'),
+        textReturnMode: mode === 'failed' ? 'failed' : (mode === 'profile' ? 'profile' : (loaded ? 'sailing' : 'loading')),
       };
 
     case 'closeText':
       if (mode !== 'text') return state;
       return {
         ...state,
-        mode: loaded ? 'sailing' : (state.textReturnMode === 'failed' ? 'failed' : 'loading'),
+        mode: loaded ? 'sailing' : (state.textReturnMode === 'failed' ? 'failed' : (state.textReturnMode === 'profile' ? 'profile' : 'loading')),
         textReturnMode: null,
       };
 

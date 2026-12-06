@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
 import {
-  PROFILE, PROJECT_GROUPS, PROJECTS, PLACE_DOCKS, exhibitsAt, getProject, getProjectsByGroup, getPanelContent,
+  PROFILE, CORE_STRENGTHS, TECHNICAL_SKILLS, EXPERIENCE, EDUCATION,
+  PROJECT_GROUPS, PROJECTS, PLACE_DOCKS, exhibitsAt, getProject, getProjectsByGroup, getPanelContent,
 } from '../../src/game/catalog.js';
 import { PLACES } from '../../src/game/island.js';
 
@@ -45,7 +46,11 @@ test('getPanelContent resolves about, contact, and every project with verified l
   expect(about).toMatchObject({ kicker: 'About', title: 'About Andre' });
   expect(about.paragraphs.join(' ')).toContain('Software Engineer');
   expect(about.paragraphs.join(' ')).toContain('7+ years');
-  expect(getPanelContent('contact').links.map((l) => l.href)).toEqual([PROFILE.linkedin, PROFILE.github]);
+  expect(getPanelContent('contact').links.map((l) => l.href)).toEqual([
+    'mailto:andresudiy@gmail.com',
+    PROFILE.linkedin,
+    PROFILE.github,
+  ]);
   expect(getPanelContent('palembang-3d').links.map((l) => l.href)).toEqual([
     'https://andresudi.github.io/palembang-3d/',
     'https://github.com/andresudi/palembang-3d',
@@ -68,4 +73,43 @@ test('each pier names the exhibits a visitor can enter there, without the worksh
   expect(exhibitsAt('ampera')).toEqual(['ampera']);
   expect(exhibitsAt('lookout')).toEqual([]);
   expect(exhibitsAt(null)).toEqual([]);
+});
+
+test('catalog exports complete CV career data without private phone or work email', () => {
+  expect(PROFILE.email).toBe('andresudiy@gmail.com');
+  expect(PROFILE.headline).toContain('Distributed Systems');
+  expect(CORE_STRENGTHS).toHaveLength(6);
+  expect(TECHNICAL_SKILLS.map((s) => s.label)).toEqual([
+    'Languages', 'Backend', 'Infrastructure', 'Databases', 'Observability', 'Cloud',
+  ]);
+  expect(EXPERIENCE.map((e) => e.company)).toEqual([
+    'Mekari (Jurnal)', 'Warung Pintar', 'Bizzy Marketplace', 'KlikCair',
+  ]);
+  expect(EXPERIENCE[0].bullets).toHaveLength(4);
+  expect(EXPERIENCE[2].bullets.join(' ')).toContain('25%');
+  expect(EXPERIENCE[3].bullets.join(' ')).toContain('100,000+');
+  expect(EDUCATION).toEqual({
+    institution: 'Swiss German University',
+    program: 'Mechatronics Engineering',
+    note: 'Double Degree Program: FH Südwestfalen, Germany',
+  });
+  const dump = JSON.stringify({ PROFILE, CORE_STRENGTHS, TECHNICAL_SKILLS, EXPERIENCE, EDUCATION });
+  expect(dump).not.toContain('81296269027');
+  expect(dump.toLowerCase()).not.toContain('mekari.com');
+});
+
+test('about panel exposes career highlights + resume action and contact panel exposes personal email', () => {
+  const about = getPanelContent('about');
+  expect(about.resumeAction).toBe(true);
+  expect(about.highlights).toHaveLength(5);
+  expect(about.highlights[0]).toContain('Mekari (Jurnal)');
+  expect(about.highlights[4]).toContain('Swiss German University');
+
+  const contact = getPanelContent('contact');
+  expect(contact.copyEmail).toBe('andresudiy@gmail.com');
+  expect(contact.links.map((l) => l.href)).toEqual([
+    'mailto:andresudiy@gmail.com',
+    PROFILE.linkedin,
+    PROFILE.github,
+  ]);
 });

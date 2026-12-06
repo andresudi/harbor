@@ -101,3 +101,19 @@ test('text version can be opened while loading or sailing and returns cleanly', 
   expect(fromSailing.mode).toBe('text');
   expect(transition(fromSailing, { type: 'closeText' }).mode).toBe('sailing');
 });
+
+test('opening text directly from profile returns to profile on closeText for lazy 3D boot', () => {
+  const resume = run('showText');
+  expect(resume).toMatchObject({ mode: 'text', loaded: false, textReturnMode: 'profile' });
+  const closed = transition(resume, { type: 'closeText' });
+  expect(closed).toMatchObject({ mode: 'profile', loaded: false, textReturnMode: null });
+  expect(transition(closed, { type: 'setSail' }).mode).toBe('loading');
+});
+
+test('a world failure while reading text makes closeText return to failed for clean retry', () => {
+  const failedInText = run('setSail', 'showText', 'loadFailed');
+  expect(failedInText).toMatchObject({ mode: 'text', loaded: false, textReturnMode: 'failed' });
+  const closed = transition(failedInText, { type: 'closeText' });
+  expect(closed.mode).toBe('failed');
+  expect(transition(closed, { type: 'setSail' }).mode).toBe('loading');
+});

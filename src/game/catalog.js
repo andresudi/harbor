@@ -5,9 +5,80 @@ export const PROFILE = {
   name: 'Andre Sudi',
   fullName: 'Andre Sudi Yudatama',
   role: 'Software engineer',
+  headline: 'Software Engineer · Distributed Systems · Fintech · Inventory Management Systems',
   location: 'Jakarta, Indonesia',
+  email: 'andresudiy@gmail.com',
   linkedin: 'https://www.linkedin.com/in/andresudi/',
   github: 'https://github.com/andresudi',
+};
+
+export const CORE_STRENGTHS = [
+  'Backend services',
+  'Financial reconciliation',
+  'Distributed systems',
+  'Concurrency-safe workflows',
+  'Inventory and costing engines',
+  'Production incident debugging',
+];
+
+export const TECHNICAL_SKILLS = [
+  { label: 'Languages', items: 'Golang, Ruby, JavaScript, TypeScript, Java' },
+  { label: 'Backend', items: 'Distributed Systems, Microservices, API Design, Event-driven Architecture' },
+  { label: 'Infrastructure', items: 'Docker, Kubernetes, Redis, Sidekiq' },
+  { label: 'Databases', items: 'MySQL, PostgreSQL, MongoDB' },
+  { label: 'Observability', items: 'Datadog, Grafana' },
+  { label: 'Cloud', items: 'AWS, GCP, AliCloud' },
+];
+
+export const EXPERIENCE = [
+  {
+    company: 'Mekari (Jurnal)',
+    role: 'Software Engineer',
+    period: 'Mar 2022 – Present',
+    location: 'Jakarta, Indonesia',
+    bullets: [
+      'Designed and optimized inventory systems handling high-volume stock and financial transactions across multiple warehouses.',
+      'Built Golang and Ruby services for stock movements, costing, warehouse operations, and financial reconciliation pipelines.',
+      'Developed concurrency-safe workflows using Redis and Sidekiq, preventing race conditions in financial updates.',
+      'Resolved data inconsistencies, migration failures, and financial discrepancies; built tools for large-scale correction and validation.',
+    ],
+  },
+  {
+    company: 'Warung Pintar',
+    role: 'Backend Engineer',
+    period: 'Aug 2021 – Mar 2022',
+    location: 'Jakarta, Indonesia',
+    bullets: [
+      'Built high-performance backend services in Golang for a high-traffic sales platform.',
+      'Optimized database queries, API latency, and real-time interaction APIs supporting gamification features.',
+    ],
+  },
+  {
+    company: 'Bizzy Marketplace',
+    role: 'Fullstack Engineer',
+    period: 'Aug 2019 – Aug 2021',
+    location: 'Jakarta, Indonesia',
+    bullets: [
+      'Designed and developed the Tokosmart application and CMS for supply chain operations.',
+      'Improved user engagement by 25% through notification enhancements while maintaining digital goods platform reliability.',
+    ],
+  },
+  {
+    company: 'KlikCair',
+    role: 'Fullstack Developer',
+    period: 'Dec 2018 – Jul 2019',
+    location: 'Jakarta, Indonesia',
+    bullets: [
+      'Built fintech application features used by 100,000+ users and integrated third-party financial APIs.',
+      'Designed database schemas and backend services for core product features.',
+    ],
+  },
+];
+
+export const EDUCATION = {
+  institution: 'Swiss German University',
+  program: 'Mechatronics Engineering',
+  note: 'Double Degree Program: FH Südwestfalen, Germany',
 };
 
 export const PROJECT_GROUPS = [
@@ -196,10 +267,14 @@ export function getPanelContent(panelId) {
       kicker: 'About',
       title: 'About Andre',
       paragraphs: [
-        'I’m Andre Sudi Yudatama, a Software Engineer in Jakarta with 7+ years of experience building reliable systems for fintech and SaaS products — working on inventory, warehouse, stock movement, and costing workflows where data correctness and transaction consistency matter most.',
-        'My core stack spans Go, Ruby on Rails, JavaScript/TypeScript, MySQL, PostgreSQL, Redis, Sidekiq, Docker, Kubernetes, Datadog, and Grafana, and I also build across React, Java, Solidity, and interactive 3D worlds in Three.js.',
+        'Software Engineer with 7+ years of experience building scalable, high-reliability systems across fintech and SaaS — specialized in Golang and Ruby, distributed systems, financial data integrity, inventory & costing engines, and concurrency-safe workflows.',
+      ],
+      highlights: [
+        ...EXPERIENCE.map((item) => `${item.company} (${item.period}) — ${item.role}`),
+        `${EDUCATION.institution} / FH Südwestfalen — ${EDUCATION.program}`,
       ],
       note: '',
+      resumeAction: true,
       links: [
         { id: 'panel-linkedin', label: 'LinkedIn ↗', href: PROFILE.linkedin },
         { id: 'panel-github', label: 'GitHub ↗', href: PROFILE.github },
@@ -224,10 +299,12 @@ export function getPanelContent(panelId) {
       kicker: 'Contact',
       title: 'Get in touch',
       paragraphs: [
-        'Connect with me on LinkedIn or explore what I’m building on GitHub.',
+        'Reach out directly by email, connect on LinkedIn, or explore what I’m building on GitHub.',
       ],
       note: '',
+      copyEmail: PROFILE.email,
       links: [
+        { id: 'panel-email', label: `${PROFILE.email} ↗`, href: `mailto:${PROFILE.email}` },
         { id: 'panel-linkedin', label: 'LinkedIn ↗', href: PROFILE.linkedin },
         { id: 'panel-github', label: 'GitHub ↗', href: PROFILE.github },
       ],
