@@ -1,6 +1,8 @@
 // Single source of truth for Andre's profile, contact links, 7 featured projects,
 // and the actions offered at each of the 5 island docks. No Three.js or DOM imports.
 
+import { hasSketchbook } from './sketchbooks.js';
+
 export const PROFILE = {
   name: 'Andre Sudi',
   fullName: 'Andre Sudi Yudatama',
@@ -275,6 +277,7 @@ export function getPanelContent(panelId) {
       ],
       note: '',
       resumeAction: true,
+      sketchbookId: 'harbor',
       links: [
         { id: 'panel-linkedin', label: 'LinkedIn ↗', href: PROFILE.linkedin },
         { id: 'panel-github', label: 'GitHub ↗', href: PROFILE.github },
@@ -322,6 +325,7 @@ export function getPanelContent(panelId) {
     title: project.title,
     paragraphs: project.paragraphs,
     note: project.note ?? '',
+    sketchbookId: hasSketchbook(project.id) ? project.id : null,
     links,
   };
 }
