@@ -4,7 +4,7 @@
 import { getPanelContent } from '../game/catalog.js';
 import { copyText } from './clipboard.js';
 
-export function createProjectPanel(dialog, { onClose, onBackToBoat, onShowText }) {
+export function createProjectPanel(dialog, { onClose, onBackToBoat, onShowText, onOpenSketchbook }) {
   const kicker = dialog.querySelector('#panel-kicker');
   const title = dialog.querySelector('#panel-title');
   const body = dialog.querySelector('#panel-body');
@@ -22,6 +22,19 @@ export function createProjectPanel(dialog, { onClose, onBackToBoat, onShowText }
   });
   resumeBtn.addEventListener('click', () => onShowText?.());
   actions.insertBefore(resumeBtn, closeBtn);
+
+  const sketchbookBtn = Object.assign(document.createElement('button'), {
+    id: 'panel-sketchbook',
+    type: 'button',
+    className: 'hud-button quiet',
+    hidden: true,
+    textContent: 'Behind the Build',
+  });
+  let activeSketchbookId = null;
+  sketchbookBtn.addEventListener('click', () => {
+    if (activeSketchbookId) onOpenSketchbook?.(activeSketchbookId, sketchbookBtn);
+  });
+  actions.insertBefore(sketchbookBtn, closeBtn);
 
   let copyTimer = 0;
 
@@ -91,6 +104,8 @@ export function createProjectPanel(dialog, { onClose, onBackToBoat, onShowText }
     }
     links.replaceChildren(...linkNodes);
     resumeBtn.hidden = !content.resumeAction;
+    activeSketchbookId = content.sketchbookId ?? null;
+    sketchbookBtn.hidden = !activeSketchbookId;
   }
 
   return {

@@ -3,6 +3,7 @@ import { initial, transition } from './game/journey.js';
 import { copyText } from './ui/clipboard.js';
 import { createHud } from './ui/hud.js';
 import { createProjectPanel } from './ui/projectPanel.js';
+import { createSketchbook } from './ui/sketchbook.js';
 
 const returnHarborButton = document.querySelector('#return-harbor');
 const printResumeButton = document.querySelector('#print-resume');
@@ -38,6 +39,19 @@ const hud = createHud(document.querySelector('#hud'), {
 // The dock action that opened the panel. Its button is hidden while the panel is open, so the
 // dialog cannot hand focus back to it on its own.
 let panelOpener = null;
+let sketchbookMode = null;
+
+const sketchbook = createSketchbook(sketchbookDialog, {
+  onClose: () => {
+    sketchbookMode = null;
+  },
+});
+
+function showSketchbook(id, options) {
+  if (sketchbook.isOpen()) return;
+  sketchbookMode = state.mode;
+  sketchbook.open(id, options);
+}
 
 const panel = createProjectPanel(document.querySelector('#project-panel'), {
   onClose: () => {
@@ -50,6 +64,10 @@ const panel = createProjectPanel(document.querySelector('#project-panel'), {
   },
   onBackToBoat: backToBoat,
   onShowText: showTextVersion,
+  onOpenSketchbook: (id, triggerEl) => {
+    if (state.mode !== 'panel') return;
+    showSketchbook(id, { closeLabel: 'Back to details', returnFocusEl: triggerEl });
+  },
 });
 
 function syncMainLandmark(mode) {
@@ -76,8 +94,10 @@ function dispatch(event) {
   syncMainLandmark(state.mode);
   returnHarborButton.hidden = state.mode !== 'text';
   hud.render(state);
+  if (sketchbook.isOpen() && state.mode !== sketchbookMode) {
+    sketchbook.close({ restoreFocus: false });
+  }
   if (state.mode !== 'panel') panel.close(); // e.g. the world failed while the panel was open
-  if (state.mode !== 'workshop' && sketchbookDialog.open) sketchbookDialog.close();
   return true;
 }
 
@@ -224,9 +244,11 @@ function playRadio() {
 }
 
 function openSketchbook() {
-  if (state.mode !== 'workshop' || state.radio !== 'answered' || sketchbookDialog.open) return;
-  sketchbookDialog.showModal();
-  sketchbookDialog.querySelector('.sketchbook-reading').scrollTop = 0;
+  if (state.mode !== 'workshop' || state.radio !== 'answered') return;
+  showSketchbook('repo-qa-mcp', {
+    closeLabel: 'Back to workshop',
+    returnFocusEl: document.querySelector('#open-sketchbook'),
+  });
 }
 
 function triggerBell() {
@@ -234,15 +256,6 @@ function triggerBell() {
   const result = world?.ringBell();
   if (result?.rung) hud.announceBell(result.greeted);
 }
-
-sketchbookDialog.querySelector('#sketchbook-close').addEventListener('click', () => {
-  sketchbookDialog.close();
-});
-// WebKit/iOS does not focus a button on click before opening a modal dialog, so
-// explicitly restore focus to Open sketchbook when closing while still in the workshop.
-sketchbookDialog.addEventListener('close', () => {
-  if (state.mode === 'workshop') document.querySelector('#open-sketchbook')?.focus();
-});
 
 function backToBoat() {
   if (!dispatch({ type: 'backToBoat' })) return;
@@ -282,6 +295,17 @@ returnHarborButton.addEventListener('click', closeTextVersion);
 if (printResumeButton) {
   printResumeButton.hidden = false;
   printResumeButton.addEventListener('click', () => window.print());
+}
+const sketchbookIntro = document.querySelector('.sketchbook-intro');
+if (sketchbookIntro) sketchbookIntro.hidden = false;
+for (const button of document.querySelectorAll('[data-open-sketchbook]')) {
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    showSketchbook(button.dataset.openSketchbook, {
+      closeLabel: 'Back to resume',
+      returnFocusEl: button,
+    });
+  });
 }
 for (const button of document.querySelectorAll('[data-copy-email]')) {
   button.hidden = false;
