@@ -153,6 +153,7 @@ function makeNode(tag, ns = null) {
     getAttribute(k) { return attrs.get(k) ?? null; },
     append(...items) { this.children.push(...items); },
     replaceChildren(...items) { this.children = [...items]; },
+    contains(target) { return target === this || this.children.some((c) => c.contains?.(target)); },
     addEventListener(type, fn) {
       const list = listeners.get(type) ?? [];
       list.push(fn);
@@ -229,18 +230,37 @@ test('createSketchbook renders safe DOM/SVG, handles Arrow navigation, and skips
     expect(els['#sketchbook-counter'].textContent).toBe('3 / 4');
     expect(els['#sketchbook-links'].children).toHaveLength(2);
 
+    // Flipping while a link inside #sketchbook-links holds focus re-anchors focus to the new first link.
+    globalThis.document.activeElement = els['#sketchbook-links'].children[1];
+    dialog.dispatch('keydown', { key: 'ArrowLeft', preventDefault: () => {} });
+    expect(els['#sketchbook-counter'].textContent).toBe('2 / 4');
+    expect(els['#sketchbook-links'].children[0].focusCount).toBe(1);
+    globalThis.document.activeElement = null;
+
+    // show(id) updates spread in place without calling showModal again.
+    book.show('harbor');
+    expect(els['#sketchbook-counter'].textContent).toBe('4 / 4');
+
     // Plain user close restores focus to opener.
     els['#sketchbook-close'].dispatch('click');
     expect(book.isOpen()).toBe(false);
     expect(opener.focusCount).toBe(1);
     expect(closedCalls).toBe(1);
 
+    // Hidden ancestor skips focus restoration even on normal close.
+    const hiddenBtn = makeNode('button');
+    hiddenBtn.closest = (sel) => (sel === '[hidden]' ? makeNode('div') : null);
+    book.open('repo-qa-mcp', { closeLabel: 'Back to resume', returnFocusEl: hiddenBtn });
+    book.close();
+    expect(hiddenBtn.focusCount).toBe(0);
+    expect(closedCalls).toBe(2);
+
     // Involuntary close (e.g. mode change) skips focus restoration.
     book.open('harbor', { closeLabel: 'Back to details', returnFocusEl: opener });
     expect(els['#sketchbook-counter'].textContent).toBe('4 / 4');
     book.close({ restoreFocus: false });
     expect(opener.focusCount).toBe(1);
-    expect(closedCalls).toBe(2);
+    expect(closedCalls).toBe(3);
 
     // Closed enclosing dialog skips focus restoration even on normal close.
     const closedParent = makeNode('dialog');

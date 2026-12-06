@@ -39,12 +39,16 @@ test('?view=resume opens all 4 sketchbook spreads without downloading Three.js a
 
   expect(fetchedThree).toBe(false);
 
-  // Print stylesheet hides the sketchbook intro bar, inline triggers, and dialog itself.
+  // Print stylesheet hides the sketchbook intro bar, inline triggers, and an open dialog itself.
+  await page.locator('[data-open-sketchbook="repo-qa-mcp"]').click();
+  await expect(dialog).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.sketchbook-intro')).toBeHidden();
   await expect(page.locator('[data-open-sketchbook="repo-qa-mcp"]')).toBeHidden();
   await expect(dialog).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
+  await dialog.locator('#sketchbook-close').click();
+  await expect(dialog).toBeHidden();
 });
 
 test('Prev/Next buttons and Arrow keys wrap across all 4 spreads and reset scroll position', async ({ page }) => {
@@ -68,11 +72,15 @@ test('Prev/Next buttons and Arrow keys wrap across all 4 spreads and reset scrol
   await page.keyboard.press('ArrowRight');
   await expect(dialog.locator('#sketchbook-counter')).toHaveText('3 / 4');
   await expect(dialog.locator('#sketchbook-project')).toHaveText('Palembang 3D');
-  await expect(dialog.getByRole('link', { name: 'Live demo' })).toHaveAttribute('href', 'https://andresudi.github.io/palembang-3d/');
+  const liveDemo = dialog.getByRole('link', { name: 'Live demo' });
+  await expect(liveDemo).toHaveAttribute('href', 'https://andresudi.github.io/palembang-3d/');
 
+  // Focusing a spread link and pressing ArrowRight twice keeps focus anchored inside the dialog.
+  await liveDemo.focus();
   await page.keyboard.press('ArrowRight');
   await expect(dialog.locator('#sketchbook-counter')).toHaveText('4 / 4');
   await expect(dialog.locator('#sketchbook-project')).toHaveText('Harbor (This Site)');
+  await expect(dialog.getByRole('link', { name: 'View source' })).toBeFocused();
 
   // Wrap forward 4 -> 1 and backward 1 -> 4.
   await page.keyboard.press('ArrowRight');

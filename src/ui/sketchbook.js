@@ -166,13 +166,16 @@ export function createSketchbook(dialog, { onClose } = {}) {
     renderRichText(tradeoffEl, spread.tradeoff);
     renderRichText(noteEl, spread.note);
     noteEl.hidden = spread.note.length === 0;
-    linksEl.replaceChildren(...spread.links.map((item) => {
+    const focusWasInLinks = Boolean(linksEl.contains?.(document.activeElement));
+    const linkNodes = spread.links.map((item) => {
       const a = document.createElement('a');
       a.className = item.primary ? 'hud-button sketchbook-source' : 'hud-button quiet sketchbook-source';
       a.href = item.href;
       a.textContent = item.label;
       return a;
-    }));
+    });
+    linksEl.replaceChildren(...linkNodes);
+    if (focusWasInLinks) (linkNodes[0] ?? closeBtn).focus();
     readingEl.scrollTop = 0;
   }
 
